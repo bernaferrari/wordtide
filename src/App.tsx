@@ -1,22 +1,19 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { ArrowRight, Check, CircleHelp, LayoutGrid, Lightbulb, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { Board } from './Board'
-import { Dialog, GuideSwitch, HowTo, LevelMenu, Victory, chapterSize, number } from './Dialogs'
+import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
+import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
 import { initAudio, playSound, setAudio } from './audio'
 import { levels } from './game/levels'
-import { analyze, canPlace, samePlacement } from './game/rules'
+import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { guideMove } from './game/guide'
 import { getHint } from './game/hints'
-import type { Move } from './game/movement'
+import type { LightPulse } from './refractionGL'
+import { sameCell, type Move } from './game/movement'
 import { currentPlay, loadProgress, progressReducer, saveProgress } from './game/progress'
 
-type Modal = 'help' | 'levels' | 'win'
-const prompts = [
-  'Drag words to overlap matching letters. Tap to rotate.',
-  'Tap a word to rotate it, then cross matching letters.',
-  'Connect all three words at matching letters.',
-]
+type Modal = 'help' | 'levels' | 'journal' | 'win'
 
 function App() {
   const [progress, dispatch] = useReducer(progressReducer, undefined, loadProgress)
@@ -26,6 +23,9 @@ function App() {
   const result = analyze(level, board)
   const { won } = result
   const [modal, setModal] = useState<Modal | null>(null)
+  const [pulse, setPulse] = useState<LightPulse | null>(null)
+  const boardArea = useRef<HTMLDivElement>(null)
+  const serial = useRef(0)
   const [hint, setHint] = useState<Move | null>(null)
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
@@ -33,7 +33,7 @@ function App() {
   const chapter = Math.floor(current / chapterSize)
   const showGuide = progress.guide ?? current < 3
   const guide = useMemo(() => showGuide && !won ? guideMove(level, board) : null, [level, board, showGuide, won])
-  const switchControl = <GuideSwitch value={showGuide} onChange={() => {
+  const switchControl = <PreferenceSwitch value={showGuide} onChange={() => {
     dispatch({ type: 'guide', enabled: !showGuide })
     playSound('tap')
   }} />
@@ -65,6 +65,7 @@ function App() {
   }
 
   function visit(id: number) {
+    setPulse(null)
     const game = progress.games[id]
     // A solved level opens as a fresh replay, preserving its completion mark.
     if (game && analyze(levels[id], game.board).won) {
@@ -80,11 +81,28 @@ function App() {
     const next = board.map((p, i) => i === index ? to : p)
     const outcome = analyze(level, next)
     dispatch({ type: 'move', board: next })
+    // A fit rewards the geometry the player can see. Equal-length alternatives
+    // get identical feedback even if their later crossings will differ.
+    const slots = slotsFor(level, index)
+    const fit = slots.some(p => samePlacement(p, to))
+    const joint = outcome.crossings.find(p => !result.crossings.some(q => sameCell(p, q)))
+    const match = fit && (!!joint || !slots.some(p => samePlacement(p, board[index])))
+    if ((match || outcome.won) && boardArea.current && !progress.still) {
+      const rect = boardArea.current.getBoundingClientRect()
+      const places = cells(level.words[index], to)
+      const x = joint?.x ?? (to.x + places[places.length - 1].x) / 2
+      const y = joint?.y ?? (to.y + places[places.length - 1].y) / 2
+      setPulse({
+        id: ++serial.current, win: outcome.won,
+        x: (rect.left + (x + .5) * rect.width / 9) / window.innerWidth,
+        y: (rect.top + (y + .5) * rect.height / 9) / window.innerHeight,
+      })
+    }
     if (outcome.won) {
       playSound('win')
       victory.current = window.setTimeout(() => setModal('win'),
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760)
-    } else if (outcome.groups.length < result.groups.length || outcome.covered > result.covered) {
+    } else if (match) {
       playSound('match')
     } else {
       playSound(board[index].vertical === to.vertical ? 'drop' : 'rotate')
@@ -94,6 +112,7 @@ function App() {
   function undo() {
     if (!history.length && !hint) return
     clear()
+    setPulse(null)
     if (!hint) dispatch({ type: 'undo' })
     playSound('undo')
   }
@@ -101,6 +120,7 @@ function App() {
   function reset() {
     if (atStart) return
     clear()
+    setPulse(null)
     dispatch({ type: 'move', board: level.start })
     playSound('undo')
   }
@@ -134,32 +154,39 @@ function App() {
   function instructions() {
     if (notice) return notice
     if (hint) {
-      const rotate = hint.to.vertical !== board[hint.index].vertical
-      return (rotate ? 'Turn ' : 'Move ') + level.words[hint.index] + ' to fit the outline, or tap Place.'
+      const word = level.words[hint.index]
+      if (!slotsFor(level, hint.index).some(p => samePlacement(p, hint.to))) {
+        return 'Set ' + word + ' aside to make room. Tap Place to move it.'
+      }
+      return 'Move ' + word + ' to the dotted outline, or tap Place.'
     }
     if (guide) return guide.text
-    if (showGuide) return 'Make room for the next word. Hint shows you where.'
-    if (level.frame) return 'Fit all the words in the outline. Tap a word to turn it.'
-    if (level.pearls.length) {
-      const left = level.pearls.length - result.covered
-      if (left === 0) return 'All pearls covered. Connect every word.'
-      return 'Cover ' + (left === 1 ? (level.pearls.length === 1 ? 'the pearl' : 'the last pearl') : 'the ' + left + ' pearls') + ' with letters' +
-        (result.groups.length === 1 ? '.' : ' and connect every word.')
+    const placed = board.filter((p, i) => slotsFor(level, i).some(q => samePlacement(p, q))).length
+    if (result.groups.length === 1) return 'You’ve joined the words. Now fill the whole outline.'
+    if (placed === board.length - 1) return 'One space left. Check the crossing letters.'
+    if (atStart) {
+      if (current === 1) return 'Tap a letter to turn its word around that point.'
+      if (current === 3) return 'Drag matching letters together. The word turns to fit.'
+      if (current === 4) return 'Tap a word to turn it. Drag it into the outline.'
+      if (current === 6) return 'Equal lengths? Check the crossing letters.'
+      if (level.fixed.length) return level.words[level.fixed[0]] + ' is anchored. Build around it.'
+      if (current === 16) return 'Count the dots. Which space fits WEATHER?'
+      if (current === 17) return 'Two words have five letters. Check the crossings.'
+      if (placed === 0) return 'Fit a word into the outline. Tap to turn it.'
+      return 'Drag matching letters together to fill the outline.'
     }
-    if (level.rocks.length) return 'Connect all the words around the rocks.'
-    if (level.fixed.length) return 'Anchored words stay put. Cross them with other words.'
-    if (result.groups.length === 2 && board.length === 3) return 'One more word. Cross it at a matching letter.'
-    return prompts[current] ?? 'Connect all the words by crossing matching letters.'
+    if (!placed) return 'Fit the words inside the outline. Tap to rotate.'
+    return placed + ' of ' + board.length + ' spaces filled. Match letters where words cross.'
   }
 
   const prompt = instructions()
 
   return (
-    <main className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
+    <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
       <div className="art">
-        <Refraction chapter={chapter} />
+        <Refraction chapter={chapter} pulse={pulse} still={progress.still} obscured={modal === 'levels' || modal === 'journal'} />
       </div>
-      <header className="topbar">
+      <header className="topbar" inert={!!modal}>
         <div className="brand"><img src="./wave.svg" alt="" />Wordtide</div>
         <div className="options">
           <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} title={sound ? 'Mute sound' : 'Turn on sound'}
@@ -175,12 +202,12 @@ function App() {
           </button>
         </div>
       </header>
-      <div className="play">
+      <div className="play" inert={!!modal}>
         <div className="heading" aria-live="polite">
           <div className="eyebrow level-title">Level {number(current)} <span>/</span> {levels.length}</div>
           <h1>{level.title}</h1>
         </div>
-        <Board key={current} level={level} board={board} hint={hint} guide={guide} onMove={move} onCancelHint={clear}
+        <Board ref={boardArea} key={current} level={level} board={board} hint={hint} guide={guide} onMove={move} onCancelHint={clear}
           onMessage={message} blocked={!!modal || won} />
         <div className="under-board">
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
@@ -204,15 +231,21 @@ function App() {
           </nav>
         </div>
       </div>
-      {modal && <Dialog key={modal} kind={modal} onClose={() => open(null)}>
-        {modal === 'levels' && <LevelMenu progress={progress} onOpen={visit}>{switchControl}</LevelMenu>}
-        {modal === 'help' && <HowTo close={() => open(null)}>{switchControl}</HowTo>}
+      {modal && <Dialog key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
+        {(modal === 'levels' || modal === 'journal') &&
+          <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit}>{switchControl}</LevelMenu>}
+        {modal === 'help' && <HowTo close={() => open(null)}>
+          {switchControl}
+          <PreferenceSwitch label="Background motion" detail={window.matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'Paused by your device’s reduced motion setting.' : 'Let the light drift and ripple with each match.'}
+            value={!progress.still} onChange={() => dispatch({ type: 'still' })} />
+        </HowTo>}
         {modal === 'win' && <Victory progress={progress} onNext={visit}
-          onMenu={() => open('levels')} onReplay={() => visit(current)}>
+          onMenu={() => open('levels')} onRead={() => open('journal')} onReplay={() => visit(current)}>
             {current === 2 && (
               <div className="guide-offer">
                 <span>Keep the highlights for later puzzles?</span>
-                <GuideSwitch value={progress.guide === true} onChange={() => dispatch({ type: 'guide', enabled: !progress.guide })} />
+                <PreferenceSwitch value={progress.guide === true} onChange={() => dispatch({ type: 'guide', enabled: !progress.guide })} />
               </div>
             )}
           </Victory>}

@@ -35,13 +35,16 @@
   transition: opacity .22s;
 }
 .dots {
-  fill: #e5eaff47;
-  opacity: 0;
+  fill: #eeebff;
+  opacity: .29;
   transition: opacity .17s;
 }
-.dragging .dots, .board:has(:focus-visible) .dots { opacity: 1; }
+.dragging .dots, .board:has(:focus-visible) .dots, .board:has(.word:active) .dots { opacity: .82; }
+.dots circle { transition: opacity .14s, r .14s; }
+.dots:has(.length-match) circle:not(.length-match) { opacity: .22; }
+.dots .length-match { r: 5.5px; }
 .dragging .edge { opacity: 1; }
-.special, .tile, .outline, .ghost, .glint, .anchor-marker {
+.tile, .outline, .ghost, .glint, .anchor-marker {
   width: var(--cell);
   height: var(--cell);
   position: absolute;
@@ -131,7 +134,12 @@
 }
 .dragging .word, .word.moving { cursor: grabbing; }
 .word.moving { z-index: 6; transition: none; }
-.word.moving .strip { filter: brightness(1.15); }
+.word.moving .strip { filter: brightness(1.10); }
+.word.snapped .strip::before {
+  outline: 1.5px solid #fffc;
+  outline-offset: 2px;
+  box-shadow: 0 0 calc(var(--cell) * .53) color-mix(in srgb, var(--light) 40%, transparent);
+}
 .word.moving :is(.strip, .face) { transition-duration: 120ms; }
 .word.invalid .strip { opacity: .68; }
 .word[aria-disabled=true] { cursor: default; }
@@ -195,7 +203,6 @@
   0% { transform: scale(.9); opacity: 1; }
   100% { transform: scale(2.5); opacity: 0; }
 }
-.rock { width: 68%; color: #d0c7ffad; }
 .anchor-marker { z-index: 5; }
 .pin {
   position: absolute;
@@ -209,22 +216,19 @@
   border: 1px solid var(--light);
   border-radius: 50%;
 }
-.pearl {
-  display: block;
-  width: 36%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 18px #ffc8fdc9, 0 0 0 5px #fff1, 0 0 0 6px #fffc;
-}
-.pearl.small {
-  position: absolute;
-  top: 2%; right: 0;
-  width: 22%;
-  box-shadow: 0 0 0 2px #352759, 0 0 10px #fff;
-}
 @media (hover: hover) and (pointer: fine) {
   .board-shell:not(.dragging) .word:not([aria-disabled=true]):hover .strip {
     filter: brightness(1.12);
   }
 }
+
+/* Chapter colors carry through from the pieces to the revealed line. */
+.scene[data-chapter="2"] :is(.play, .win) .color-0 { --start: #20c39c; --end: #029f9e; --light: #7cfbcd; }
+.scene[data-chapter="2"] :is(.play, .win) .color-1 { --start: #568ff6; --end: #6465eb; --light: #91d3ff; }
+.scene[data-chapter="3"] :is(.play, .win) .color-1 { --start: #f58d39; --end: #f46148; --light: #ffbc88; }
+.scene[data-chapter="3"] :is(.play, .win) .color-2 { --start: #0cbba2; --end: #05939b; --light: #74ffe5; }
+.scene[data-chapter="4"] :is(.play, .win) .color-0 { --start: #956bf8; --end: #596ded; --light: #bebdff; }
+.scene[data-chapter="4"] :is(.play, .win) .color-3 { --start: #ff6c78; --end: #e94784; --light: #ff99ad; }
+.scene[data-chapter="5"] :is(.play, .win) .color-0 { --start: #9866e8; --end: #7255e5; --light: #dcb6ff; }
+.scene[data-chapter="5"] :is(.play, .win) .color-3 { --start: #f5629e; --end: #da5184; --light: #ffa4cb; }
+.scene[data-chapter="6"] :is(.play, .win) .color-0 { --start: #ff785f; --end: #ed496c; --light: #ffb1ab; }

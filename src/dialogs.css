@@ -115,60 +115,9 @@
   color: #dad9f2;
 }
 .instructions svg { color: var(--tint); justify-self: center; width: 21px; stroke-width: 1.6; }
-.instructions .pearl { width: 11px; justify-self: center; }
 .instructions b { font-weight: 610; color: #fff; }
 .keyboard-info { margin-top: 18px; font-size: 14px; text-align: left; color: var(--muted); }
 .help .primary { margin-top: 24px; }
-.levels .panel { width: min(534px, 90vw); }
-.chapter-icon {
-  display: grid;
-  place-items: center;
-  color: var(--mint);
-  margin-bottom: 10px;
-}
-.chapter-navigation {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  align-items: center;
-  margin: 9px 0 5px;
-}
-.chapter-navigation .round { --diameter: 44px; }
-.chapter-navigation button:disabled { opacity: .26; }
-.chapter-dots { display: flex; justify-content: center; margin-bottom: 21px; }
-.chapter-dots button { display: grid; place-items: center; height: 30px; width: 26px; }
-.chapter-dots button::before {
-  content: '';
-  width: 7px; height: 7px;
-  background: #d7cafa61;
-  border-radius: 50%;
-}
-.chapter-dots [aria-pressed=true]::before { background: var(--mint); }
-.level-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 12px; animation: reveal .18s var(--ease); }
-.level-list button {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 33px;
-  padding: 10px 17px;
-  gap: 12px;
-  line-height: 1.25;
-  min-height: 60px;
-  background: #c3b8ff08;
-  font-weight: 460;
-  text-align: left;
-  transition: background-color .16s, transform .16s var(--ease);
-}
-.level-list button:active { transform: scale(.97); }
-.level-list [aria-current] { border-color: var(--mint); background: #3adcec12; }
-.level-no {
-  color: #c2b6eb;
-  font: 470 13px/1 var(--display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .09em;
-}
-[aria-current] .level-no { color: var(--mint); }
-.level-list svg { flex: none; color: var(--mint); margin-left: auto; }
 .guide-switch {
   display: flex;
   justify-content: space-between;
@@ -204,40 +153,6 @@
 .guide-offer { margin: 0 auto 25px; max-width: 340px; }
 .guide-offer > span { font-size: 14px; color: var(--mint); }
 .guide-offer .guide-switch { margin-top: 9px; }
-.collection {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 15px;
-  gap: 4px;
-  margin: 16px 0 0;
-  color: var(--muted);
-}
-.collection button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 0;
-  color: var(--mint);
-  font-weight: 520;
-}
-.journal {
-  animation: reveal .24s var(--ease);
-  display: grid;
-  align-content: center;
-  min-height: 220px;
-  gap: 16px;
-  line-height: 1.45;
-  padding: 20px clamp(0px, 2vw, 18px);
-  border-block: 1px solid var(--line);
-  font-size: 17px;
-  text-wrap: balance;
-  color: #eff9ff;
-}
-.journal b { color: var(--light); font-weight: 580; }
-.journal p:only-child { font-size: 21px; }
-
 /* The solved words return to their places in a line of text. */
 .win .panel {
   animation: none;
@@ -293,7 +208,7 @@
 }
 .end-options button { display: flex; align-items: center; padding: 10px 7px; gap: 9px; color: #e4e1ff; font-size: 15px; }
 @media (hover: hover) and (pointer: fine) {
-  .close:hover, .level-list button:hover { background-color: #c4bcff22; }
+  .close:hover { background-color: #c4bcff22; }
   .end-options button:hover { color: var(--mint); }
   .primary:hover { transform: translateY(-2px); background-color: #cefaff; }
 }
@@ -301,13 +216,9 @@
   .keyboard-info { display: none; }
 }
 @media (max-width: 520px) {
-  .level-list { gap: 10px 6px; }
-  .level-list button { padding: 7px 10px; gap: 7px; font-size: 14px; min-height: 52px; }
-  .level-no { font-size: 12px; }
   .instructions { font-size: 15px; }
   .poem { font-size: clamp(17px, 4.6vw, 22px); letter-spacing: .21em; }
   .end-options { margin-top: 16px; }
-  .chapter-navigation h2 { font-size: 19px; }
 }
 @media (max-height: 735px) {
   .help .example { margin-block: 10px; transform: scale(.82); }
@@ -317,4 +228,15 @@
   .keyboard-info { margin-top: 12px; }
   .help .primary { margin-top: 15px; }
   .poem { margin-block: 24px; }
+}
+
+@media (max-width: 355px) {
+  .end-options { gap: 13px; }
+}
+@media (max-height: 640px) {
+  .help .example { display: none; }
+  .help .goal { margin-top: 18px; }
+  .instructions { line-height: 1.32; }
+  .guide-switch small { line-height: 1.25; }
+  .help .guide-switch { margin-top: 8px; padding-top: 8px; }
 }

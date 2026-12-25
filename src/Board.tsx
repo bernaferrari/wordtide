@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { Anchor } from 'lucide-react'
 import { Contour } from './Contour'
-import { shapeFor } from './game/shapes'
 import type { Level, Placement, Pos } from './game/types'
-import { analyze, cells, samePlacement } from './game/rules'
+import { analyze, cells, samePlacement, slotsFor } from './game/rules'
 import { keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
@@ -13,6 +12,7 @@ import type { Gesture, Drag } from './game/drag'
 import type { Guide } from './game/guide'
 
 type Props = {
+  ref: Ref<HTMLDivElement>
   level: Level
   board: Placement[]
   hint: Move | null
@@ -27,20 +27,11 @@ function at({ x, y }: Pos): CSSProperties {
   return { transform: 'translate3d(calc(var(--cell) * ' + x + '), calc(var(--cell) * ' + y + '), 0)' }
 }
 
-function Rock() {
-  return (
-    <svg viewBox="0 0 60 60" fill="none" className="rock" aria-label="Rock" role="img">
-      <path d="M30 3 57 30 30 57 3 30Z" fill="currentColor" opacity=".22"/>
-      <path d="M30 3 57 30 30 57 3 30Z M16.5 16.5 43.5 43.5 M43.5 16.5 16.5 43.5" stroke="currentColor" strokeWidth="2"/>
-    </svg>
-  )
-}
-
 const directions: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 }
 
-export function Board({ level, board, hint, guide, onMove, onMessage, onCancelHint, blocked }: Props) {
+export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCancelHint, blocked }: Props) {
   const grid = useRef<HTMLDivElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [held, setHeld] = useState<Gesture | null>(null)
@@ -112,10 +103,7 @@ export function Board({ level, board, hint, guide, onMove, onMessage, onCancelHi
     }
     const { target, valid } = getDrag(active, e, level, board)
     if (!valid) {
-      const points = cells(level.words[index], target)
-      const onRock = points.some(p => level.rocks.some(rock => sameCell(rock, p)))
-      const outside = !level.frame && points.some(p => !shapeFor(level)[p.y][p.x])
-      onMessage(onRock ? 'A reef is in the way. Try another spot.' : outside ? 'Keep the word inside the outline.' : 'Cross at matching letters, one word across and one down.')
+      onMessage('Cross the words at matching letters.')
       playSound('error')
     } else if (!samePlacement(target, board[index])) {
       onMove({ index, to: target })
@@ -139,18 +127,16 @@ export function Board({ level, board, hint, guide, onMove, onMessage, onCancelHi
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
   const preview = drag ? cells(level.words[drag.index], drag.target) : []
   const lit = held ? litCells(held.targets) : new Set<number>()
+  const snapped = drag?.valid && slotsFor(level, drag.index).some(p => samePlacement(p, drag.target))
   const outline = hint ?? guide?.outline
   const guidance = !held && !outline ? guide : null
-  const pearlKeys = new Set(level.pearls.map(keyOf))
 
   return (
-    <div className={'board-shell' + (won ? ' solved' : '') + (drag ? ' dragging' : '')}
+    <div ref={ref} className={'board-shell' + (won ? ' solved' : '') + (drag ? ' dragging' : '')}
       onPointerDown={e => { if ((e.target as HTMLElement).closest('button') === null) onCancelHint() }}>
       <div ref={grid} className="board" role="group" aria-label="9 by 9 word puzzle"
         onContextMenu={e => e.preventDefault()}>
-        <Contour level={level} />
-        {level.rocks.map(p => <span key={keyOf(p)} className="special" style={at(p)}><Rock /></span>)}
-        {level.pearls.map(p => <span key={keyOf(p)} className="special" style={at(p)}><span className="pearl" role="img" aria-label="Pearl" /></span>)}
+        <Contour level={level} held={held?.index} />
         {drag && preview.map((p, i) =>
           <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />
         )}
@@ -161,9 +147,9 @@ export function Board({ level, board, hint, guide, onMove, onMessage, onCancelHi
           const suggested = outline?.index === index
           const p = moving ? drag.position : from
           const group = groups.find(g => g.includes(index))!
-          const tone = !won && !drag && group.length > 1 ? Math.min(...group) : index
+          const tone = !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index)) ? Math.min(...group) : index
           const classes = ['word', 'color-' + tone, p.vertical && 'vertical', pinned && 'fixed',
-            moving && 'moving', !hint && guide?.index === index && 'guided', suggested && !drag && 'suggested', moving && !drag.valid && 'invalid']
+            moving && 'moving', moving && snapped && 'snapped', !hint && guide?.index === index && 'guided', suggested && !drag && 'suggested', moving && !drag.valid && 'invalid']
           const status = (pinned ? 'anchored, ' : '') + (from.vertical ? 'down' : 'across') +
             ' from row ' + (from.y + 1) + ', column ' + (from.x + 1)
           return (
@@ -185,14 +171,12 @@ export function Board({ level, board, hint, guide, onMove, onMessage, onCancelHi
                   const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
                   const target = !moving && lit.has(id)
                   const focus = guidance && ((guidance.index === index && sameCell(guidance.start, pos)) || (guidance.end && sameCell(guidance.end, pos)))
-                  const pearlHere = pearlKeys.has(moving ? keyOf(preview[i]) : id)
                   return (
                     <span key={i} aria-hidden="true"
-                      className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair', pearlHere && 'with-pearl'].filter(Boolean).join(' ')}
+                      className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair'].filter(Boolean).join(' ')}
                       style={at({ x: i, y: 0 })}>
                       <span className="face">
                         {word[i]}
-                        {pearlHere && <span className="pearl small" />}
                       </span>
                     </span>
                   )

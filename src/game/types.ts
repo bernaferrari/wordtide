@@ -6,8 +6,5 @@ export type Level = {
   words: string[]
   start: Placement[]
   solution: Placement[]
-  rocks: Pos[]
-  pearls: Pos[]
   fixed: number[]
-  frame?: boolean
 }

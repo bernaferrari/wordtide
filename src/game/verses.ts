@@ -1,0 +1,75 @@
+export const chapters = [
+  'The Letter',
+  'Two Tickets',
+  'In the Attic',
+  'No Wind',
+  'The Other End',
+  'Return Post',
+]
+
+// Each line is one reveal. Read in sequence, the six journal pages tell a story.
+function verse(title: string, line: string, pieces: string) {
+  return { title, line, words: pieces.split(' ') }
+}
+
+export const verses = [
+  // The Letter
+  verse('First Light', 'At low tide, letters drift ashore in the foam.', 'TIDE DRIFT FOAM'),
+  verse('Early Riser', 'At a gull’s call, the ink turns gold.', 'GULL CALL GOLD'),
+  verse('Familiar Hand', 'The first note is in my own hand.', 'FIRST NOTE HAND'),
+  verse('Postmark', 'It’s dated three summers from now.', 'DATED THREE FROM'),
+  verse('Instructions', '“Fly the red kite at twelve tonight.”', 'TWELVE RED KITE'),
+  verse('Missing', 'We lost that kite when I was ten.', 'LOST WHEN TEN'),
+  verse('Long Silence', 'I call my brother for the first time in years.', 'CALL FIRST TIME YEARS'),
+  verse('One Ring', 'He picks up before the first ring ends.', 'PICKS FIRST RING ENDS'),
+
+  // Two Tickets
+  verse('Two of Us', '“You got a letter too?” he asks.', 'GOT LETTER TOO'),
+  verse('His Half', 'His says, “Bring a hundred yards of string.”', 'BRING YARDS STRING'),
+  verse('Old Habits', 'He still keeps a ball of it in his coat.', 'STILL KEEPS BALL COAT'),
+  verse('Same Train', 'We take seats at opposite ends of the same train.', 'TAKE SAME TRAIN ENDS'),
+  verse('Platform Four', 'He’s grown a beard. I have one too.', 'GROWN BEARD ONE TOO'),
+  verse('Peace Offering', 'He offers me the bigger half of a pear.', 'OFFERS BIGGER HALF PEAR'),
+  verse('Shortcut', 'Our shortcut home is a street now. It even has a name.', 'HOME STREET EVEN NAME'),
+  verse('Still There', 'The spare key is still under the wrong pot.', 'SPARE KEY STILL POT'),
+
+  // In the Attic
+  verse('Local Weather', 'The attic has its own small weather.', 'ATTIC SMALL WEATHER'),
+  verse('Snowfall', 'One sneeze and the whole room snows.', 'ONE WHOLE ROOM SNOWS'),
+  verse('Inventory', 'Six odd socks. A tooth in a tin.', 'SIX SOCKS TOOTH TIN'),
+  verse('The Map', 'A map of the moon shows our house.', 'MAP MOON SHOWS HOUSE'),
+  verse('Under Cover', 'Under the map, a streak of red.', 'UNDER MAP STREAK RED'),
+  verse('The Wreck', 'Two snapped sticks and a torn paper wing.', 'SNAPPED TORN PAPER WING'),
+  verse('The Secret', '“I found it the day after our fight.”', 'FOUND DAY AFTER FIGHT'),
+  verse('The Wait', '“I thought you might come back for it.”', 'THOUGHT MIGHT COME BACK'),
+
+  // No Wind
+  verse('Repairs', 'We patch the tear in the wing with our map of the moon.', 'PATCH TEAR MAP MOON'),
+  verse('New Tail', 'Three odd socks make a fine tail.', 'THREE MAKE FINE TAIL'),
+  verse('Almost', 'I try to say sorry. He passes the glue.', 'SAY SORRY PASSES GLUE'),
+  verse('Take Two', 'This time I say it out loud.', 'THIS SAY OUT LOUD'),
+  verse('An Answer', 'He pulls me close, glue and all.', 'PULLS CLOSE GLUE ALL'),
+  verse('Eleven Fifty', 'We reach the beach with ten minutes to spare.', 'REACH BEACH TEN SPARE'),
+  verse('Dead Calm', 'Not a breath of wind. Not even a ripple.', 'BREATH WIND EVEN RIPPLE'),
+  verse('The Run', 'We run until the wet sand gives way to stars.', 'RUN WET SAND GIVES STARS'),
+
+  // The Other End
+  verse('Liftoff', 'At twelve, the kite tugs us both off our feet.', 'TWELVE KITE TUGS FEET'),
+  verse('Weightless', 'For a moment the whole town hangs below us.', 'WHOLE TOWN HANGS BELOW'),
+  verse('High Water', 'The sea is up here too. It has windows.', 'SEA HERE HAS WINDOWS'),
+  verse('A Kitchen', 'Through one, I see us at a kitchen table.', 'ONE SEE KITCHEN TABLE'),
+  verse('Older', 'We look a little older. His beard is gone.', 'LOOK LITTLE OLDER BEARD GONE'),
+  verse('The Table', 'Two cups of tea, a pen, a sheet of blue paper.', 'CUPS PEN SHEET BLUE PAPER'),
+  verse('Look Up', 'My older self looks up and gives a wave.', 'OLDER SELF LOOKS GIVES WAVE'),
+  verse('The Drop', 'A hundred yards of string fall into my hands.', 'HUNDRED YARDS STRING INTO HANDS'),
+
+  // Return Post
+  verse('Landing', 'We land in the dunes, one sock apiece.', 'LAND DUNES ONE SOCK APIECE'),
+  verse('Dawn', 'The kite is gone. My brother is here.', 'KITE GONE BROTHER HERE'),
+  verse('Breakfast', 'We eat fresh bread on the steps of the bakery.', 'EAT FRESH BREAD STEPS BAKERY'),
+  verse('A Small Habit', 'Every Sunday after that, we meet for tea.', 'EVERY SUNDAY AFTER MEET TEA'),
+  verse('Three Summers', 'Three summers pass. He shaves off his beard.', 'THREE SUMMERS PASS SHAVES BEARD'),
+  verse('Upstairs', 'A red kite knocks on the kitchen window.', 'RED KITE KNOCKS KITCHEN WINDOW'),
+  verse('Our Turn', 'He finds a pen. I tear blue paper in two.', 'FINDS PEN TEAR BLUE PAPER TWO'),
+  verse('First Light Again', 'At low tide, we send two letters out to sea.', 'LOW TIDE SEND TWO LETTERS SEA'),
+]

@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types scripts/check-levels.ts && node --experimental-strip-types scripts/check-rules.ts && node --experimental-strip-types scripts/check-guides.ts",
     "test:game": "node scripts/check-game.mjs",
-    "portable": "npm run build && node scripts/standalone.mjs"
+    "portable": "npm run build && node scripts/standalone.mjs",
+    "test:portable": "node --experimental-strip-types scripts/check-portable.mjs",
+    "layouts": "node --experimental-strip-types scripts/generate-layouts.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

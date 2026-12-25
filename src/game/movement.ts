@@ -20,19 +20,20 @@ export function turn(level: Level, board: Placement[], index: number, pivot: num
   const from = board[index]
   const word = level.words[index]
   const { x, y } = cells(word, from)[pivot]
-  const preferred = bounded(word, {
+  const origin = {
     x: x - (from.vertical ? pivot : 0),
     y: y - (from.vertical ? 0 : pivot),
     vertical: !from.vertical,
-  })
+  }
+  const preferred = bounded(word, origin)
   if (canPlace(level, board, index, preferred)) return preferred
   let best: Placement | null = null
   let min = Infinity
-  for (let dx = -8; dx <= 8; dx++) {
-    for (let dy = -8; dy <= 8; dy++) {
-      const d = dx * dx + dy * dy
+  for (let x = 0; x < 9; x++) {
+    for (let y = 0; y < 9; y++) {
+      const d = (x - origin.x) ** 2 + (y - origin.y) ** 2
       if (d >= min) continue
-      const candidate = { x: preferred.x + dx, y: preferred.y + dy, vertical: preferred.vertical }
+      const candidate = { x, y, vertical: origin.vertical }
       if (canPlace(level, board, index, candidate)) {
         best = candidate
         min = d

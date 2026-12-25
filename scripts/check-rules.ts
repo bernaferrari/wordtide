@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
-import { dragTargets } from '../src/game/drag.ts'
 import { levels } from '../src/game/levels.ts'
 import type { Level, Placement } from '../src/game/types.ts'
 
@@ -11,45 +10,48 @@ const level: Level = {
   title: 'Test', line: '', words: ['TIDE', 'DRIFT', 'FOAM'],
   start: [across(0, 1), down(4, 2), across(5, 7)],
   solution: [across(2, 2), down(4, 2), across(4, 5)],
-  fixed: [], rocks: [], pearls: [],
+  fixed: [],
 }
 const { start, solution } = level
+
 assert.deepEqual(cells('ABC', down(5, 4)), [{x: 5, y: 4}, {x: 5, y: 5}, {x: 5, y: 6}])
 assert.deepEqual(cells('XY', across(2, 1)), [{x: 2, y: 1}, {x: 3, y: 1}])
-// Both ends of this word fit the stepped edge, but its middle sticks out.
-assert.equal(canPlace({ ...levels[4] }, levels[4].start, 0, down(7, 2)), true)
-assert.equal(canPlace(levels[4], levels[4].start, 0, down(7, 2)), false)
-// In the two fitted puzzles it is fine to stage words outside the target,
-// but a crossword in the wrong position is not a solution.
-const shifted = solution.map(p => ({ ...p, x: p.x - 1 }))
-assert(analyze(level, shifted).won)
-assert(!analyze(levels[0], shifted).won)
-assert(canPlace(levels[0], levels[0].start, 0, across(1, 0)))
-assert.equal(canPlace(level, start, 0, across(5, 8)), true)
-assert.equal(canPlace(level, start, 0, across(6, 8)), false)
-assert.equal(canPlace(level, start, 0, down(5, 6)), false)
-assert.equal(canPlace(level, start, 0, across(-1, 1)), false)
-assert.equal(canPlace(level, start, 0, down(4, 2)), false)
-assert.equal(canPlace(level, start, 0, across(5, 7)), false)
-assert.equal(canPlace(level, start, 0, across(5, 6)), true)
-assert.equal(canPlace(level, start, 0, across(2, 2)), true)
-assert.equal(canPlace(level, start, 0, across(2, 3)), false)
-assert.equal(canPlace(level, start, 1, down(1, 0)), false)
-assert.equal(canPlace({ ...level, rocks: [{x: 3, y: 2}] }, start, 0, across(2, 2)), false)
-assert.equal(canPlace({ ...level, fixed: [1] }, start, 1, down(3, 2)), false)
+assert(canPlace(level, start, 0, across(5, 8))) // Staging outside the outline.
+assert(canPlace(level, start, 0, across(5, 6))) // Adjacent to another word.
+assert(canPlace(level, start, 0, across(2, 2))) // Matching D.
+for (const to of [across(6, 8), down(5, 6), across(-1, 1), across(1.1, 2)]) {
+  assert(!canPlace(level, start, 0, to))
+}
+assert(!canPlace(level, start, 0, down(4, 2))) // Parallel overlap.
+assert(!canPlace(level, start, 0, across(2, 3))) // Mismatched crossing.
+assert(!canPlace(level, start, 1, down(1, 0)))
+assert(!canPlace({ ...level, fixed: [1] }, start, 1, down(3, 2)))
 assert.equal(analyze(level, start).groups.length, 3)
-assert.equal(analyze(level, solution).won, true)
+assert(analyze(level, solution).won)
 assert.deepEqual(analyze(level, solution).crossings, [{ x: 4, y: 2 }, { x: 4, y: 5 }])
-const pearlLevel = { ...level, pearls: [{ x: 4, y: 2 }, { x: 2, y: 2 }] }
-assert.equal(analyze(pearlLevel, solution).covered, 2)
-assert.equal(analyze(pearlLevel, [across(3, 4), solution[1], solution[2]]).won, false)
-assert.deepEqual(dragTargets(level, start, 0, 2).find(t => t.cell.x === 4 && t.cell.y === 2)?.to, across(2, 2))
-assert.equal(dragTargets({ ...level, fixed: [0] }, start, 0, 2).length, 0)
 assert.equal(getHint(level, solution), null)
-assert.deepEqual(getHint(level, [across(3, 4), start[1], start[2]]), { index: 2, to: across(4, 5) })
+
+// Neither a translated crossword nor a connected ring entirely inside the
+// outline can win. The latter leaves just one target cell empty in the middle.
+const shifted = solution.map(p => ({ ...p, x: p.x - 1 }))
+assert.equal(analyze(level, shifted).groups.length, 1)
+assert(!analyze(level, shifted).won)
+const square = [across(3, 3), across(3, 4), across(3, 5), down(4, 3)]
+const ring = [across(3, 3), down(3, 3), across(3, 5), down(5, 3)]
+const full: Level = { ...level, words: ['ABB', 'AXA', 'ACC', 'BXC'], start: ring, solution: square }
+assert(analyze(full, square).won)
+assert.equal(analyze(full, ring).groups.length, 1)
+assert.equal(analyze(full, ring).crossings.length, 4)
+assert(!analyze(full, ring).won)
+
+// An exact alternative filling is valid, and hints should keep it intact.
+const alternatives = { ...level, words: ['FADE', 'DRIFT', 'FADS'] }
+const alternate = [solution[2], solution[1], solution[0]]
+assert(analyze(alternatives, alternate).won)
+assert.deepEqual(getHint(alternatives, [solution[2], solution[1], start[2]]), { index: 2, to: solution[0] })
 
 function followHints(puzzle: Level, initial: Placement[]) {
-  const board = structuredClone(initial)
+  const board = initial.slice()
   const seen = new Set<string>()
   while (!analyze(puzzle, board).won) {
     const key = JSON.stringify(board)
@@ -69,16 +71,12 @@ function followHints(puzzle: Level, initial: Placement[]) {
 }
 
 assert.equal(followHints(level, start), 2)
-assert.equal(followHints(pearlLevel, start), 2)
-
-// The two horizontal words occupy each other's targets and both block the
-// vertical word. A hint must make room before placing any of them.
 const swapped = [across(4, 5), down(0, 2), across(2, 2)]
-const cycle = { ...level, start: swapped, pearls: [{ x: 2, y: 2 }, { x: 7, y: 5 }, { x: 4, y: 6 }] }
-assert(solution.every((p, i) => !canPlace(cycle, swapped, i, p)))
-assert.equal(followHints(cycle, swapped), 4)
+assert(solution.every((p, i) => !canPlace(level, swapped, i, p)))
+assert.equal(followHints(level, swapped), 4, 'A blocking cycle requires one temporary parking move')
 
-// A reproducible sample of positions reached via legal moves.
+// A reproducible sample of positions reached via legal moves, with extra
+// shuffles on the densest layouts where several slots can block each other.
 let seed = 9321
 function random(size: number) {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
@@ -88,8 +86,9 @@ function random(size: number) {
 let tested = 0
 let longest = 0
 for (const puzzle of levels) {
-  const board = structuredClone(puzzle.start)
-  for (let trial = 0; trial < 10; trial++) {
+  const board = puzzle.start.slice()
+  const trials = puzzle.words.length >= 5 ? 40 : 12
+  for (let trial = 0; trial < trials; trial++) {
     longest = Math.max(longest, followHints(puzzle, board))
     tested++
     for (let i = 0; i < 100; i++) {

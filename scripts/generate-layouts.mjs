@@ -1,0 +1,392 @@
+// Offline compiler for the crossword campaign. Run from the project root:
+//   node --experimental-strip-types scripts/generate-layouts.mjs
+// Add --preview to inspect the layouts without changing the generated file.
+// Add --level=12 to inspect just one puzzle. No random seed is needed.
+import { writeFile } from 'node:fs/promises'
+import { verses } from '../src/game/verses.ts'
+import assert from 'node:assert/strict'
+
+const arg = name => process.argv.find(s => s.startsWith('--' + name + '='))?.split('=')[1]
+const levelFilter = Number(arg('level'))
+const preview = process.argv.includes('--preview') || levelFilter
+const N = 9
+const cells = (word, { x, y, vertical }) =>
+  [...word].map((letter, i) => ({
+    x: x + (vertical ? 0 : i),
+    y: y + (vertical ? i : 0),
+    letter,
+  }))
+const code = p => String.fromCharCode(65 + p.x) + (p.y + 1) + (p.vertical ? 'V' : 'H')
+const read = s => s.split(' ').map(t => ({ x: t.charCodeAt(0) - 65, y: Number(t[1]) - 1, vertical: t[2] === 'V' }))
+const equal = (a, b) => a.x === b.x && a.y === b.y && a.vertical === b.vertical
+// During construction coordinates can be negative on both axes. This
+// padded stride leaves room to probe either end of an unbounded run.
+const key = (x, y) => y * 32 + x
+const mask = ps => ps.reduce((m, p) => m | (1n << BigInt(p.x + p.y * N)), 0n)
+const valid = p => p.x >= 0 && p.x < N && p.y >= 0 && p.y < N
+const neighbors = ({ x, y }) =>
+  [
+    { x: x - 1, y },
+    { x: x + 1, y },
+    { x, y: y - 1 },
+    { x, y: y + 1 },
+  ].filter(valid)
+const count = bits => {
+  let n = 0
+  while (bits) {
+    n++
+    bits &= bits - 1n
+  }
+  return n
+}
+const tutorial = [
+  { start: read('A1H E3V F9H'), solution: read('C3H E3V E6H'), fixed: [] },
+  { start: read('D5H F2H A9H'), solution: read('D5H F2V D5V'), fixed: [] },
+]
+
+// Make one proposal per meeting between a new word and an existing letter.
+// Keeping coordinates relative to one fixed word removes translations from
+// the search. The transpose then accounts for its other possible direction.
+function crosswords(words, allowCycles = false) {
+  const seen = new Set()
+  const result = []
+  const root = words.reduce((a, w, i) => (w.length > words[a].length ? i : a), 0)
+  const board = new Map()
+  const placed = Array(words.length).fill(null)
+  const start = { x: 0, y: 0, vertical: false }
+  placed[root] = start
+  for (const p of cells(words[root], start)) board.set(key(p.x, p.y), { ...p, vertical: false })
+  function visit(left, x0, x1, y0, y1) {
+    if (!left) {
+      // A diagonal-only touch makes the silhouette branch at a point.
+      for (const k of board.keys()) {
+        if (board.has(k + 32)) continue
+        if ((board.has(k + 31) && !board.has(k - 1)) || (board.has(k + 33) && !board.has(k + 1))) return
+      }
+      const shape = placed.map(p => ({ ...p, x: p.x - x0, y: p.y - y0 }))
+      result.push(
+        shape,
+        shape.map(p => ({ x: p.y, y: p.x, vertical: !p.vertical })),
+      )
+      return
+    }
+    for (let index = 0; index < words.length; index++) {
+      if (placed[index]) continue
+      const word = words[index]
+      for (const anchor of [...board.values()]) {
+        if (anchor.crossed) continue
+        const vertical = !anchor.vertical
+        const step = vertical ? 32 : 1
+        const side = vertical ? 1 : 32
+        for (let k = word.indexOf(anchor.letter); k !== -1; k = word.indexOf(anchor.letter, k + 1)) {
+          const x = anchor.x - (vertical ? 0 : k)
+          const y = anchor.y - (vertical ? k : 0)
+          const loX = Math.min(x0, x),
+            loY = Math.min(y0, y)
+          const hiX = Math.max(x1, x + (vertical ? 0 : word.length - 1))
+          const hiY = Math.max(y1, y + (vertical ? word.length - 1 : 0))
+          if (hiX - loX >= N || hiY - loY >= N) continue
+          const first = key(x, y)
+          if (board.has(first - step) || board.has(first + word.length * step)) continue
+          const matches = []
+          const empty = []
+          let fits = true
+          for (let i = 0; i < word.length; i++) {
+            const id = first + i * step
+            const other = board.get(id)
+            if (other) {
+              if (other.vertical === vertical || other.crossed || other.letter !== word[i]) {
+                fits = false
+                break
+              }
+              matches.push(other)
+            } else {
+              if (board.has(id - side) || board.has(id + side)) {
+                fits = false
+                break
+              }
+              empty.push(i)
+            }
+          }
+          if (!fits || (!allowCycles && matches.length > 1)) continue
+          placed[index] = { x, y, vertical }
+          const signature = placed.map(p => (p ? key(p.x, p.y) * 2 + Number(p.vertical) : '')).join(',')
+          if (!seen.has(signature)) {
+            seen.add(signature)
+            for (const p of matches) p.crossed = true
+            for (const i of empty)
+              board.set(first + step * i, {
+                x: x + (vertical ? 0 : i),
+                y: y + (vertical ? i : 0),
+                letter: word[i],
+                vertical,
+              })
+            visit(left - 1, loX, hiX, loY, hiY)
+            for (const i of empty) board.delete(first + step * i)
+            for (const p of matches) p.crossed = false
+          }
+          placed[index] = null
+        }
+      }
+    }
+  }
+  visit(words.length - 1, 0, words[root].length - 1, 0, 0)
+  return result
+}
+
+// Cache every straight run of a given length and its one-cell buffer.
+const stripCache = new Map()
+function strips(length) {
+  if (stripCache.has(length)) return stripCache.get(length)
+  const all = []
+  for (const vertical of [false, true])
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const p = { x, y, vertical }
+        const points = cells('x'.repeat(length), p)
+        if (!valid(points.at(-1))) continue
+        const bits = mask(points)
+        all.push({
+          p,
+          bits,
+          buffer: bits | mask(points.flatMap(neighbors)),
+          cx: x + (vertical ? 0 : (length - 1) / 2) - 4,
+          cy: y + (vertical ? (length - 1) / 2 : 0) - 4,
+        })
+      }
+  stripCache.set(length, all)
+  return all
+}
+
+const used = new Set()
+const center = (points, axis) => points.reduce((sum, p) => sum + p[axis], 0) / points.length
+// Rank silhouettes by visual balance and density. Later puzzles may shift
+// one cell off center when doing so leaves more room around the loose words.
+function designs(words, shapes, number) {
+  const offsets = size => {
+    const mid = (N - size) / 2
+    const bound = number >= 18 && Number.isInteger(mid) && size > 4 ? 1 : 0.5
+    return Array.from({ length: N - size + 1 }, (_, i) => i).filter(i => Math.abs(i - mid) <= bound)
+  }
+  const targets = []
+  for (const shape of shapes) {
+    const ps = shape.map((p, i) => cells(words[i], p))
+    const all = ps.flat()
+    const w = 1 + Math.max(...all.map(p => p.x)),
+      h = 1 + Math.max(...all.map(p => p.y))
+    const mx = center(all, 'x') - (w - 1) / 2,
+      my = center(all, 'y') - (h - 1) / 2
+    const skew = Math.abs(w - h)
+    const complexity = (Math.max(0, w - 7) ** 2 + Math.max(0, h - 7) ** 2) * 13
+    const size = Math.abs(w * h - (all.length - words.length + 1) * 1.75)
+    const silhouette = mask(all)
+    const score =
+      complexity +
+      1.8 * skew +
+      size * 0.33 +
+      3 * (mx ** 2 + my ** 2) +
+      (used.has(silhouette) ? 24 : 0) +
+      (w < h === (number % 2 === 0) ? 0 : 1.2)
+    for (const dx of offsets(w)) {
+      for (const dy of offsets(h)) {
+        const solution = shape.map(p => ({ ...p, x: p.x + dx, y: p.y + dy }))
+        const bits = silhouette << BigInt(dx + dy * N)
+        const cost =
+          score +
+          4 * ((dx - (N - w) / 2) ** 2 + (dy - (N - h) / 2) ** 2) +
+          1.4 * (Math.abs(mx + dx - (N - w) / 2) + Math.abs(my + dy - (N - h) / 2))
+        targets.push({ solution, bits, silhouette, cost })
+      }
+    }
+  }
+  return targets.sort((a, b) => a.cost - b.cost)
+}
+
+// Arrange the unplaced words in the negative space around the silhouette.
+// Beam search keeps the most legible, evenly distributed partial layouts.
+function stage(words, target, number, seated) {
+  const { solution, bits } = target
+  const indices = words
+    .map((_, i) => i)
+    .filter(i => i !== seated)
+    .sort((a, b) => words[b].length - words[a].length)
+  // Introduce empty starts with the longest strip already facing its slot.
+  const firstEmpty = number === 17 || number === 18
+  const desiredTurns = firstEmpty ? 1 : Math.min(indices.length - 1, Math.floor((number + 3) / 10) + 1)
+  const start = Array(words.length).fill(null)
+  let base = 0,
+    buffer = 0n
+  if (seated !== -1) {
+    const anchor = solution[seated]
+    start[seated] = anchor
+    const ps = cells(words[seated], anchor)
+    buffer = mask(ps.flatMap(neighbors))
+    const links = solution.reduce(
+      (sum, p, i) => sum + (i !== seated && mask(cells(words[i], p)) & mask(ps) ? 1 : 0),
+      0,
+    )
+    base = 1.1 * Math.hypot(center(ps, 'x') - 4, center(ps, 'y') - 4) - 1.5 * links
+  }
+  let beam = [{ start, buffer, score: base, cx: 0, cy: 0, rotations: 0, sites: 0 }]
+  for (const i of indices) {
+    const options = strips(words[i].length)
+      .filter(s => !(bits & s.bits))
+      .map(s => {
+        const distance = Math.hypot(s.cx, s.cy)
+        const touching = count(s.buffer & bits)
+        const sector = Math.round((Math.atan2(s.cy, s.cx) * 4) / Math.PI) + 4
+        const site = 1 << (sector % 8)
+        const rotation = Number(s.p.vertical !== solution[i].vertical)
+        const score = (firstEmpty && i === indices[0] ? 25 * rotation : 0) + touching * 9 + Math.abs(distance - 4.25) * 1.5 + (s.p.vertical ? 0.45 : 0)
+        return { ...s, score, rotation, site }
+      })
+    const next = []
+    for (const b of beam) {
+      for (const s of options) {
+        if (b.buffer & s.bits) continue
+        const cx = b.cx + s.cx,
+          cy = b.cy + s.cy
+        const rotations = b.rotations + s.rotation
+        const sites = b.sites | s.site
+        const score = b.score + s.score + (sites === b.sites ? 5 : 0)
+        const rank = score + Math.hypot(cx, cy) * 0.55 + 2 * Math.max(0, rotations - desiredTurns)
+        next.push({ start: b.start, s, buffer: b.buffer | s.buffer, score, cx, cy, rotations, sites, rank })
+      }
+    }
+    if (!next.length) return null
+    next.sort((a, b) => a.rank - b.rank)
+    beam = next.slice(0, 65)
+    for (const b of beam) {
+      b.start = b.start.slice()
+      b.start[i] = b.s.p
+    }
+  }
+  let best = null
+  for (const b of beam) {
+    const cost = target.cost + b.score + Math.abs(b.rotations - desiredTurns) * 3 + Math.hypot(b.cx, b.cy) * 1.2
+    if (!best || cost < best.cost) best = { cost, start: b.start, solution, silhouette: target.silhouette }
+  }
+  return best
+}
+
+function makeLayout(verse, number) {
+  if (tutorial[number - 1]) return tutorial[number - 1]
+  const words = verse.words
+  const plain = crosswords(words)
+  const shapes = plain.length ? plain : crosswords(words, true)
+  if (!shapes.length) return null
+  const candidates = designs(words, shapes, number)
+  // The first chapter teaches crossings with a movable word already in
+  // place. Occasional fixed words break up the loose-board challenges.
+  const lock = [9, 12, 16, 20, 24, 27, 32, 35, 37, 39, 40, 45, 46, 47].includes(number)
+  const seated = number <= 16 || lock || [19, 21, 23, 25].includes(number)
+  const anchors = seated ? words.map((_, i) => i) : [-1]
+  let best = null
+  for (const target of candidates.slice(0, 80)) {
+    if (best && target.cost > best.cost + 5) break
+    for (const i of anchors) {
+      const layout = stage(words, target, number, i)
+      if (layout && (!best || layout.cost < best.cost)) best = { ...layout, fixed: lock ? [i] : [] }
+    }
+  }
+  if (!best) return null
+  used.add(best.silhouette)
+  return best
+}
+
+function validate({ words }, { start, solution, fixed }) {
+  let occupied = 0n,
+    free = 0n
+  const grid = new Map()
+  for (const [i, p] of solution.entries()) {
+    const ps = cells(words[i], p)
+    assert(ps.every(valid))
+    for (const pos of ps) {
+      const k = key(pos.x, pos.y)
+      assert(!grid.has(k) || grid.get(k) === pos.letter)
+      grid.set(k, pos.letter)
+    }
+    occupied |= mask(ps)
+  }
+  // Every visible run must correspond to exactly one word. Otherwise an
+  // accidental two-letter run can turn an intersection into a false slot.
+  const actual = []
+  for (const k of grid.keys()) {
+    for (const step of [1, 32]) {
+      if (grid.has(k - step) || !grid.has(k + step)) continue
+      let run = ''
+      for (let j = k; grid.has(j); j += step) run += grid.get(j)
+      actual.push(run)
+    }
+  }
+  assert.deepEqual(actual.sort(), [...words].sort(), 'ambiguous slot contour')
+  for (const [i, p] of start.entries()) {
+    const ps = cells(words[i], p)
+    assert(ps.every(valid))
+    const bits = mask(ps)
+    assert(!(bits & free), 'staged words overlap or touch')
+    // CALL starts on its pivot as part of the second tutorial.
+    const pivot = start === tutorial[1].start && i === 1
+    if (!equal(p, solution[i])) assert.equal(count(bits & occupied), pivot ? 1 : 0)
+    free |= bits | mask(ps.flatMap(neighbors))
+  }
+  for (const i of fixed) assert(equal(start[i], solution[i]))
+  return words.join('').length - grid.size - (words.length - 1)
+}
+
+function show(verse, layout, n) {
+  const { words, title } = verse
+  const { start, solution, fixed } = layout
+  const grid = Array.from({ length: N }, () => Array(N).fill('·'))
+  for (const [i, p] of solution.entries()) for (const c of cells(words[i], p)) grid[c.y][c.x] = '□'
+  for (const [i, p] of start.entries()) for (const c of cells(words[i], p)) grid[c.y][c.x] = c.letter
+  console.log(n, title, words.join(' '), fixed)
+  console.log(grid.map(r => r.join(' ')).join('\n'))
+}
+
+const rendered = []
+const missing = []
+for (const [i, verse] of verses.entries()) {
+  if (levelFilter && i + 1 > levelFilter) break
+  const layout = makeLayout(verse, i + 1)
+  if (!layout) {
+    missing.push([i + 1, verse.title, verse.words.join(' ')])
+    continue
+  }
+  const rings = validate(verse, layout)
+  if (rings) console.log('Ring on level', i + 1)
+  if (preview && (!levelFilter || levelFilter === i + 1)) show(verse, layout, i + 1)
+  const { start, solution, fixed } = layout
+  const fixedArg = fixed.length ? ', ' + fixed[0] : ''
+  rendered.push(
+    `  layout('${start.map(code).join(' ')}', '${solution.map(code).join(' ')}'${fixedArg}), // ${i + 1}. ${verse.title}`,
+  )
+}
+if (missing.length) {
+  console.log('No clean solution for', missing)
+  process.exitCode = 1
+} else if (!preview) {
+  const file = `// Generated by scripts/generate-layouts.mjs. Coordinates run from A1 to I9.
+import type { Placement } from './types.ts'
+
+type Layout = { start: Placement[]; solution: Placement[]; fixed: number[] }
+
+function parse(codes: string): Placement[] {
+  return codes.split(' ').map(t => ({
+    x: t.charCodeAt(0) - 65,
+    y: Number(t[1]) - 1,
+    vertical: t[2] === 'V',
+  }))
+}
+
+function layout(start: string, solution: string, fixed?: number): Layout {
+  return { start: parse(start), solution: parse(solution), fixed: fixed == null ? [] : [fixed] }
+}
+
+export const layouts: Layout[] = [
+${rendered.join('\n')}
+]
+`
+  await writeFile('src/game/layouts.ts', file)
+  console.log('Wrote', rendered.length, 'layouts')
+}
