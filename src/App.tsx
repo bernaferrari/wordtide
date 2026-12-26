@@ -1,5 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ArrowRight, Check, CircleHelp, LayoutGrid, Lightbulb, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  CircleHelp,
+  LayoutGrid,
+  Lightbulb,
+  RotateCcw,
+  Undo2,
+  Volume2,
+  VolumeX,
+  Waves,
+  Sparkle,
+} from 'lucide-react'
 import { Board } from './Board'
 import { arrive, departing, land, leave, returning, type Flight } from './motion'
 import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
@@ -130,8 +142,11 @@ function App() {
     // get identical feedback even if their later crossings will differ.
     const slots = slotsFor(level, index)
     const fit = slots.some(p => samePlacement(p, to))
-    const joint = outcome.crossings.find(p => !result.crossings.some(q => sameCell(p, q)))
-    const match = fit && (!!joint || !slots.some(p => samePlacement(p, board[index])))
+    const before = level.stars ? result.lit : result.crossings
+    const after = level.stars ? outcome.lit : outcome.crossings
+    const joint = after.find(p => !before.some(q => sameCell(p, q)))
+    const match =
+      level.openWater || level.stars ? !!joint : fit && (!!joint || !slots.some(p => samePlacement(p, board[index])))
     if (match && boardArea.current) land(boardArea.current, index, to.vertical)
     if ((match || outcome.won) && boardArea.current && !progress.still) {
       const rect = boardArea.current.getBoundingClientRect()
@@ -211,12 +226,32 @@ function App() {
     if (notice) return notice
     if (hint) {
       const word = level.words[hint.index]
+      if (level.openWater || level.stars) return 'Move ' + word + ' to the highlighted spot, or tap Place.'
       if (!slotsFor(level, hint.index).some(p => samePlacement(p, hint.to))) {
         return 'Set ' + word + ' aside to make room. Tap Place to move it.'
       }
       return 'Move ' + word + ' to the dotted outline, or tap Place.'
     }
     if (guide) return guide.text
+    if (level.openWater) {
+      if (result.groups.length === board.length) return 'Build your own crossword. Join matching letters anywhere.'
+      if (result.groups.length === 2) return 'Connect the two groups at a matching letter.'
+      return 'Connect all the words into one crossword.'
+    }
+    if (level.stars) {
+      if (current === 7 && atStart) return 'Drag the R in RING onto the gold R in FIRST.'
+      if (!level.stars.some(star => board.some((p, i) => cells(level.words[i], p).some(c => sameCell(star, c))))) {
+        return 'Place a letter on a star. Cross it with a match.'
+      }
+      if (!result.lit.length) return 'Cross matching letters at every gold star.'
+      if (result.lit.length === level.stars.length) return 'All stars lit. Connect the last words.'
+      const left = level.stars.length - result.lit.length
+      if (result.groups.length === 1)
+        return left === 1 ? 'Move a crossing onto the last star.' : 'Move the crossings onto the gold stars.'
+      return left === 1
+        ? 'One star left. Cross two words there.'
+        : left + ' stars left. Cross matching letters on each.'
+    }
     const placed = board.filter((p, i) => slotsFor(level, i).some(q => samePlacement(p, q))).length
     if (result.groups.length === 1) return 'You’ve joined the words. Now fill the whole outline.'
     if (placed === board.length - 1) return 'One space left. Check the crossing letters.'
@@ -241,7 +276,7 @@ function App() {
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
       <div className={'art' + (progress.still ? ' still' : '')}>
         <Refraction
-          chapter={chapter}
+          theme={level.openWater ? 'water' : level.stars ? 'stars' : chapter}
           stage={stage}
           pulse={pulse}
           still={progress.still}
@@ -271,7 +306,21 @@ function App() {
       </header>
       <div className="play" inert={!!modal}>
         <div key={'heading-' + deal} className="heading" aria-live="polite">
-          <div className="eyebrow level-title">{current === freeSlot ? 'Free play' : 'Level ' + number(current)}</div>
+          <div className="eyebrow stage-name">
+            <span className="level-title">{current === freeSlot ? 'Free play' : 'Level ' + number(current)}</span>
+            {level.openWater && (
+              <span className="water-name">
+                <Waves aria-hidden="true" />
+                Open Water
+              </span>
+            )}
+            {level.stars && (
+              <span className="map-name">
+                <Sparkle aria-hidden="true" />
+                Star Map
+              </span>
+            )}
+          </div>
           <h1>{level.title}</h1>
         </div>
         <Board
@@ -340,7 +389,7 @@ function App() {
             <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} />
           )}
           {modal === 'help' && (
-            <HowTo close={() => open(null)}>
+            <HowTo level={level} close={() => open(null)}>
               <div className="mix">
                 <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} onClick={toggleSound}>
                   {sound ? <Volume2 /> : <VolumeX />}

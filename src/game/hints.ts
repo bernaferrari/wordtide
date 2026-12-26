@@ -1,3 +1,4 @@
+import { waterHint } from './water.ts'
 import { analyze, canPlace, cells, conflicts, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { shapeFor } from './shapes.ts'
 import type { Move } from './movement.ts'
@@ -42,6 +43,7 @@ function distance(a: Placement, b: Placement) {
 // one misplaced word and cannot block another target in a valid layout.
 export function getHint(level: Level, board: Placement[]): Move | null {
   if (analyze(level, board).won) return null
+  if (level.openWater || level.stars) return waterHint(level, board)
   const plans = layouts(level).map(target => ({
     target,
     cost: board.reduce((sum, p, i) => sum + (samePlacement(p, target[i]) ? 0 : 100 + blocks(level, target, i, p)), 0),

@@ -1,3 +1,4 @@
+import { waterMoves } from './water.ts'
 import { shapeFor } from './shapes.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
@@ -53,6 +54,7 @@ export function slotsFor(level: Level, index: number) {
 }
 
 export function slotMoves(level: Level, board: Placement[], index: number) {
+  if (level.openWater || level.stars) return waterMoves(level, board, index)
   const occupied = new Set<number>()
   board.forEach((p, i) => {
     if (i === index) return
@@ -88,9 +90,13 @@ export function analyze(level: Level, board: Placement[]) {
       }
     }
   })
+  const lit = level.stars?.filter(p => crossings.some(c => c.x === p.x && c.y === p.y)) ?? []
   const won =
     valid &&
     groups.length === 1 &&
-    shapeFor(level).every((row, y) => row.every((required, x) => required === occupied.has(y * 9 + x)))
-  return { won, groups, crossings }
+    (level.stars
+      ? lit.length === level.stars.length
+      : level.openWater ||
+        shapeFor(level).every((row, y) => row.every((required, x) => required === occupied.has(y * 9 + x))))
+  return { won, groups, crossings, lit }
 }

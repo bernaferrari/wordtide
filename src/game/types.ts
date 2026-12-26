@@ -7,4 +7,6 @@ export type Level = {
   start: Placement[]
   solution: Placement[]
   fixed: number[]
+  openWater?: boolean
+  stars?: Pos[]
 }

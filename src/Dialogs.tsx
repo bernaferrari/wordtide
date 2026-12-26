@@ -4,6 +4,7 @@ import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X 
 import { chapters, levels } from './game/levels'
 import { freeSlot, puzzleAt, type Progress } from './game/progress'
 import { revealLine } from './reveal'
+import type { Level } from './game/types'
 
 export const chapterSize = levels.length / chapters.length
 export const number = (id: number) => String(id + 1).padStart(2, '0')
@@ -77,7 +78,7 @@ export function PreferenceSwitch({
   )
 }
 
-export function HowTo({ close, children }: { close: () => void; children: ReactNode }) {
+export function HowTo({ level, close, children }: { level: Level; close: () => void; children: ReactNode }) {
   return (
     <>
       <h2 id="dialog-title">How to play</h2>
@@ -94,12 +95,23 @@ export function HowTo({ close, children }: { close: () => void; children: ReactN
           <span>E</span>
         </div>
       </div>
-      <p className="goal">Fill the outline to reveal the story.</p>
+      <p className="goal">
+        {level.openWater
+          ? 'Open Water · Build a crossword anywhere.'
+          : level.stars
+            ? 'Star Map · Light every gold star.'
+            : 'Fill the outline to reveal the story.'}
+      </p>
       <div className="instructions">
         <p>
           <Move />
           <span>
-            <b>Drag</b> a word by any letter. It turns to fit the outline.
+            <b>Drag</b>{' '}
+            {level.openWater
+              ? 'matching letters together. Connect every word.'
+              : level.stars
+                ? 'words together. Cross matching letters on each star.'
+                : 'a word by any letter. It turns to fit the outline.'}
           </span>
         </p>
         <p>

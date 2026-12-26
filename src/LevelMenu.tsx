@@ -16,6 +16,59 @@ const colors = ['#ff7187', '#6adfff', '#ffb05d', '#b096ff', '#6be3b2', '#ff8fb9'
 function Miniature({ id }: { id: number }) {
   const level = levels[id]
   const { words, solution } = level
+  if (level.openWater) {
+    return (
+      <svg className="miniature" aria-hidden="true" viewBox="0 0 48 48" fill="none" strokeLinecap="round">
+        <circle cx={id % 2 ? 32 : 16} cy="12" r="6.5" fill="#ffe59d" />
+        {['#71f5e6', '#6acbff', '#a999ff'].map((stroke, i) => (
+          <path
+            key={stroke}
+            stroke={stroke}
+            strokeWidth="4.6"
+            transform={'translate(0 ' + i * 8 + ')'}
+            d="M5 20 Q11 15 18 20T31 20T43 20"
+          />
+        ))}
+      </svg>
+    )
+  }
+  if (level.stars) {
+    // Use the real constellation, spreading adjacent stars apart at icon scale.
+    const xs = [...new Set(level.stars.map(p => p.x))].sort()
+    const ys = [...new Set(level.stars.map(p => p.y))].sort()
+    const spread = (axis: number[], n: number) =>
+      axis.length === 1 ? 24 : 11 + (26 * axis.indexOf(n)) / (axis.length - 1)
+    const points = level.stars.map(({ x, y }) => ({ x: spread(xs, x), y: spread(ys, y) }))
+    const tilt = xs.length === 1 ? 34 : ys.length === 1 ? -30 : -14
+    return (
+      <svg className="miniature" aria-hidden="true" viewBox="0 0 48 48">
+        <g transform={`rotate(${tilt} 24 24)`}>
+          {points.map(({ x, y }, i) => {
+            const right = points.filter(p => p.y === y && p.x > x).sort((a, b) => a.x - b.x)[0]
+            const below = points.filter(p => p.x === x && p.y > y).sort((a, b) => a.y - b.y)[0]
+            return (
+              <path
+                key={i}
+                stroke="#ffde99"
+                strokeOpacity=".58"
+                strokeWidth="1.6"
+                fill="none"
+                d={`M${x} ${y} H${right?.x ?? x} M${x} ${y} V${below?.y ?? y}`}
+              />
+            )
+          })}
+          {points.map(({ x, y }, i) => (
+            <path
+              key={i}
+              transform={`translate(${x} ${y}) rotate(${-tilt}) scale(${points.length > 3 ? 0.77 : 1})`}
+              fill={i % 2 ? '#ffe19a' : '#fff3c2'}
+              d="M0-8Q1.3-1.6 7 0Q1.3 1.6 0 8Q-1.3 1.6-7 0Q-1.3-1.6 0-8"
+            />
+          ))}
+        </g>
+      </svg>
+    )
+  }
   const all = solution.flatMap((p, i) => cells(words[i], p))
   const xs = all.map(p => p.x),
     ys = all.map(p => p.y)
@@ -243,6 +296,8 @@ export function LevelMenu({
                 aria-current={active ? 'step' : undefined}
                 style={{ animationDelay: i * 22 + 'ms' }}>
                 <Miniature id={id} />
+                {level.openWater && <span className="sr-only">Open Water</span>}
+                {level.stars && <span className="sr-only">Star Map</span>}
                 <span className="level-label">
                   <span className="level-no">
                     {number(id)}

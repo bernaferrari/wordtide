@@ -7,6 +7,28 @@ import type { Level } from './game/types'
 import { contour } from './game/contour'
 
 export const Contour = memo(function Contour({ level, held }: { level: Level; held: Gesture | null }) {
+  if (level.openWater || level.stars) {
+    return (
+      <svg className={'contour sea-grid' + (level.stars ? ' star-grid' : '')} viewBox="0 0 900 900" aria-hidden="true">
+        <path
+          d="M7 96V50Q7 7 50 7H96 M804 7H850Q893 7 893 50V96 M893 804V850Q893 893 850 893H804 M96 893H50Q7 893 7 850V804"
+          stroke="currentColor"
+          fill="none"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
+        {Array.from({ length: 81 }, (_, i) => (
+          <circle
+            key={i}
+            cx={50 + (i % 9) * 100}
+            cy={50 + Math.floor(i / 9) * 100}
+            r={i === 40 ? 6 : 3.4}
+            fill="currentColor"
+          />
+        ))}
+      </svg>
+    )
+  }
   const mask = shapeFor(level)
   const path = contour(mask)
   // Light exactly the spaces the release logic will accept.

@@ -200,8 +200,8 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
       })
     }
   })
-  if (!returning) {
-    const edge = shell.querySelector<SVGPathElement>('.edge')!
+  const edge = shell.querySelector<SVGPathElement>('.edge')
+  if (!returning && edge) {
     const length = (edge.getTotalLength() * shell.clientWidth) / 900
     animations.push(
       edge.animate(

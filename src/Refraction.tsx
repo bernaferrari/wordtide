@@ -5,7 +5,7 @@ import type { LightPulse } from './refractionGL'
 import { travel, travelTime, viewFor, type View } from './prismMotion'
 
 // The two sets of panes disperse the same light in different directions.
-// Each chapter shifts the spectrum, keeping the middle of the field dark.
+// Each theme shifts the spectrum, keeping the middle of the field dark.
 const spectra = [
   ['#100e31', '#7339f0', '#ff4cb8', '#ffb687', '#305df8', '#25d4ff', '#7affd6'],
   ['#091832', '#3658fe', '#42cfff', '#97ffd5', '#7533fc', '#bf79ff', '#ff99d6'],
@@ -15,18 +15,25 @@ const spectra = [
   ['#0d0a26', '#3930f6', '#a961ff', '#ff78ce', '#5020d9', '#ff428e', '#ffb363'],
 ]
 
+type Theme = number | 'water' | 'stars'
+function spectrum(theme: Theme) {
+  if (theme === 'water') return ['#031935', '#1856c7', '#4adabf', '#b7fbf6', '#07399b', '#09aeef', '#52ffe0']
+  if (theme === 'stars') return ['#170e31', '#6725c9', '#fb718c', '#ffd280', '#431897', '#ba6ffe', '#ffa6cc']
+  return spectra[theme % spectra.length]
+}
+
 const panes = [
   0.035, 0.06, 0.095, 0.15, 0.23, 0.35, 0.52, 0.76, 1, 0.78, 0.57, 0.42, 0.3, 0.21, 0.15, 0.1, 0.065, 0.035,
 ]
 type Point = [number, number]
 
-function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) {
+function paint(ctx: CanvasRenderingContext2D, theme: Theme, rising: boolean) {
   // Ten percent beyond each edge gives both families room to drift.
   const w = ctx.canvas.width / 1.2,
     h = ctx.canvas.height / 1.2
   const unit = Math.min(w, h)
   const portrait = w < h
-  const [night, violet, rose, peach, blue, sky, mint] = spectra[chapter % spectra.length]
+  const [night, violet, rose, peach, blue, sky, mint] = spectrum(theme)
   ctx.globalCompositeOperation = 'source-over'
   ctx.translate(w * 0.1, h * 0.1)
   ctx.fillStyle = rising ? '#000' : night
@@ -76,9 +83,78 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
   }
 
   ctx.globalCompositeOperation = 'screen'
-  // Give each chapter a different direction of light. The inner ends of
+  // Give each theme a different direction of light. The inner ends of
   // the beams dissolve before they reach the letters on the board.
-  if (chapter === 1) {
+  if (theme === 'water') {
+    // Independent layers of backlit swell. Invert the second coastline
+    // so the same curves frame the puzzle from opposite directions.
+    if (rising) {
+      ctx.translate(w, h)
+      ctx.rotate(Math.PI)
+    }
+    bloom(0.92, 0.91, 0.75, sky, 0.17)
+    bloom(0.11, 1.07, 0.65, blue, 0.52)
+    for (let i = 0; i < 9; i++) {
+      const f = i / 8
+      const crest = (0.52 + f * 0.41) * h
+      const sea = ctx.createLinearGradient(0.25 * w, 0, w, 0)
+      sea.addColorStop(0, blue + '11')
+      sea.addColorStop(0.58, sky + '49')
+      sea.addColorStop(1, (i < 5 ? mint : sky) + 'e0')
+      ctx.globalAlpha = 0.24 + 0.35 * f
+      ctx.beginPath()
+      ctx.moveTo(-0.2 * w, (0.81 + f * 0.21) * h)
+      ctx.bezierCurveTo(0.37 * w, (0.71 + 0.36 * f) * h, 0.66 * w, (1.1 - 0.12 * f) * h, 1.22 * w, crest - 0.21 * h)
+      ctx.bezierCurveTo(
+        0.63 * w,
+        (1.13 - 0.01 * f) * h,
+        0.42 * w,
+        (0.73 + 0.36 * f) * h,
+        -0.2 * w,
+        (0.81 + f * 0.21) * h,
+      )
+      ctx.fillStyle = sea
+      ctx.fill()
+      if (i === 1 || i === 4) {
+        ctx.strokeStyle = sea
+        ctx.lineWidth = unit * 0.002
+        ctx.globalAlpha = 0.65
+        ctx.stroke()
+      }
+    }
+    ctx.globalAlpha = 1
+  } else if (theme === 'stars') {
+    // Thin trails of gold dust gather around the same four-point stars
+    // used as crossing points on the board.
+    if (rising) {
+      ctx.translate(w, h)
+      ctx.rotate(Math.PI)
+    }
+    bloom(0.03, 0.27, 0.69, violet, 0.34)
+    bloom(0.08, 0.11, 0.51, rose, 0.19)
+    ribbon([-0.37, 0.49], [0.47, -0.22], 0.38, [blue, rose, peach], 0.41)
+    ribbon([-0.29, 0.58], [0.51, -0.27], 0.18, [blue, sky, mint], 0.3)
+    for (let i = 0; i < 95; i++) {
+      const x = (i * 0.618034 + (rising ? 0.02 : 0)) % 1
+      const y = (i * i * 0.07257 + (rising ? 0.17 : 0.07)) % 1
+      const size = unit * (i % 12 ? 0.0015 + (i % 5) * 0.00052 : 0.012)
+      ctx.globalAlpha = Math.max(0.03, 0.92 - 1.3 * x - 1.13 * y)
+      ctx.fillStyle = i % 3 ? '#fffadb' : peach
+      ctx.beginPath()
+      const px = x * w,
+        py = y * h
+      if (i % 12) ctx.arc(px, py, size, 0, 2 * Math.PI)
+      else {
+        ctx.moveTo(px - size, py)
+        ctx.quadraticCurveTo(px, py, px, py - size * 1.5)
+        ctx.quadraticCurveTo(px, py, px + size, py)
+        ctx.quadraticCurveTo(px, py, px, py + size * 1.5)
+        ctx.quadraticCurveTo(px, py, px - size, py)
+      }
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  } else if (theme === 1) {
     if (!rising) {
       bloom(0.81, 0.13, 0.72, sky, 0.23)
       bloom(0.13, 0.84, 0.76, blue, 0.28)
@@ -89,7 +165,7 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
       ribbon([-0.49, 0.97], [0.6, 0.62], 0.57, [blue, sky, mint], 0.73)
       ribbon([-0.32, 1.04], [0.41, 0.78], 0.18, [violet, rose, sky], 0.5)
     }
-  } else if (chapter === 2) {
+  } else if (theme === 2) {
     if (!rising) {
       bloom(0.1, 0.03, 0.72, rose, 0.27)
       bloom(0.92, 0.93, 0.72, violet, 0.36)
@@ -100,7 +176,7 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
       ribbon([0.59, 1.22], [1.32, 0.37], 0.4, [violet, blue, sky], 0.82)
       ribbon([-0.09, -0.28], [0.52, 0.52], 0.13, [violet, rose, peach], 0.66)
     }
-  } else if (chapter === 3) {
+  } else if (theme === 3) {
     if (!rising) {
       bloom(0.84, 0.1, 0.76, violet, 0.32)
       bloom(0.13, 0.75, 0.65, sky, 0.2)
@@ -110,7 +186,7 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
       ribbon([-0.52, 0.69], [0.53, -0.34], 0.48, [violet, blue, sky], 0.88)
       ribbon([0.47, 1.29], [1.55, 0.29], 0.49, [blue, violet, rose], 0.83)
     }
-  } else if (chapter === 4) {
+  } else if (theme === 4) {
     const a = rising ? 0.83 : 0.18,
       b = rising ? 0.17 : 0.82
     if (!rising) {
@@ -120,7 +196,7 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
     ribbon([-0.24, a], [0.4, b], 0.38, [blue, violet, rose], 0.73)
     ribbon([0.61, b], [1.31, a], 0.54, [blue, sky, mint], 0.66)
     ribbon([0.69, b], [1.33, a], 0.23, [sky, blue, violet], 0.62)
-  } else if (chapter === 5) {
+  } else if (theme === 5) {
     if (!rising) {
       bloom(0.13, 0.13, 0.71, rose, 0.24)
       bloom(0.9, 0.83, 0.73, sky, 0.34)
@@ -177,7 +253,7 @@ function animatePanes(layers: HTMLCanvasElement[]) {
 }
 
 type RefractionProps = {
-  chapter: number
+  theme: Theme
   stage: number
   pulse?: LightPulse | null
   still: boolean
@@ -185,15 +261,15 @@ type RefractionProps = {
 }
 
 // Keep the outgoing painting just long enough to dissolve into the new
-// chapter. Within a chapter both paintings and the shader stay alive.
+// theme. Within a theme both paintings and the shader stay alive.
 export function Refraction(props: RefractionProps) {
-  const { chapter, still } = props
-  const [previous, setPrevious] = useState(chapter)
+  const { theme, still } = props
+  const [previous, setPrevious] = useState(theme)
   const paintings = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (chapter === previous) return
+    if (theme === previous) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const finish = () => setPrevious(chapter)
+    const finish = () => setPrevious(theme)
     if (still || motion.matches) {
       finish()
       return
@@ -208,16 +284,16 @@ export function Refraction(props: RefractionProps) {
       motion.removeEventListener('change', finish)
       fade.cancel()
     }
-  }, [previous, chapter, still])
+  }, [previous, theme, still])
   return (
     <div ref={paintings} style={fill} aria-hidden="true">
-      {previous !== chapter && <Painting key={previous} {...props} chapter={previous} pulse={null} obscured />}
-      <Painting key={chapter} {...props} />
+      {previous !== theme && <Painting key={previous} {...props} theme={previous} pulse={null} obscured />}
+      <Painting key={theme} {...props} />
     </div>
   )
 }
 
-function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
+function Painting({ theme, stage, pulse, still, obscured }: RefractionProps) {
   const setObscured = useRef<((hidden: boolean) => void) | null>(null)
   const aim = useRef<((to: View) => void) | null>(null)
   const view = useRef(viewFor(stage))
@@ -226,7 +302,7 @@ function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
   const second = useRef<HTMLCanvasElement>(null)
   const shader = useRef<HTMLCanvasElement>(null)
   const send = useRef<((p: LightPulse) => void) | null>(null)
-  const [night, , rose, , , sky] = spectra[chapter % spectra.length]
+  const [night, , rose, , , sky] = spectrum(theme)
   useLayoutEffect(() => {
     const host = surface.current!,
       canvas = shader.current!
@@ -318,7 +394,7 @@ function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
         pane.width = Math.round(w * pixel * 1.2)
         pane.height = Math.round(h * pixel * 1.2)
         const ctx = pane.getContext('2d', { alpha: false })
-        if (ctx) paint(ctx, chapter, i === 1)
+        if (ctx) paint(ctx, theme, i === 1)
       }
       if (pass) {
         canvas.width = Math.round(w * pixel)
@@ -385,13 +461,13 @@ function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
       for (const animation of animations) animation.cancel()
       pass?.dispose()
     }
-  }, [chapter, rose, sky, still])
+  }, [theme, rose, sky, still])
 
   // The illustrated menu completely covers the prisms. Suspend the frame
   // loop while it is open, then pick up at the same point in the drift.
   useLayoutEffect(() => {
     setObscured.current?.(obscured)
-  }, [obscured, chapter, still])
+  }, [obscured, theme, still])
 
   useLayoutEffect(() => {
     if (!obscured) aim.current?.(viewFor(stage))

@@ -186,7 +186,7 @@ for (const level of levels) {
     const hint = getHint(level, board)!
     const guide = guideMove(level, board)
     const { index, to } = hint
-    checkEdges(level, board, index, to)
+    if (!level.openWater && !level.stars) checkEdges(level, board, index, to)
     assert(guide && guide.index === index, level.title)
     const pivot = cells(level.words[index], board[index]).findIndex(p => sameCell(p, guide.start))
     assert(pivot >= 0, level.title)

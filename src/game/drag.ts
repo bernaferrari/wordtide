@@ -61,6 +61,7 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   })
   let best = Infinity
   let insideSlot = false
+  const free = level.openWater || level.stars
   let snapped: Placement | undefined
   for (const { to, grip, crossings } of targets) {
     const turns = to.vertical !== from.vertical
@@ -71,12 +72,18 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
 
     // A finger can be nearly half a tile away from the letter's center.
     // Accept either a pointer in the outline or a visibly aligned strip.
-    const direct = distance(pointer, to, word.length)
+    // On open water the other word's letter is the visible destination.
+    // Don't attract the pointer to an invisible extension of that word.
+    const proximity = (point: Pos) =>
+      free
+        ? Math.min(...crossings.map(c => Math.hypot(c.x - point.x, c.y - point.y)))
+        : distance(point, to, word.length)
+    const direct = proximity(pointer)
     // Once the pointer is inside a slot, only another slot under that
     // same pointer can compete. A previous snap on a nearby arm must yield.
     const inside = direct <= 0.5
     if (insideSlot && !inside) continue
-    const visible = distance(letter, to, word.length)
+    const visible = proximity(letter)
     const aligned = Math.min(
       Math.hypot(grip.x - pointer.x, grip.y - pointer.y),
       turns ? Math.hypot(grip.x - letter.x, grip.y - letter.y) : Math.hypot(to.x - floating.x, to.y - floating.y),
@@ -88,7 +95,7 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
     // Make a lit placement slightly sticky on lift, but allow a deliberate
     // pull into another slot. Exact letter joins win at intersections.
     let score = near <= reach ? Math.min(direct, visible + 0.09) : Infinity
-    if (aligned <= reach + (matching ? 0.08 : 0)) {
+    if (aligned <= reach + (matching ? 0.08 : 0) && (!free || !turns || matching || near <= reach)) {
       score = Math.min(score, aligned - (matching ? 0.44 : turns ? 0.22 : 0.31))
     }
     if (held) score -= 0.16

@@ -1,0 +1,128 @@
+.stage-name,
+.map-name,
+.water-name {
+  display: flex;
+  gap: 0.62em;
+  align-items: center;
+}
+.stage-name {
+  gap: 1.12em;
+}
+.stage-name svg {
+  width: 1.25em;
+  height: 1.25em;
+  stroke-width: 1.8;
+}
+.map-name {
+  color: #ffe39e;
+}
+.map-name svg {
+  fill: currentColor;
+}
+.water-name {
+  color: #91f5ff;
+}
+.sea-grid {
+  color: #affafa;
+  opacity: 0.31;
+  transition: opacity 0.24s ease;
+  animation: ink-in 0.52s ease;
+}
+.dragging .sea-grid {
+  opacity: 0.53;
+}
+.solved .sea-grid {
+  opacity: 0;
+}
+.star-grid {
+  color: #ffebb5;
+  opacity: 0.24;
+}
+.star-point {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  width: var(--cell);
+  height: var(--cell);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 calc(0.16 * var(--cell)) #ffbe5dc9);
+}
+.star-point::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 1.5px dashed #ffe2998c;
+}
+.star-point i {
+  display: block;
+  width: 49%;
+  height: 53%;
+  background: #ffe29c;
+  clip-path: polygon(50% 0%, 63% 36%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 36%);
+  animation: twinkling 2.1s ease-in-out infinite;
+}
+.star-point.occupied::before {
+  border: 1.5px solid #ffe593;
+}
+.star-point.occupied i {
+  position: absolute;
+  width: 29%;
+  height: 32%;
+  right: 5%;
+  top: 4%;
+  background: #fff1ae;
+}
+.sky-letter .face {
+  color: #ffeaaf;
+  background: #281947;
+  font-weight: 520;
+}
+.sky-letter.joined .face {
+  background: #ffe4a0;
+  color: #24173b;
+  box-shadow: 0 0 calc(0.33 * var(--cell)) #fcb15e99;
+  animation: starlit 0.4s var(--ease);
+}
+.star-point.lit::before {
+  border-color: #fff2c8;
+}
+.star-point.lit i {
+  animation: glint-out 0.55s var(--ease) forwards;
+  opacity: 0;
+}
+@keyframes starlit {
+  from {
+    scale: 0.71;
+  }
+  58% {
+    scale: 1.17;
+  }
+}
+@keyframes glint-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    translate: 6px -12px;
+    scale: 0.5;
+    opacity: 0;
+  }
+}
+@keyframes twinkling {
+  50% {
+    scale: 0.8;
+    opacity: 0.77;
+  }
+}
+.art.still ~ .play .star-point i {
+  animation: none;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage-name {
+    font-size: 10px;
+  }
+}

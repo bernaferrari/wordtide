@@ -138,7 +138,10 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
     }
   }
 
-  const movingCells = drag ? cells(level.words[drag.index], board[drag.index]) : []
+  const tiles = board.map((p, i) => cells(level.words[i], p))
+  const stars = level.stars && new Set(level.stars.map(keyOf))
+  const occupied = stars && new Set(tiles.flatMap((word, i) => (i === drag?.index ? [] : word.map(keyOf))))
+  const movingCells = drag ? tiles[drag.index] : []
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
   const preview = drag ? cells(level.words[drag.index], drag.target) : []
   const lit = held ? litCells(held.targets) : new Set<number>()
@@ -218,9 +221,10 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
               }}>
               <span className="word-body" aria-hidden="true">
                 <span className="strip">
-                  {cells(word, from).map((pos, i) => {
+                  {tiles[index].map((pos, i) => {
                     const id = keyOf(pos)
                     const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
+                    const star = !moving && stars?.has(id)
                     const target = !moving && lit.has(id)
                     const focus =
                       guidance &&
@@ -232,7 +236,13 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                         key={i}
                         aria-hidden="true"
                         data-letter={i}
-                        className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair']
+                        className={[
+                          'tile',
+                          star && 'sky-letter',
+                          joint && 'joined',
+                          target && 'joinable',
+                          focus && 'focus-pair',
+                        ]
                           .filter(Boolean)
                           .join(' ')}
                         style={at({ x: i, y: 0 })}>
@@ -245,15 +255,34 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
             </button>
           )
         })}
-        {level.fixed.map(index => (
-          <span key={index} aria-hidden="true" className={'anchor-marker color-' + index} style={at(board[index])}>
-            <span className="pin">
-              <Anchor size="72%" strokeWidth={2.5} />
+        {level.stars?.map(point => {
+          const id = keyOf(point)
+          return (
+            <span
+              key={'star' + id}
+              aria-hidden="true"
+              className={'star-point' + (crossed.has(id) ? ' lit' : '') + (occupied?.has(id) ? ' occupied' : '')}
+              style={at(point)}>
+              <i />
             </span>
-          </span>
-        ))}
+          )
+        })}
+        {level.fixed.map(index => {
+          const point = tiles[index].find(p => !stars?.has(keyOf(p)))
+          return (
+            <span
+              key={index}
+              aria-hidden="true"
+              className={'anchor-marker color-' + index}
+              style={at(point ?? board[index])}>
+              <span className="pin">
+                <Anchor size="72%" strokeWidth={2.5} />
+              </span>
+            </span>
+          )
+        })}
         {crossings
-          .filter(p => crossed.has(keyOf(p)))
+          .filter(p => crossed.has(keyOf(p)) && (!stars || stars.has(keyOf(p))))
           .map(p => (
             <span key={keyOf(p)} className="glint" aria-hidden="true" style={at(p)}>
               <i />
@@ -289,6 +318,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
       </div>
       <span id="controls-info" className="sr-only">
         Drag to move or use the arrow keys. Tap or press Enter to rotate.
+        {level.stars?.map(p => ` Star at row ${p.y + 1}, column ${p.x + 1}${crossed.has(keyOf(p)) ? ', lit' : ''}.`)}
       </span>
     </div>
   )

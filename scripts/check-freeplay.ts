@@ -3,7 +3,7 @@ import { freePlay } from '../src/game/freeplay.ts'
 import { getHint } from '../src/game/hints.ts'
 import { levels } from '../src/game/levels.ts'
 import { turn } from '../src/game/movement.ts'
-import { analyze, canPlace, cells } from '../src/game/rules.ts'
+import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
 import { shapeFor } from '../src/game/shapes.ts'
 import type { Pos } from '../src/game/types.ts'
 
@@ -40,13 +40,18 @@ for (let round = 0; round < rounds; round++) {
   previousLoose = loose
   assert(!analyze(level, start).won, label)
   assert(analyze(level, solution).won, label)
+  if (level.stars)
+    assert(
+      start.some((p, i) => samePlacement(p, solution[i])),
+      label + ' missing starter',
+    )
   const mask = shapeFor(level)
   const occupied: Pos[] = []
   for (const [i, word] of words.entries()) {
     assert(canPlace(level, start, i, start[i]), label)
     const tiles = cells(word, start[i])
     if (fixed.includes(i)) assert.deepEqual(start[i], solution[i], label)
-    else
+    else if (!level.stars || !samePlacement(start[i], solution[i]))
       assert(
         tiles.every(({ x, y }) => !mask[y][x]),
         label,
@@ -62,7 +67,7 @@ for (let round = 0; round < rounds; round++) {
 
   // Follow each hint with the same turn and placement rules as manual play.
   const board = start.slice()
-  for (let i = 0; i < loose; i++) {
+  for (let i = 0; i < loose && !analyze(level, board).won; i++) {
     const hint = getHint(level, board)
     assert(hint, label)
     const { index, to } = hint

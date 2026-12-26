@@ -40,6 +40,7 @@ function layout(round: number): Level {
   const { words } = base
   const flip = rand() < 0.5
   const solution = flip ? base.solution.map(transpose) : base.solution
+  const stars = flip ? base.stars?.map(({ x, y }) => ({ x: y, y: x })) : base.stars
   const inside = new Set(solution.flatMap((p, i) => keys(words[i], p)))
   const near = new Set([...inside].flatMap(neighbors))
   const indices = words.map((_, i) => i).sort((a, b) => words[b].length - words[a].length)
@@ -71,10 +72,11 @@ function layout(round: number): Level {
   const start: Placement[] = []
   const first = Math.floor(rand() * words.length)
   const lock = words.length >= 5
-  for (let i = 0; i < (lock ? words.length : 1); i++) {
-    const anchor = lock ? (first + i) % words.length : -1
+  const starter = !!stars || lock
+  for (let i = 0; i < (starter ? words.length : 1); i++) {
+    const anchor = starter ? (first + i) % words.length : -1
     const loose = indices.filter(j => j !== anchor)
-    if (lock) start[anchor] = solution[anchor]
+    if (starter) start[anchor] = solution[anchor]
     let budget = 80
     function place(n: number, blocked: Set<number>, x: number, y: number): boolean {
       if (n === loose.length) return start.some((p, j) => !samePlacement(p, base.start[j]))
@@ -91,11 +93,16 @@ function layout(round: number): Level {
       }
       return false
     }
-    const blocked = lock ? keys(words[anchor], start[anchor]).flatMap(neighbors) : []
-    if (place(0, new Set(blocked), 0, 0)) return { ...base, start, solution, fixed: lock ? [anchor] : [] }
+    const blocked = starter ? keys(words[anchor], start[anchor]).flatMap(neighbors) : []
+    if (place(0, new Set(blocked), 0, 0)) return { ...base, start, solution, stars, fixed: lock ? [anchor] : [] }
   }
   // Preserve a known playable deal even if a future shape has no free margin.
-  return { ...base, start: base.start.map(transpose), solution: base.solution.map(transpose) }
+  return {
+    ...base,
+    start: base.start.map(transpose),
+    solution: base.solution.map(transpose),
+    stars: base.stars?.map(({ x, y }) => ({ x: y, y: x })),
+  }
 }
 
 let last: { round: number; level: Level } | undefined
