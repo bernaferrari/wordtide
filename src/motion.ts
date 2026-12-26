@@ -57,7 +57,7 @@ export function departing(dialog: HTMLDialogElement, id: number): Flight {
     return { kind: 'preview', from }
   }
   const from: Origin[] = []
-  for (const word of dialog.querySelectorAll<HTMLElement>('[data-reveal]')) {
+  for (const word of dialog.querySelectorAll<HTMLElement>('[data-reveal]:not([inert] *)')) {
     const rect = word.getBoundingClientRect()
     from[Number(word.dataset.reveal)] = { ...center(rect), length: rect.height, width: rect.height, angle: 0 }
   }

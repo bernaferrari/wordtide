@@ -624,69 +624,186 @@ a.journal-toggle {
   height: 20px;
 }
 .passage {
-  display: block;
-  color: #cbc9eb;
-  font: 430 14px/1.5 var(--display);
-  letter-spacing: 0.02em;
-}
-.journal .passage {
-  margin-top: 4px;
-  font-size: 0.76em;
+  --turn: 280ms cubic-bezier(0.22, 0.75, 0.24, 1);
+  position: relative;
+  min-width: 0;
 }
 .win .passage {
   grid-column: 1 / -1;
-  margin: -1.3em auto 1.3em;
+  margin-block: clamp(12px, 3svh, 34px) clamp(14px, 3svh, 32px);
 }
-.passage summary {
+.passage-body {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.passage-line,
+.reading {
+  min-width: 0;
+  width: 100%;
+  opacity: 1;
+  transition:
+    opacity 170ms ease-out 80ms,
+    transform var(--turn);
+}
+.passage-body > [inert] {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 105ms ease,
+    transform var(--turn),
+    visibility 0s 110ms;
+  visibility: hidden;
+}
+.reading[inert] {
+  transform: translateY(8px);
+}
+.reading {
+  max-width: min(100%, 34rem);
+  justify-self: center;
+  padding: 0 4px 10px;
+  text-wrap: balance;
+}
+.passage blockquote {
+  margin: 0;
+  color: #dedbf3;
+  font: 400 clamp(18px, 2.7svh, 25px)/1.46 var(--display);
+  letter-spacing: 0.006em;
+}
+.passage blockquote strong {
+  color: #fffbf2;
+  font-weight: 510;
+}
+.reflection {
+  max-width: 31em;
+  margin-inline: auto;
+  font-size: clamp(15px, 1.9svh, 18px);
+  line-height: 1.5;
+  color: #d0cdea;
+}
+.reflection::before {
+  content: '';
+  display: block;
+  height: 1px;
+  width: 34px;
+  margin: clamp(12px, 2.2svh, 22px) auto;
+  background: #d9d6ff69;
+}
+.passage button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  cursor: pointer;
+  min-height: 44px;
+  font: 430 15px/1.4 var(--display);
+  letter-spacing: 0.02em;
+  padding-inline: 10px;
   color: #e3dcff;
+  transition:
+    color 160ms ease,
+    transform 130ms ease;
 }
-.passage summary::-webkit-details-marker {
-  display: none;
+.passage button:active {
+  transform: scale(0.97);
 }
-.passage[open] > summary svg {
+.reference svg {
+  transition: transform var(--turn);
+}
+.reference[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
-.passage blockquote {
-  margin: 0 auto;
-  max-width: 32em;
-  font: 400 clamp(16px, 2vh, 21px)/1.55 var(--display);
-  color: #fffbf2;
-  text-wrap: pretty;
+@media (hover: hover) {
+  .passage button:hover {
+    color: white;
+  }
 }
-.translation {
+.citation {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+}
+.passage .translation {
+  position: absolute;
+  inset: 0 auto auto 100%;
+  width: 44px;
+  color: #d0cdea;
+  transition:
+    opacity 160ms ease 80ms,
+    transform var(--turn);
+}
+.translation[inert] {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition-delay: 0ms;
+}
+.notice {
+  display: grid;
+  grid-template-rows: 1fr;
   max-width: 37em;
-  margin: 0 auto 1em;
-  font-size: max(13px, 0.94em);
-  color: #cbc9eb;
+  margin-inline: auto;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #cdc9e9;
+  transition:
+    grid-template-rows var(--turn),
+    opacity 160ms ease 75ms;
 }
-.translation summary {
-  color: inherit;
+.notice > div {
+  overflow: hidden;
+  min-height: 0;
 }
-.translation div {
+.notice[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition-delay: 0ms;
+}
+.notice {
   overflow-wrap: anywhere;
   text-wrap: pretty;
-  padding-bottom: 0.75em;
+}
+.journal .passage button {
+  font-size: 14px;
+}
+.journal .passage blockquote {
+  font-size: 1em;
+}
+.journal .reading {
+  padding-bottom: 4px;
+}
+.win .passage .poem {
+  margin-block: 0 10px;
+}
+.art.still ~ .dialog .passage * {
+  transition: none;
 }
 @media (max-height: 540px) and (min-width: 510px) {
   .win .passage {
-    grid-row: 5;
-    margin: 0.5em auto;
+    margin-block: 4px;
+  }
+  .win .passage .poem {
+    margin-block: 0;
+  }
+  .win .reading {
+    max-width: 42rem;
+    padding-bottom: 0;
+  }
+  .win .passage blockquote {
+    font-size: 16px;
+  }
+  .win .reflection {
+    max-width: 40em;
+    font-size: 14px;
+  }
+  .win .reflection::before {
+    margin-block: 7px;
   }
 }
-
 @media (max-height: 550px) and (orientation: landscape) {
   .library .book-art {
     transform: scale(0.68);
   }
-}
-.win .panel:has(.passage) .poem {
-  margin-block: clamp(22px, 5svh, 54px);
 }
 @media (max-height: 740px) and (orientation: portrait) {
   .win .panel:has(.passage) .poem {
@@ -702,6 +819,14 @@ a.journal-toggle {
   color: #fff;
   text-shadow: 0 1px 5px #10092d;
 }
-.win:has(.passage[open])::backdrop {
+.dialog.win:has(.passage)::backdrop {
   background: linear-gradient(transparent, #09062240 24%, #09062255 66%, #09062288);
+  opacity: 0.28;
+  transition: opacity 280ms var(--ease);
+}
+.dialog.win:has(.passage[data-open='true'])::backdrop {
+  opacity: 1;
+}
+.art.still ~ .win:has(.passage)::backdrop {
+  transition: none;
 }

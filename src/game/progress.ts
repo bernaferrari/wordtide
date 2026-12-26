@@ -20,10 +20,20 @@ const defaults = { music: 50, effects: 70 }
 // Each translation revision lists the puzzle numbers whose positions changed.
 // Prior completions and the journal are independent of the saved coordinates.
 const bookRevisions: Record<string, number[][]> = {
-  genesis: [[9, 16, 18, 21, 25, 27, 31, 35, 38, 39, 48]],
+  genesis: [
+    [9, 16, 18, 21, 25, 27, 31, 35, 38, 39, 48],
+    [
+      1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 15, 17, 19, 20, 22, 23, 24, 26, 28, 29, 30, 33, 34, 36, 37, 41, 43, 44, 45,
+      46, 47,
+    ],
+  ],
   'genesis-pt': [
     [16, 18, 21, 28, 33, 34, 39, 43],
     [15, 16, 18, 26, 28, 30, 33, 38, 39, 43],
+    [
+      2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 17, 19, 20, 21, 22, 23, 24, 27, 29, 30, 31, 32, 34, 35, 36, 37, 41, 42, 44,
+      45, 46, 47, 48,
+    ],
   ],
 }
 const revisions = book ? (bookRevisions[book.id] ?? []) : []
@@ -86,21 +96,18 @@ function loadGame(): Progress {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as (Progress & { edition?: string }) | null
     if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
     // The original single-chapter books saved their remix in slot 8.
-    // Keep every story board and resume at the new chapter if the book grew.
+    // Apply later board revisions too, then resume at the new chapter if the book grew.
     if (book && data.edition === book.id) {
       if (levels.length > 8) delete data.games[8]
-      data.edition = edition
+      data.edition = bookEdition(0)
     }
     if (!Number.isSafeInteger(data.freeRound) || data.freeRound < 0) data.freeRound = 0
     const previous = revisions.findIndex((_, i) => data.edition === bookEdition(i))
     if (previous >= 0) {
       const reworded = revisions.slice(previous).flat()
       for (const number of reworded) delete data.games[number - 1]
-      // The word counts and remix order did not change with the translation.
-      if (data.games[freeSlot]) {
-        const source = freePlay(data.freeRound).title
-        if (reworded.some(n => levels[n - 1].title === source)) delete data.games[freeSlot]
-      }
+      // Changes to piece counts can change the remix order.
+      delete data.games[freeSlot]
       data.edition = edition
     }
     const games: Progress['games'] = {}

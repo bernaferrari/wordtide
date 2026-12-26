@@ -15,7 +15,13 @@ const total = words([
   ...week.flatMap(day => [day.level.title, day.level.line, day.nudge, day.reverse?.line]),
   ...books.flatMap(book =>
     book.chapters.flatMap(chapter =>
-      chapter.pages.flatMap(([title, line, , reference, verse]) => [title, line, reference, verse]),
+      chapter.pages.flatMap(([title, line, , reference, verse, reflection]) => [
+        title,
+        line,
+        reference,
+        verse,
+        reflection,
+      ]),
     ),
   ),
 ])

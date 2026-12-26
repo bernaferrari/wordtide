@@ -272,8 +272,9 @@ export function Victory({
             ? chapters[chapter] + (portuguese ? ' · Fim' : ' complete')
             : level.title}
       </h2>
-      <Poem level={level} />
-      <Passage level={level} />
+      <Passage level={level}>
+        <Poem level={level} />
+      </Passage>
       <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
         {custom
           ? shared

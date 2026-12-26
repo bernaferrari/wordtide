@@ -346,10 +346,11 @@ export function LevelMenu({
           ) : (
             entries.map(id => (
               <div key={id}>
-                <p>
-                  <Verse id={id} readings={progress.readings?.[id]} />
-                </p>
-                <Passage level={levels[id]} />
+                <Passage level={levels[id]}>
+                  <p>
+                    <Verse id={id} readings={progress.readings?.[id]} />
+                  </p>
+                </Passage>
               </div>
             ))
           )}

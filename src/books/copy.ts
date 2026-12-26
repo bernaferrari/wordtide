@@ -53,7 +53,6 @@ export const pt = {
   Replay: 'Jogar de novo',
   'Collection complete': 'Coleção completa',
   'Read again': 'Reler',
-  'Inspired by': 'Inspirado em',
   'Fit every word inside the outline.': 'Encaixe todas as palavras no contorno.',
   'Drag matching letters together.': 'Junte as letras iguais.',
   'Tap a word to turn it.': 'Toque na palavra para girar.',

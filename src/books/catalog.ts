@@ -7,7 +7,14 @@ export type Step =
   | number
   | { moves: number; forks: number; split?: boolean; solutions?: number; subtle?: number; outline?: string }
 
-export type Page = [title: string, text: string, pieces: string, passage?: string, scripture?: string]
+export type Page = [
+  title: string,
+  text: string,
+  pieces: string,
+  passage?: string,
+  scripture?: string,
+  reflection?: string,
+]
 export type Chapter = {
   title: string
   art: number
@@ -23,47 +30,20 @@ export type Book = {
   chapters: Chapter[]
 }
 
-function creation(language: Book['language'], title: string, pages: Page[]): Book {
+function creation(language: Book['language'], title: string): Book {
   const pt = language === 'pt-BR'
   return {
     id: pt ? 'genesis-pt' : 'genesis',
     language,
     title,
     category: pt ? 'Bíblia' : 'Bible',
-    chapters: bibleChapters(pt, title, pages),
+    chapters: bibleChapters(pt, title),
   }
 }
 
-// Original retellings of Genesis 1:1–2:3, not quotations from a translation.
 export const books: Book[] = [
-  creation('en', 'In the Beginning', [
-    ['Over the Deep', 'Before the first dawn, the Spirit of God moved over the deep.', 'SPIRIT MOVED DEEP'],
-    ['A Voice', 'God spoke, and light broke through the dark.', 'SPOKE BROKE DARK'],
-    ['Between', 'God made a space between the waters and called it sky.', 'GOD WATERS CALLED'],
-    ['First Green', 'Dry land rose from the sea. Green shoots took root.', 'DRY LAND ROSE SEA'],
-    ['Timekeepers', 'The sun keeps time by day. At night, the moon and stars take their turn.', 'SUN TIME STARS TAKE'],
-    ['Alive', 'The seas teem with fish. Wings beat against the sky.', 'SEAS TEEM FISH WINGS'],
-    ['In His Image', 'God made man and woman in his own image and gave them care of the earth.', 'GOD MADE MAN GAVE'],
-    ['Holy Rest', 'God blessed the seventh day and made it holy. His work was done.', 'SEVENTH DAY MADE HOLY DONE'],
-  ]),
-  creation('pt-BR', 'No princípio', [
-    ['Sobre as águas', 'Antes da primeira manhã, o Espírito de Deus pairava sobre as águas.', 'DEUS SOBRE ÁGUAS'],
-    ['Uma voz', 'Deus falou, e a luz abriu caminho na escuridão.', 'FALOU LUZ ABRIU'],
-    ['Entre as águas', 'Deus abriu um espaço entre as águas e o chamou de céu.', 'DEUS ABRIU ÁGUAS'],
-    ['Primeiro verde', 'Do mar saiu a terra seca. Do chão, a erva e o fruto.', 'TERRA SECA ERVA FRUTO'],
-    ['O tempo', 'O sol marca o dia. A lua e as estrelas velam pela noite.', 'MARCA DIA LUA VELAM'],
-    ['Asas', 'O mar se enche de vida. As aves abrem as asas no céu.', 'VIDA AVES ABREM ASAS'],
-    [
-      'À sua imagem',
-      'Deus criou o homem e a mulher à sua imagem e lhes deu a terra para cuidar.',
-      'DEUS CRIOU HOMEM LHES',
-    ],
-    [
-      'Descanso',
-      'Deus abençoou o sétimo dia e o fez santo. Sua obra estava pronta.',
-      'SÉTIMO SANTO OBRA ESTAVA PRONTA',
-    ],
-  ]),
+  creation('en', 'In the Beginning'),
+  creation('pt-BR', 'No princípio'),
   {
     id: 'varal',
     language: 'pt-BR',

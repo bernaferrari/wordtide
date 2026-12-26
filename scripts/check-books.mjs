@@ -93,20 +93,25 @@ try {
         level.words.join('').split('').sort(),
       )
       if (level.scripture) {
-        const summary = win.locator('.passage > summary')
-        assert((await summary.textContent()).includes(level.passage))
-        assert.equal(
-          (await summary.textContent()).startsWith(pt ? 'Inspirado em' : 'Inspired by'),
-          !level.scripture.includes(level.line),
-        )
+        const summary = win.locator('.passage .reference')
+        assert.equal(await summary.textContent(), level.passage + (pt ? ' · NAA' : ' · CSB'))
+        assert.equal(await summary.getAttribute('aria-expanded'), 'false')
+        assert(level.scripture.includes(level.line))
         await summary.tap()
+        assert.equal(await summary.getAttribute('aria-expanded'), 'true')
+        assert(await win.locator('.poem').isHidden())
+        assert.equal(await win.locator('.reflection').textContent(), level.reflection)
         const verse = win.locator('blockquote')
         assert.equal(await verse.textContent(), level.scripture)
-        const credit = win.locator('.translation summary')
-        assert((await credit.textContent()).includes(pt ? 'NAA' : 'CSB'))
+        const credit = win.locator('.translation')
+        assert(
+          (await credit.getAttribute('aria-label')).includes(
+            pt ? 'Nova Almeida Atualizada' : 'Christian Standard Bible',
+          ),
+        )
         if (i === 0) {
           await credit.tap()
-          const notice = win.locator('.translation div')
+          const notice = win.locator('.notice > div')
           assert(await notice.isVisible())
           assert((await notice.textContent()).includes(pt ? 'Sociedade Bíblica do Brasil' : 'Holman Bible Publishers'))
           await credit.tap()
@@ -114,6 +119,32 @@ try {
         assert(await verse.isVisible())
         if ([8, 31, 38, 47].includes(i)) await shot(book.id + '-verse-' + i)
         await summary.tap()
+        assert(await verse.isHidden())
+        assert(await win.locator('.poem').isVisible())
+        if (i === 0) {
+          // Interrupt an in-progress turn. Resizing must resume from the
+          // current frame rather than jumping to either endpoint.
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
+          const frames = await summary.evaluate(async button => {
+            const body = button.closest('.passage').querySelector('.passage-body')
+            button.click()
+            await new Promise(requestAnimationFrame)
+            const turn = body.getAnimations()[0]
+            turn.pause()
+            turn.currentTime = 90
+            const middle = body.getBoundingClientRect().height
+            button.click()
+            await Promise.resolve()
+            const reverse = body.getAnimations()[0]
+            const from = parseFloat(reverse.effect.getKeyframes()[0].height)
+            await reverse.finished
+            return { middle, from }
+          })
+          assert(Math.abs(frames.from - frames.middle) < 1)
+          assert.equal(await summary.getAttribute('aria-expanded'), 'false')
+          assert(await win.locator('.poem').isVisible())
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+        }
       }
       if (i === 1 || i === levels.length - 1) await shot(book.id + '-' + i)
       if (i + 1 < levels.length) await win.locator('.primary').tap()
@@ -127,7 +158,7 @@ try {
         if (index) await page.keyboard.press('ArrowRight')
         const entries = page.locator('.journal .passage')
         assert.equal(await entries.count(), chapter.pages.length)
-        await entries.first().locator(':scope > summary').tap()
+        await entries.first().locator('.reference').tap()
         assert((await entries.first().locator('blockquote').textContent()).startsWith(chapter.pages[0][4]))
       }
     }
@@ -149,7 +180,7 @@ try {
     const key = 'wordtide.book.' + book.id + '.1'
     // Upgrade the original 48-level books and the more recent Portuguese
     // edition. Keep the journal and undo history for unaffected boards.
-    for (const suffix of book.id === 'genesis-pt' ? ['.48.2', '.48'] : ['.48']) {
+    for (const suffix of book.id === 'genesis-pt' ? ['.48.3', '.48.2', '.48'] : ['.48.2', '.48']) {
       await page.evaluate(
         ({ key, id, suffix }) => {
           const saved = JSON.parse(localStorage.getItem(key))
@@ -165,13 +196,13 @@ try {
       await menu()
       const upgraded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
       assert.equal(upgraded.solved.length, 48)
-      assert(upgraded.games[13].history.length)
-      assert(!upgraded.games[15])
+      assert(upgraded.games[39].history.length)
+      assert(!upgraded.games[1])
+      assert(!upgraded.games[48])
       if (book.id === 'genesis-pt') {
-        assert(!upgraded.games[14])
-        if (suffix === '.48.2') assert(upgraded.games[20].history.length)
-        else assert(!upgraded.games[20])
-      }
+        assert.equal(Boolean(upgraded.games[14]), suffix === '.48.3')
+        assert.equal(Boolean(upgraded.games[15]), suffix === '.48.3')
+      } else assert.equal(Boolean(upgraded.games[15]), suffix === '.48.2')
     }
     await page.evaluate(
       ({ key, edition, board }) => {
@@ -192,7 +223,8 @@ try {
     assert.equal(await page.locator('[data-solved]').count(), 8)
     const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
     assert(!saved.games[8])
-    assert(saved.games[7].history.length)
+    assert(!saved.games[7])
+    if (book.id === 'genesis-pt') assert(saved.games[0].history.length)
   }
   assert.deepEqual(errors, [])
 } finally {
