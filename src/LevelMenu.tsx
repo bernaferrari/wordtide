@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import {
+  ArrowUpRight,
+  ArrowLeftRight,
   PenLine,
   CloudFog,
   Link2,
@@ -14,7 +16,8 @@ import {
 import { ChapterArt, chapterInks } from './ChapterArt'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
-import { chapterArt, chapters, levels } from './game/levels'
+import { week, weekdays, dayIndex } from './game/daily'
+import { chapterArt, chapters, daily, levels } from './game/levels'
 import type { Level } from './game/types'
 import { analyze, cells } from './game/rules'
 import { freeSlot, type Progress } from './game/progress'
@@ -114,9 +117,11 @@ export function Miniature({ id = 0, level = levels[id] }: { id?: number; level?:
   )
 }
 
-function Verse({ id }: { id: number }) {
-  const { words, line } = levels[id]
-  return line.split(/([A-Za-z]+)/).map((part, i) => {
+function Verse({ id, readings }: { id: number; readings?: number[] }) {
+  const [swap, setSwap] = useState(false)
+  const alternate = readings?.[swap ? 1 : 0] === 1
+  const { words, line } = alternate ? week[id].reverse! : levels[id]
+  const text = line.split(/([A-Za-z]+)/).map((part, i) => {
     const index = words.indexOf(part.toUpperCase())
     return index === -1 ? (
       part
@@ -126,6 +131,12 @@ function Verse({ id }: { id: number }) {
       </b>
     )
   })
+  if (readings?.length !== 2) return text
+  return (
+    <button className="two-lines" aria-label={line + ' Show other line'} onClick={() => setSwap(!swap)}>
+      {text} <ArrowLeftRight size={16} aria-hidden="true" />
+    </button>
+  )
 }
 
 export function LevelMenu({
@@ -248,7 +259,7 @@ export function LevelMenu({
         {reading ? (
           <>
             <LayoutGrid />
-            Levels
+            {daily ? 'This week' : 'Levels'}
           </>
         ) : (
           <>
@@ -257,35 +268,55 @@ export function LevelMenu({
           </>
         )}
       </button>
-      <button className="journal-toggle create-toggle" onClick={onCreate}>
-        <PenLine />
-        Create
-      </button>
-      <div className="chapter-navigation">
-        <button className="round" aria-label="Previous chapter" disabled={!chapter} onClick={() => change(chapter - 1)}>
-          <ChevronLeft />
+      {daily ? (
+        <a className="journal-toggle create-toggle" href={window.location.pathname}>
+          Full story
+          <ArrowUpRight />
+        </a>
+      ) : (
+        <button className="journal-toggle create-toggle" onClick={onCreate}>
+          <PenLine />
+          Create
         </button>
-        <div key={chapter} className="chapter-name">
-          <span className="eyebrow">
-            {reading ? 'Journal' : 'Chapter'} {number(chapter)}
-          </span>
-          <h2 id="dialog-title" aria-live="polite">
-            {chapters[chapter]}
-          </h2>
+      )}
+      {daily ? (
+        <div className="chapter-name">
+          <span className="eyebrow">{reading ? 'Journal' : 'A week of Wordtide'}</span>
+          <h2 id="dialog-title">{chapters[0]}</h2>
         </div>
-        <button
-          className="round"
-          aria-label="Next chapter"
-          disabled={chapter === chapters.length - 1}
-          onClick={() => change(chapter + 1)}>
-          <ChevronRight />
-        </button>
-      </div>
-      <div className="chapter-dots">
-        {chapters.map((name, i) => (
-          <button key={name} onClick={() => change(i)} aria-label={name} aria-pressed={chapter === i} />
-        ))}
-      </div>
+      ) : (
+        <>
+          <div className="chapter-navigation">
+            <button
+              className="round"
+              aria-label="Previous chapter"
+              disabled={!chapter}
+              onClick={() => change(chapter - 1)}>
+              <ChevronLeft />
+            </button>
+            <div key={chapter} className="chapter-name">
+              <span className="eyebrow">
+                {reading ? 'Journal' : 'Chapter'} {number(chapter)}
+              </span>
+              <h2 id="dialog-title" aria-live="polite">
+                {chapters[chapter]}
+              </h2>
+            </div>
+            <button
+              className="round"
+              aria-label="Next chapter"
+              disabled={chapter === chapters.length - 1}
+              onClick={() => change(chapter + 1)}>
+              <ChevronRight />
+            </button>
+          </div>
+          <div className="chapter-dots">
+            {chapters.map((name, i) => (
+              <button key={name} onClick={() => change(i)} aria-label={name} aria-pressed={chapter === i} />
+            ))}
+          </div>
+        </>
+      )}
       {reading ? (
         <div className="journal" key={'poem' + chapter}>
           {entries.length === 0 ? (
@@ -293,7 +324,7 @@ export function LevelMenu({
           ) : (
             entries.map(id => (
               <p key={id}>
-                <Verse id={id} />
+                <Verse id={id} readings={progress.readings?.[id]} />
               </p>
             ))
           )}
@@ -317,7 +348,7 @@ export function LevelMenu({
                 {level.stars && <span className="sr-only">Star Map</span>}
                 <span className="level-label">
                   <span className="level-no">
-                    {number(id)}
+                    {daily ? (id === dayIndex(null) ? 'Today' : weekdays[id].slice(0, 3)) : number(id)}
                     {level.linked && <Link2 aria-label="Linked Words" />}
                     {level.fog && <CloudFog aria-label="Fog" />}
                     {cleared && <Check aria-label="Solved" strokeWidth={2.25} />}
@@ -329,7 +360,7 @@ export function LevelMenu({
           })}
         </div>
       )}
-      {complete && (
+      {complete && !daily && (
         <button className="free-play" onClick={() => onOpen(freeSlot)}>
           <InfinityIcon aria-hidden="true" />
           Free play

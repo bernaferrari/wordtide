@@ -1,7 +1,9 @@
 import { useLayoutEffect } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
-import { chapters, levels } from './game/levels'
+import { dayKey, reading, weekdays, week } from './game/daily'
+import { ShareLink } from './SharePuzzle'
+import { chapters, daily, levels } from './game/levels'
 import { freeSlot, puzzleAt, type Progress } from './game/progress'
 import { revealLine } from './reveal'
 import type { Level } from './game/types'
@@ -150,6 +152,38 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
   )
 }
 
+function Poem({ level }: { level: Level }) {
+  return (
+    <p className={level.custom ? 'poem custom-poem' : 'poem'} aria-label={level.line}>
+      {level.line.split(' ').map((word, i) => {
+        const [, prefix, letters, suffix] = word.match(/^([^a-z]*)([a-z]+)(.*)$/i) ?? ['', '', '', '']
+        const wordId = level.words.indexOf(letters.toUpperCase())
+        const delay = 230 + i * 35 + 'ms'
+        return (
+          <span
+            key={i}
+            aria-hidden="true"
+            className={wordId === -1 ? 'connector' : undefined}
+            style={{ animationDelay: delay }}>
+            {wordId === -1 ? (
+              word
+            ) : (
+              <b className={'color-' + wordId} data-reveal={wordId}>
+                <i />
+                {prefix && <small style={{ animationDelay: delay }}>{prefix}</small>}
+                {[...letters].map((letter, j) => (
+                  <em key={j}>{letter}</em>
+                ))}
+                {suffix && <small style={{ animationDelay: delay }}>{suffix}</small>}
+              </b>
+            )}
+          </span>
+        )
+      })}
+    </p>
+  )
+}
+
 export function Victory({
   progress,
   onNext,
@@ -170,6 +204,36 @@ export function Victory({
   onEdit: () => void
 }) {
   const id = progress.current
+  if (daily && !custom) {
+    const day = week[id]
+    const level = reading(id, progress.games[id].board)
+    const found = progress.readings?.[id]?.length ?? 0
+    const another = day.reverse && found === 1
+    return (
+      <>
+        <span className="eyebrow">
+          {weekdays[id]}
+          {day.reverse ? (found === 2 ? ' · Both lines found' : ' · One of two lines') : ''}
+        </span>
+        <h2 id="dialog-title">{level.title}</h2>
+        <Poem level={level} />
+        <button className="primary" onClick={another ? onReplay : onMenu}>
+          {another ? 'Find the other line' : 'This week'}
+          <ArrowRight size={21} />
+        </button>
+        <div className="end-options">
+          <button onClick={another ? onMenu : onReplay}>
+            {another ? <LayoutGrid size={17} /> : <RotateCw size={17} />}
+            {another ? 'This week' : 'Replay'}
+          </button>
+          <ShareLink
+            suffix={'?daily=' + dayKey(id)}
+            invitation={day.reverse ? 'One puzzle, two possible lines. Which one did you find?' : undefined}
+          />
+        </div>
+      </>
+    )
+  }
   const level = custom ?? puzzleAt(progress)
   const free = !custom && id === freeSlot
   const firstUnsolved = levels.findIndex((_, i) => !progress.solved.includes(i))
@@ -194,33 +258,7 @@ export function Victory({
             ? chapters[chapter] + ' complete'
             : level.title}
       </h2>
-      <p className={custom ? 'poem custom-poem' : 'poem'} aria-label={level.line}>
-        {level.line.split(' ').map((word, i) => {
-          const [, prefix, letters, suffix] = word.match(/^([^a-z]*)([a-z]+)(.*)$/i) ?? ['', '', '', '']
-          const wordId = level.words.indexOf(letters.toUpperCase())
-          const delay = 230 + i * 35 + 'ms'
-          return (
-            <span
-              key={i}
-              aria-hidden="true"
-              className={wordId === -1 ? 'connector' : undefined}
-              style={{ animationDelay: delay }}>
-              {wordId === -1 ? (
-                word
-              ) : (
-                <b className={'color-' + wordId} data-reveal={wordId}>
-                  <i />
-                  {prefix && <small style={{ animationDelay: delay }}>{prefix}</small>}
-                  {[...letters].map((letter, j) => (
-                    <em key={j}>{letter}</em>
-                  ))}
-                  {suffix && <small style={{ animationDelay: delay }}>{suffix}</small>}
-                </b>
-              )}
-            </span>
-          )
-        })}
-      </p>
+      <Poem level={level} />
       <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
         {custom
           ? shared

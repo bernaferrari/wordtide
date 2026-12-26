@@ -434,7 +434,7 @@
   overflow: clip;
   overflow-clip-margin: 10px;
 }
-.workshop .copy-toast {
+:is(.workshop, .win) .copy-toast {
   position: fixed;
   bottom: calc(74px + env(safe-area-inset-bottom));
   left: 50%;
@@ -473,7 +473,7 @@
 .manual-link::backdrop {
   background: #070420bd;
 }
-.workshop .manual-link button {
+:is(.workshop, .win) .manual-link button {
   position: absolute;
   top: 9px;
   right: 10px;

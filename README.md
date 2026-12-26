@@ -21,6 +21,12 @@ Open `/?cut` on the local server for a 12-puzzle director’s cut with its own s
 
 All 48 story puzzles use the same goal. Some outlines have more than one solution. A hint respects a valid arrangement you’ve already started.
 
+## A daily pilot
+
+Open `/?daily` for The Blue Trail, a seven-puzzle experiment with a separate save. Opening the page selects the local weekday. During the pilot, the same seven puzzles repeat weekly and the menu makes all seven playable. The daily link pins a weekday (for example `/?daily=sat`) so a friend can try the same puzzle later. Hosting is still needed for cross-device links.
+
+Every puzzle passes a word to the next one. On Monday and Saturday, two arrangements reveal different sentences. Either completes the day. Find both to switch between them in the journal. There are no timers or streaks.
+
 ## Make a puzzle
 
 1. Open **Levels → Create**. Write a message and tap **Make puzzle**, or choose **Try an example**.
@@ -73,6 +79,7 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 | `npm run test:portable`    | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |
 | `npm run test:motion`      | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes.                      |
 | `npm run test:screens`     | Checks 23 display sizes from small phones through 4K. Add `-- --cut` to test the short story.                                        |
+| `npm run test:daily`       | Checks the seven daily puzzles, both readings, the journal and links against the portable build.                                     |
 | `npm run test:cut`         | Plays the short story by touch, tries an alternate solution in Same Train and checks save isolation.                                 |
 | `npm run story:report`     | Compares the decisions and possible solutions in both versions of the story.                                                         |
 | `npm run layouts`          | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving.                   |

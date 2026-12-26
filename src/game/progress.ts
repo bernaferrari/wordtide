@@ -1,11 +1,18 @@
+import { dayIndex, reading, week } from './daily.ts'
 import { intact } from './pieces.ts'
 import { freePlay } from './freeplay.ts'
-import { alternate, cut, levels } from './levels.ts'
+import { alternate, cut, daily, levels } from './levels.ts'
 import { analyze, canPlace } from './rules.ts'
 import type { Level, Placement } from './types.ts'
 
 // Keep the original key so returning players retain their games and preferences.
-const storageKey = cut ? 'wordtide.cut.1' : alternate ? 'letterdrift.variations.1' : 'wordtide.progress.1'
+const storageKey = daily
+  ? 'wordtide.blue-trail.1'
+  : cut
+    ? 'wordtide.cut.1'
+    : alternate
+      ? 'letterdrift.variations.1'
+      : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
 const edition = 'last-bite'
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
@@ -24,9 +31,15 @@ export type Progress = {
   guide: boolean | null
   games: Record<number, Play>
   solved: number[]
+  // Indexes of the sentences found each day, in discovery order.
+  readings?: number[][]
 }
 
 export function puzzleAt(state: Progress, id = state.current): Level {
+  // On a replay, break hint ties toward the undiscovered line. The
+  // alternative still respects every matching placement already made.
+  const found = state.readings?.[id]
+  if (daily && found?.length === 1 && found[0] === 0 && week[id]?.reverse) return week[id].reverse
   return id === freeSlot ? freePlay(state.freeRound) : levels[id]
 }
 
@@ -43,7 +56,7 @@ function validBoard(level: Level, board: Placement[]) {
 
 export function loadProgress(): Progress {
   const initial: Progress = {
-    current: 0,
+    current: daily ? dayIndex(new URLSearchParams(window.location.search).get('daily')) : 0,
     freeRound: 0,
     sound: true,
     ...defaults,
@@ -57,6 +70,13 @@ export function loadProgress(): Progress {
     if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
     if (!Number.isSafeInteger(data.freeRound) || data.freeRound < 0) data.freeRound = 0
     const games: Progress['games'] = {}
+    if (daily) {
+      data.readings = week.map((day, id) => {
+        const lines = data.readings?.[id]
+        if (!Array.isArray(lines)) return []
+        return [...new Set(lines.filter(n => n === 0 || (n === 1 && day.reverse)))]
+      })
+    }
     for (const [key, value] of Object.entries(data.games)) {
       const id = Number(key)
       // Preserve journal entries, preferences and compatible unfinished boards.
@@ -71,7 +91,8 @@ export function loadProgress(): Progress {
       if (board) games[id] = { board, history }
     }
     return {
-      current: data.current,
+      current: daily ? initial.current : data.current,
+      readings: daily ? data.readings : undefined,
       freeRound: data.freeRound,
       sound: data.sound !== false,
       music: Number.isFinite(data.music) ? Math.max(0, Math.min(100, data.music)) : defaults.music,
@@ -125,6 +146,12 @@ export function progressReducer(state: Progress, action: Action): Progress {
       games[id] = { board: action.board, history: [...history.slice(-59), board] }
       const cleared = id !== freeSlot && analyze(levels[id], action.board).won
       const solved = cleared && !state.solved.includes(id) ? [...state.solved, id] : state.solved
+      if (daily && cleared) {
+        const readings = state.readings?.slice() ?? []
+        const line = reading(id, action.board) === week[id].level ? 0 : 1
+        readings[id] = [...new Set([...(readings[id] ?? []), line])]
+        return { ...state, games, solved, readings }
+      }
       return { ...state, games, solved }
     }
     case 'another':

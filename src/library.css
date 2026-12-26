@@ -515,3 +515,19 @@
     font-size: min(2.1dvh, 36px);
   }
 }
+
+a.journal-toggle {
+  color: inherit;
+  text-decoration: none;
+  gap: 4px;
+}
+.two-lines {
+  line-height: inherit;
+  text-wrap: balance;
+  font: inherit;
+  padding: 0;
+}
+.two-lines svg {
+  vertical-align: middle;
+  color: var(--accent);
+}

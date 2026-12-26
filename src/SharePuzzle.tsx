@@ -22,6 +22,20 @@ const local = base && /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$/.test
 const nativeShare = !local && typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches
 
 export function SharePuzzle({ draft, disabled, label }: { draft: Draft; disabled?: boolean; label?: string }) {
+  return <ShareLink suffix={puzzleHash(draft)} disabled={disabled} label={label} />
+}
+
+export function ShareLink({
+  suffix,
+  disabled,
+  label,
+  invitation,
+}: {
+  suffix: string
+  disabled?: boolean
+  label?: string
+  invitation?: string
+}) {
   const manual = useRef<HTMLDialogElement>(null)
   const [copied, setCopied] = useState('')
   useEffect(() => {
@@ -31,12 +45,12 @@ export function SharePuzzle({ draft, disabled, label }: { draft: Draft; disabled
   }, [copied])
   if (!base) return null
   const action = nativeShare ? 'Share' : 'Copy link'
-  const url = base + puzzleHash(draft)
+  const url = base + suffix
   const done = copied === url
   async function share() {
     if (nativeShare) {
       try {
-        await navigator.share({ title: 'Wordtide', url })
+        await navigator.share({ title: 'Wordtide', url, ...(invitation && { text: invitation }) })
         return
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return

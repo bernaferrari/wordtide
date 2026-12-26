@@ -29,7 +29,8 @@ import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
 import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
-import { chapters, chapterArt, levels } from './game/levels'
+import { weekdays, week } from './game/daily'
+import { chapters, chapterArt, daily, levels } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { explainFit, guideMove } from './game/guide'
 import { getHint } from './game/hints'
@@ -63,7 +64,8 @@ function App() {
   const { board, history } = custom ?? currentPlay(progress)
   const { current, music, effects } = progress
   const story = !custom && current !== freeSlot
-  const ending = story && current === freeSlot - 1
+  const isDaily = daily && story
+  const ending = !daily && story && current === freeSlot - 1
   const sound = progress.sound && (music > 0 || effects > 0)
   const level = custom?.level ?? puzzleAt(progress)
   const result = analyze(level, board)
@@ -81,12 +83,12 @@ function App() {
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
   const victory = useRef<number | undefined>(undefined)
-  const chapter = chapterArt(
-    current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize),
-  )
+  const chapter = isDaily
+    ? [0, 1, 2, 3, 4, 5, 0][current]
+    : chapterArt(current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize))
   const stage = current === freeSlot ? progress.freeRound : current
   const skyStage = current === freeSlot ? stage : Math.round(((current % chapterSize) * 7) / (chapterSize - 1))
-  const showGuide = progress.guide ?? (!custom && current < 2)
+  const showGuide = progress.guide ?? (!custom && !daily && current < 2)
   const guide = useMemo(() => (showGuide && !won ? guideMove(level, board) : null), [level, board, showGuide, won])
   const switchControl = (
     <PreferenceSwitch
@@ -336,6 +338,16 @@ function App() {
       if (atStart && current === 1) return guide.text
       return ''
     }
+    if (isDaily) {
+      if (!atStart) return ''
+      const day = week[current]
+      const found = progress.readings?.[current]
+      if (day.reverse && found?.length === 1) {
+        const subject = day.level.words[1 - found[0]]
+        return 'Try ' + subject + (current === 0 ? ' on the left.' : ' at the top.')
+      }
+      return day.nudge
+    }
     if (level.openWater) {
       if (result.groups.length === board.length) return 'Build your own crossword. Join matching letters anywhere.'
       if (result.groups.length === 2) return 'Connect the two groups at a matching letter.'
@@ -374,7 +386,7 @@ function App() {
 
   const prompt = instructions()
   const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
-  const menuLabel = preview ? 'Editor' : 'Levels'
+  const menuLabel = preview ? 'Editor' : daily ? 'This week' : 'Levels'
   const undoLabel = hint ? 'Cancel' : 'Undo'
   const hintLabel = won ? 'Next' : hint ? 'Place' : 'Hint'
 
@@ -395,7 +407,7 @@ function App() {
       <header className="topbar" inert={!!modal || revealing}>
         <button className="brand" aria-label="Wordtide menu" aria-haspopup="dialog" onClick={() => open('levels')}>
           <img src="./wordtide.svg" alt="" draggable={false} />
-          <span className={story && current > 0 ? 'sr-only' : undefined}>Wordtide</span>
+          <span className={story && !daily && current > 0 ? 'sr-only' : undefined}>Wordtide</span>
         </button>
         <div className="options">
           <button
@@ -412,15 +424,17 @@ function App() {
       </header>
       <div className="play" data-echo={ending && pulse?.win && !progress.still ? true : undefined} inert={!!modal}>
         <div key={'heading-' + deal} className="heading" aria-live="polite">
-          <div className={simple ? 'sr-only' : 'eyebrow stage-name'}>
+          <div className={simple && !isDaily ? 'sr-only' : 'eyebrow stage-name'}>
             <span className="level-title">
-              {custom?.shared
-                ? 'Shared'
-                : custom
-                  ? 'Custom'
-                  : current === freeSlot
-                    ? 'Free play'
-                    : 'Level ' + number(current)}
+              {isDaily
+                ? weekdays[current] + ' · Daily'
+                : custom?.shared
+                  ? 'Shared'
+                  : custom
+                    ? 'Custom'
+                    : current === freeSlot
+                      ? 'Free play'
+                      : 'Level ' + number(current)}
             </span>
             {level.linked && (
               <span className="extra-name">

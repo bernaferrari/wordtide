@@ -1,3 +1,4 @@
+import { week } from './daily.ts'
 import { deal, linkStory } from './deal.ts'
 import { layouts } from './layouts.ts'
 import { analyze } from './rules.ts'
@@ -9,6 +10,7 @@ import { chapters as storyChapters, verses } from './verses.ts'
 export const story: Level[] = verses.map((verse, i) => ({ ...verse, ...layouts[i] }))
 const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
 export const alternate = params.has('variations')
+export const daily = params.has('daily') && !alternate && !params.has('cut')
 export const cut = !alternate && params.has('cut')
 
 // A shorter reading with its own saves. Preserve the opening and closing
@@ -35,7 +37,7 @@ export const directorsCut: Level[] = [
 ]
 const cutChapters = [0, 2, 5]
 export const chapterArt = (chapter: number) => (cut ? cutChapters[chapter] : chapter)
-export const chapters = cut ? cutChapters.map(i => storyChapters[i]) : storyChapters
+export const chapters = daily ? ['The Blue Trail'] : cut ? cutChapters.map(i => storyChapters[i]) : storyChapters
 
 const openWater = new Set([6, 11, 16, 19, 24, 28, 32, 34, 39, 43, 46])
 const constellations: Record<number, string> = {
@@ -70,4 +72,4 @@ export const variations: Level[] = story.map((base, i) => {
   return level
 })
 
-export const levels = alternate ? variations : cut ? directorsCut : story
+export const levels = daily ? week.map(d => d.level) : alternate ? variations : cut ? directorsCut : story
