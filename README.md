@@ -7,12 +7,13 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 ## Play
 
 - Fill the outline exactly. Each dot holds one letter. Where two words cross, their letters must match.
-- Drag a word into place. Hold it to see spaces of the same length. Tap a letter to rotate around it, or drag that letter onto its match to turn automatically. You can set words aside anywhere on the board.
+- Drag a word by any letter into an open space of the same length. It turns to fit when the crossings match. Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot. You can also set words aside anywhere on the board.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
-- Guided play highlights the first three puzzles by default. Change it in **Levels** or **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
-- In **Levels**, swipe, use the arrows or select a dot to change chapters. The miniatures show the shapes of the actual puzzles. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
+- Guided play highlights the first three puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
+- In **Levels**, swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. The miniatures show the shapes of the actual puzzles. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
 - Finish the story to unlock **Free play**. Choose **Keep playing** after the last line or **Free play** in Levels. The game reshuffles the story puzzles with new starting positions, orientations and anchors. You can revisit a chapter and pick up your current remix later.
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
+- Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device.
 - Turn off background motion under **How to play**. Device-level reduced motion also stops the moving light and disables transitions.
 
 The previous edition's completion marks and preferences carry forward. The first two layouts are compatible. Later in-progress puzzles start fresh because their words and outlines changed.
@@ -29,6 +30,7 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 | `npm run test:game` | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview. |
 | `npm run test:portable` | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play. |
 | `npm run test:motion` | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes. |
+| `npm run test:screens` | Checks puzzle, help and chapter layouts from the smallest phones through 4K. |
 | `npm run layouts` | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving. |
 
 ### Puzzle design
@@ -39,4 +41,4 @@ Every slot in a silhouette is a real word space. Any legal connected filling of 
 
 ### Light and artwork
 
-The menu uses original SVG chapter illustrations and previews derived from the puzzle geometry. During play, two painted layers of prisms move independently. A WebGL fragment shader bends them as waves pass from a matching letter. On devices without accelerated WebGL the game moves the layers with the browser compositor and draws a soft wave over them.
+The menu uses original SVG chapter illustrations and previews derived from the puzzle geometry. During play, two painted layers of prisms move independently. They slide apart as each puzzle opens, settling in a new position. Chapter changes dissolve between paintings. A WebGL fragment shader bends them as waves pass from a matching letter. On devices without accelerated WebGL the game moves the layers with the browser compositor and draws a soft wave over them.

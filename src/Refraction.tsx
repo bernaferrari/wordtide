@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createPrismPass } from './refractionGL'
 import type { LightPulse } from './refractionGL'
+import { travel, travelTime, viewFor, type View } from './prismMotion'
 
 // The two sets of panes disperse the same light in different directions.
 // Each chapter shifts the spectrum, keeping the middle of the field dark.
@@ -170,10 +171,42 @@ function animatePanes(layers: HTMLCanvasElement[]) {
   })
 }
 
-type RefractionProps = { chapter: number; pulse?: LightPulse | null; still?: boolean; obscured?: boolean }
+type RefractionProps = {
+  chapter: number; stage: number; pulse?: LightPulse | null; still: boolean; obscured: boolean
+}
 
-export function Refraction({ chapter, pulse, still = false, obscured = false }: RefractionProps) {
+// Keep the outgoing painting just long enough to dissolve into the new
+// chapter. Within a chapter both paintings and the shader stay alive.
+export function Refraction(props: RefractionProps) {
+  const { chapter, still } = props
+  const [previous, setPrevious] = useState(chapter)
+  const paintings = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (chapter === previous) return
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const finish = () => setPrevious(chapter)
+    if (still || motion.matches) { finish(); return }
+    const fade = paintings.current!.lastElementChild!.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 580, easing: 'cubic-bezier(.33,.04,.24,1)' })
+    fade.onfinish = finish
+    motion.addEventListener('change', finish)
+    return () => {
+      motion.removeEventListener('change', finish)
+      fade.cancel()
+    }
+  }, [previous, chapter, still])
+  return (
+    <div ref={paintings} style={fill} aria-hidden="true">
+      {previous !== chapter && <Painting key={previous} {...props} chapter={previous} pulse={null} obscured />}
+      <Painting key={chapter} {...props} />
+    </div>
+  )
+}
+
+function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
   const setObscured = useRef<((hidden: boolean) => void) | null>(null)
+  const aim = useRef<((to: View) => void) | null>(null)
+  const view = useRef(viewFor(stage))
   const surface = useRef<HTMLDivElement>(null)
   const first = useRef<HTMLCanvasElement>(null)
   const second = useRef<HTMLCanvasElement>(null)
@@ -190,14 +223,30 @@ export function Refraction({ chapter, pulse, still = false, obscured = false }: 
     let animations: Animation[] = []
     let frame = 0, last = 0, elapsed = 0, interval = 0
     let width = 0, height = 0
+    let journey: { from: View; to: View; start: number } | null = null
+    function positionPanes() {
+      // CSS translation percentages refer to the 120% overscan canvas.
+      const { x, y, zoom } = view.current
+      layers.forEach((pane, i) => {
+        const factor = (i ? -100 : 100) / 1.2
+        pane.style.translate = x * factor + '% ' + y * factor + '%'
+        pane.style.scale = String(zoom)
+      })
+    }
     function tick(now: number) {
-      if (!pass || document.hidden || covered || paused()) return
-      if (now - last >= interval) {
+      if (document.hidden || covered || paused()) return
+      if (journey) {
+        const t = Math.max(0, (now - journey.start) / travelTime)
+        view.current = t < 1 ? travel(journey.from, journey.to, t) : journey.to
+        if (t >= 1) journey = null
+        if (!pass) positionPanes()
+      }
+      if (pass && now - last >= interval) {
         elapsed += last ? now - last : 0
         last = now
-        interval = pass.draw(elapsed) ? 15 : 32
+        interval = pass.draw(elapsed, view.current) || journey ? 15 : 32
       }
-      frame = requestAnimationFrame(tick)
+      if (pass || journey) frame = requestAnimationFrame(tick)
     }
     function syncMotion() {
       cancelAnimationFrame(frame)
@@ -206,12 +255,29 @@ export function Refraction({ chapter, pulse, still = false, obscured = false }: 
       const useShader = !!pass && !paused()
       canvas.hidden = !useShader
       for (const pane of layers) pane.hidden = useShader
-      if (active && useShader) frame = requestAnimationFrame(tick)
+      if (!active && journey) {
+        view.current = journey.to
+        journey = null
+      }
+      if (!useShader) positionPanes()
+      if (active && (useShader || journey)) frame = requestAnimationFrame(tick)
       if (!pass && active && !animations.length) animations = animatePanes(layers)
       for (const animation of animations) {
         if (active) animation.play()
         else animation.pause()
       }
+    }
+    aim.current = to => {
+      if (view.current === to || covered) return
+      if (paused() || document.hidden) {
+        view.current = to
+        positionPanes()
+        return
+      }
+      journey = { from: view.current, to, start: performance.now() }
+      interval = 0
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(tick)
     }
     setObscured.current = hidden => {
       if (covered === hidden) return
@@ -238,7 +304,7 @@ export function Refraction({ chapter, pulse, still = false, obscured = false }: 
       if (pass) {
         canvas.width = Math.round(w * pixel)
         canvas.height = Math.round(h * pixel)
-        if (pass.upload(layers)) pass.draw(elapsed)
+        if (pass.upload(layers)) pass.draw(elapsed, view.current)
         else fallback()
       }
     }
@@ -281,6 +347,7 @@ export function Refraction({ chapter, pulse, still = false, obscured = false }: 
     motion.addEventListener('change', syncMotion)
     document.addEventListener('visibilitychange', syncMotion)
     return () => {
+      aim.current = null
       setObscured.current = null
       send.current = null
       cancelAnimationFrame(frame)
@@ -298,6 +365,10 @@ export function Refraction({ chapter, pulse, still = false, obscured = false }: 
   useLayoutEffect(() => {
     setObscured.current?.(obscured)
   }, [obscured, chapter, still])
+
+  useLayoutEffect(() => {
+    if (!obscured) aim.current?.(viewFor(stage))
+  }, [stage, obscured, still])
 
   useLayoutEffect(() => {
     if (pulse) send.current?.(pulse)

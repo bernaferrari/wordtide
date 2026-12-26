@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, LayoutGrid, Infinity as InfinityIcon } from 'lucide-react'
 import { ChapterArt, chapterInks } from './ChapterArt'
 import { chapterSize, number } from './Dialogs'
@@ -41,8 +41,8 @@ function Verse({ id }: { id: number }) {
   })
 }
 
-export function LevelMenu({ read, progress, onOpen, children }: {
-  read: boolean; progress: Progress; onOpen: (level: number) => void; children: ReactNode
+export function LevelMenu({ read, progress, onOpen }: {
+  read: boolean; progress: Progress; onOpen: (level: number) => void
 }) {
   const complete = progress.solved.length === levels.length
   const [chapter, setChapter] = useState(() => {
@@ -53,10 +53,13 @@ export function LevelMenu({ read, progress, onOpen, children }: {
   const first = chapter * chapterSize
   const entries = progress.solved.filter(id => id >= first && id < first + chapterSize).sort((a, b) => a - b)
   const direction = useRef(1)
-  const touch = useRef<{ x: number; y: number } | null>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
+  const moved = useRef(false)
+  const wheel = useRef({ time: 0, distance: 0, turned: false })
   function change(i: number) {
     if (i < 0 || i >= chapters.length || i === chapter) return
-    playSound('tap')
+    playSound('page')
     direction.current = Math.sign(i - chapter)
     setChapter(i)
   }
@@ -65,23 +68,69 @@ export function LevelMenu({ read, progress, onOpen, children }: {
       if (e.key === 'ArrowRight') change(chapter + 1)
       if (e.key === 'ArrowLeft') change(chapter - 1)
     }
+    // A trackpad emits a stream of shrinking wheel events after release.
+    // Turn only once until the next gesture, preserving vertical scrolling.
+    const el = menu.current!
+    function glide(e: WheelEvent) {
+      if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return
+      e.preventDefault()
+      const w = wheel.current
+      if (e.timeStamp - w.time > 170 || e.deltaX * w.distance < 0) {
+        w.distance = 0
+        w.turned = false
+      }
+      w.time = e.timeStamp
+      if (w.turned) return
+      w.distance += e.deltaX * (e.deltaMode === 1 ? 16 : 1)
+      if (Math.abs(w.distance) > 44) {
+        w.turned = true
+        change(chapter + Math.sign(w.distance))
+      }
+    }
     window.addEventListener('keydown', navigate)
-    return () => window.removeEventListener('keydown', navigate)
+    el.addEventListener('wheel', glide, { passive: false })
+    return () => {
+      window.removeEventListener('keydown', navigate)
+      el.removeEventListener('wheel', glide)
+    }
   }, [chapter])
 
+  function endSwipe(e: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current
+    if (!start || start.id !== e.pointerId) return
+    swipe.current = null
+    e.currentTarget.style.removeProperty('--pull')
+    delete e.currentTarget.dataset.pulling
+    const dx = e.clientX - start.x
+    if (e.type === 'pointerup' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(e.clientY - start.y) * 1.5) {
+      moved.current = true
+      change(chapter - Math.sign(dx))
+    }
+  }
+
   return (
-    <div className={'library' + (progress.still ? ' still' : '')} style={{ '--direction': direction.current, '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
-      onTouchStart={e => {
-        const finger = e.touches[0]
-        touch.current = e.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null
+    <div ref={menu} className={'library' + (progress.still ? ' still' : '')} style={{ '--direction': direction.current, '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
+      onPointerDown={e => {
+        if (e.button !== 0) return
+        moved.current = false
+        swipe.current = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
       }}
-      onTouchEnd={e => {
-        if (!touch.current) return
-        const finger = e.changedTouches[0]
-        const dx = finger.clientX - touch.current.x
-        const dy = finger.clientY - touch.current.y
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) change(chapter - Math.sign(dx))
-        touch.current = null
+      onPointerMove={e => {
+        const start = swipe.current
+        if (!start || start.id !== e.pointerId) return
+        const dx = e.clientX - start.x
+        if (!moved.current && (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(e.clientY - start.y) * 1.5)) return
+        if (!moved.current) {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          e.currentTarget.dataset.pulling = ''
+          moved.current = true
+        }
+        const edge = dx > 0 ? chapter === 0 : chapter === chapters.length - 1
+        e.currentTarget.style.setProperty('--pull', Math.tanh(dx / 220) * (edge ? 12 : 54) + 'px')
+      }}
+      onPointerCancel={endSwipe} onPointerUp={endSwipe}
+      onClickCapture={e => {
+        if (moved.current && e.detail) { e.stopPropagation(); e.preventDefault() }
       }}>
       <ChapterArt key={'art' + chapter} chapter={chapter}/>
       <button className="journal-toggle" onClick={() => { playSound('tap'); setReading(!reading) }}>
@@ -126,13 +175,9 @@ export function LevelMenu({ read, progress, onOpen, children }: {
           })}
         </div>
       )}
-      <footer className="library-footer">
-        {complete
-          ? <button className="free-play" onClick={() => onOpen(freeSlot)}><InfinityIcon aria-hidden="true" />Free play</button>
-          : <span>{progress.solved.length === 0 ? 'Choose any puzzle' :
-              progress.solved.length === 1 ? '1 puzzle solved' : progress.solved.length + ' puzzles solved'}</span>}
-        {reading ? <span>{entries.length === 1 ? '1 line collected' : entries.length + ' lines collected'}</span> : children}
-      </footer>
+      {complete && <button className="free-play" onClick={() => onOpen(freeSlot)}>
+        <InfinityIcon aria-hidden="true" />Free play
+      </button>}
     </div>
   )
 }

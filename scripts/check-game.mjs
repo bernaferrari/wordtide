@@ -31,6 +31,11 @@ async function play(browser, url, mobile) {
   const highlights = page.locator('.tile.focus-pair')
   const heading = name => page.getByRole('heading', { name, exact: true }).waitFor()
   const tile = (word, letter) => page.locator(`[data-word="${word}"] .tile`).nth(word.indexOf(letter))
+  const cell = async (x, y) => {
+    const grid = await page.getByRole('group', { name: '9 by 9 word puzzle' }).boundingBox()
+    assert(grid)
+    return { x: grid.x + (x + .5) * grid.width / 9, y: grid.y + (y + .5) * grid.height / 9 }
+  }
 
   // A strip rotates independently of its button. Wait only for finite
   // transitions before using the tile as a pointer target.
@@ -68,6 +73,12 @@ async function play(browser, url, mobile) {
   await activate('How to play')
   await page.getByRole('dialog', { name: 'How to play' }).waitFor()
   assert(await guide.isChecked())
+  const music = page.getByRole('slider', { name: 'Music' })
+  const effects = page.getByRole('slider', { name: 'Effects' })
+  assert.equal(await music.inputValue(), '50')
+  assert.equal(await effects.inputValue(), '70')
+  await music.press('Home')
+  await effects.press('ArrowRight')
   assert(await motion.isChecked())
   await press(motion)
   assert(!(await motion.isChecked()))
@@ -99,7 +110,11 @@ async function play(browser, url, mobile) {
   assert.deepEqual(await highlights.allTextContents(), ['F', 'F'])
   await activate('How to play')
   assert(!(await motion.isChecked()), 'Background motion preference was lost on reload')
+  assert.equal(await music.inputValue(), '0')
+  assert.equal(await effects.inputValue(), '71')
+  await music.fill('50')
   await activate('Got it')
+  await dialog.waitFor({ state: 'hidden' })
   await activate('Turn on sound')
   await drag(tile('FOAM', 'F'), tile('DRIFT', 'F'))
   await page.getByRole('dialog', { name: 'First Light' }).waitFor()
@@ -111,6 +126,39 @@ async function play(browser, url, mobile) {
   await page.reload()
   await heading('Early Riser')
   await button('Mute sound').waitFor()
+  assert.equal(await page.locator('.guidance').textContent(), 'Tap CALL to turn it, or drag it into place.')
+
+  // No preparatory tap. A drag into the upper slot or either L dropped
+  // on the first L in GULL should put CALL in the same vertical position.
+  const callStart = button('CALL, across from row 2, column 6')
+  const callPlaced = button('CALL, down from row 2, column 6')
+  const callLetters = callStart.locator('.tile')
+  await drag(tile('CALL', 'A'), await cell(5, 2.5))
+  await callPlaced.waitFor({ timeout: 2500 })
+  await activate('Reset')
+  await callStart.waitFor()
+  for (const index of [2, 3]) {
+    await drag(callLetters.nth(index), tile('GULL', 'L'))
+    await callPlaced.waitFor({ timeout: 2500 })
+    await activate('Undo')
+    await callStart.waitFor()
+  }
+  // The letters are artwork inside one button. Tap each actual letter
+  // position and check the orientation and location announced to players.
+  for (const index of [0, 1, 2, 3]) {
+    await settle(callStart)
+    const { x, y } = await center(callLetters.nth(index))
+    if (mobile) await page.touchscreen.tap(x, y)
+    else await page.mouse.click(x, y)
+    await callPlaced.waitFor({ timeout: 2500 })
+    await activate('Undo')
+    await callStart.waitFor()
+  }
+  // The lower arm must also work first, before CALL has moved.
+  await drag(tile('GOLD', 'O'), await cell(3, 5.5))
+  await button('GOLD, down from row 5, column 4').waitFor({ timeout: 2500 })
+  await activate('Undo')
+  await button('GOLD, across from row 9, column 1').waitFor()
 
   if (mobile) await page.setViewportSize({ width: 844, height: 390 })
   await activate('Levels')
@@ -123,25 +171,48 @@ async function play(browser, url, mobile) {
   assert(await completed.getByLabel('Solved').isVisible())
   const fill = item => item.evaluate(el => getComputedStyle(el).backgroundColor)
   assert.notEqual(await fill(completed), await fill(dialog.locator('[data-level="2"]')))
-  if (mobile) {
-    const swipe = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
-    await swipe('touchStart', { x: 520, y: 65 })
-    await swipe('touchMove', { x: 445, y: 65 })
-    await swipe('touchMove', { x: 295, y: 65 })
-    await swipe('touchEnd')
-  } else await page.keyboard.press('ArrowRight')
+  async function swipe(from, to) {
+    const y = mobile ? 65 : 145
+    if (mobile) {
+      const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+      await touch('touchStart', { x: from, y })
+      await touch('touchMove', { x: (from + to) / 2, y })
+      await touch('touchMove', { x: to, y })
+      await touch('touchEnd')
+    } else {
+      await page.mouse.move(from, y)
+      await page.mouse.down()
+      await page.mouse.move(to, y, { steps: 4 })
+      await page.mouse.up()
+    }
+  }
+  await swipe(520, 295)
   await heading('Two Tickets')
-  await activate('Previous chapter')
+  await swipe(295, 520)
   await heading('The Letter')
+  if (!mobile) {
+    await page.mouse.wheel(110, 0)
+    await heading('Two Tickets')
+    await page.mouse.wheel(-110, 0)
+    await heading('The Letter')
+    await page.keyboard.press('ArrowRight')
+    await heading('Two Tickets')
+    await activate('Previous chapter')
+    await heading('The Letter')
+  }
   await activate('Journal')
   const verse = dialog.locator('p').filter({ hasText: firstLine })
   assert.equal(await verse.textContent(), firstLine)
   assert.deepEqual(await verse.locator('b').allTextContents(), ['tide', 'drift', 'foam'])
   await press(dialog.getByRole('button', { name: 'Levels', exact: true }))
+  assert.equal(await guide.count(), 0)
+  await activate('Close')
+  await activate('How to play')
   assert(await guide.isChecked())
   await press(guide)
   assert(!(await guide.isChecked()))
-
+  await activate('Got it')
+  await activate('Levels')
   await activate('Next chapter')
   await heading('Two Tickets')
   await activate(/Two of Us/)
@@ -160,9 +231,7 @@ async function play(browser, url, mobile) {
   await heading('Local Weather')
   // Start without an anchor. Drop W just beyond the center of B5, then
   // cross the second T in ATTIC and the A in SMALL to test automatic turns.
-  const grid = await page.getByRole('group', { name: '9 by 9 word puzzle' }).boundingBox()
-  assert(grid)
-  await drag(tile('WEATHER', 'W'), { x: grid.x + grid.width * 2.04 / 9, y: grid.y + grid.height / 2 })
+  await drag(tile('WEATHER', 'W'), await cell(1.54, 4))
   await settle(button('WEATHER, across from row 5, column 2'))
   await drag(page.locator('[data-word="ATTIC"] .tile').nth(2), tile('WEATHER', 'T'))
   await settle(button('ATTIC, down from row 3, column 5'))
@@ -200,9 +269,11 @@ async function play(browser, url, mobile) {
   await heading('Local Weather')
   await button('WEATHER, across from row 1, column 1').waitFor()
   assert(await button('Undo').isDisabled())
-  await activate('Levels')
+  await activate('How to play')
   assert(!(await guide.isChecked()))
-  await page.getByText('3 puzzles solved').waitFor()
+  await activate('Got it')
+  await activate('Levels')
+  assert.equal(await dialog.locator('[data-solved]').count(), 1)
   assert.deepEqual(errors, [])
   await page.close()
   console.log((mobile ? 'Touch' : 'Desktop') + ' playthrough passed.')

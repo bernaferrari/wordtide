@@ -5,7 +5,7 @@ import { arrive, departing, land, leave, returning, type Flight } from './motion
 import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
 import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
-import { initAudio, playSound, setAudio } from './audio'
+import { initAudio, playSound, setAudio, setMix } from './audio'
 import { chapters } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { guideMove } from './game/guide'
@@ -19,7 +19,8 @@ type Modal = 'help' | 'levels' | 'journal' | 'win'
 function App() {
   const [progress, dispatch] = useReducer(progressReducer, undefined, loadProgress)
   const { board, history } = currentPlay(progress)
-  const { current, sound } = progress
+  const { current, music, effects } = progress
+  const sound = progress.sound && (music > 0 || effects > 0)
   const level = puzzleAt(progress)
   const result = analyze(level, board)
   const { won } = result
@@ -49,11 +50,18 @@ function App() {
     return stopFlight.current
   }, [flight])
   useEffect(() => { saveProgress(progress) }, [progress])
-  useEffect(() => { setAudio(sound) }, [sound])
+  useLayoutEffect(() => { setMix(music, effects) }, [music, effects])
+  useLayoutEffect(() => { setAudio(sound) }, [sound])
   useEffect(() => () => {
     window.clearTimeout(timeout.current)
     window.clearTimeout(victory.current)
   }, [])
+
+  function toggleSound() {
+    setAudio(!sound)
+    dispatch({ type: 'sound' })
+    if (!sound) playSound('tap')
+  }
 
   function message(value = '') {
     window.clearTimeout(timeout.current)
@@ -191,7 +199,7 @@ function App() {
     if (result.groups.length === 1) return 'You’ve joined the words. Now fill the whole outline.'
     if (placed === board.length - 1) return 'One space left. Check the crossing letters.'
     if (atStart) {
-      if (current === 1) return 'Tap a letter to turn its word around that point.'
+      if (current === 1) return 'Drag a word into the outline. It turns to fit.'
       if (current === 3) return 'Drag matching letters together. The word turns to fit.'
       if (current === 4) return 'Tap a word to turn it. Drag it into the outline.'
       if (current === 6) return 'Equal lengths? Check the crossing letters.'
@@ -209,18 +217,16 @@ function App() {
 
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
-      <div className="art">
-        <Refraction chapter={chapter} pulse={pulse} still={progress.still} obscured={modal === 'levels' || modal === 'journal'} />
+      <div className={'art' + (progress.still ? ' still' : '')}>
+        <Refraction chapter={chapter} stage={current === freeSlot ? progress.freeRound : current}
+          pulse={pulse} still={progress.still} obscured={modal === 'levels' || modal === 'journal'} />
+        {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal}>
         <div className="brand"><img src="./wave.svg" alt="" />Wordtide</div>
         <div className="options">
           <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} title={sound ? 'Mute sound' : 'Turn on sound'}
-            onClick={() => {
-              setAudio(!sound)
-              dispatch({ type: 'sound' })
-              if (!sound) playSound('tap')
-            }}>
+            onClick={toggleSound}>
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
           <button className="round" aria-label="How to play" title="How to play" onClick={() => open('help')}>
@@ -259,22 +265,30 @@ function App() {
       </div>
       {modal && <Dialog ref={dialog} key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
         {(modal === 'levels' || modal === 'journal') &&
-          <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit}>{switchControl}</LevelMenu>}
+          <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} />}
         {modal === 'help' && <HowTo close={() => open(null)}>
+          <div className="mix">
+            <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} onClick={toggleSound}>
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+            {(['music', 'effects'] as const).map(channel => (
+              <label key={channel}>
+                {channel === 'music' ? 'Music' : 'Effects'}
+                <input type="range" min="0" max="100" value={progress[channel]} aria-valuetext={progress[channel] + '%'}
+                  style={{ backgroundSize: progress[channel] + '% 4px, 100% 4px' }}
+                  onChange={e => dispatch({ type: 'mix', channel, volume: e.currentTarget.valueAsNumber })}
+                  onPointerUp={() => { if (channel === 'effects') playSound('match') }}
+                  onKeyUp={e => { if (channel === 'effects' && /^(Arrow|Page|Home|End)/.test(e.key)) playSound('match') }} />
+              </label>
+            ))}
+          </div>
           {switchControl}
           <PreferenceSwitch label="Background motion" detail={window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              ? 'Paused by your device’s reduced motion setting.' : 'Let the light drift and ripple with each match.'}
+              ? 'Paused by Reduced Motion.' : 'Let light ripple with each match.'}
             value={!progress.still} onChange={() => dispatch({ type: 'still' })} />
         </HowTo>}
         {modal === 'win' && <Victory progress={progress} onNext={visit}
-          onMenu={() => open('levels')} onRead={() => open('journal')} onReplay={() => visit(current, true)}>
-            {current === 2 && (
-              <div className="guide-offer">
-                <span>Keep the highlights for later puzzles?</span>
-                <PreferenceSwitch value={progress.guide === true} onChange={() => dispatch({ type: 'guide', enabled: !progress.guide })} />
-              </div>
-            )}
-          </Victory>}
+          onMenu={() => open('levels')} onRead={() => open('journal')} onReplay={() => visit(current, true)} />}
       </Dialog>}
     </main>
   )

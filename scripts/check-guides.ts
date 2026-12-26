@@ -47,29 +47,40 @@ for (const input of ['touch', 'mouse']) {
     assert(result.valid)
     assert.deepEqual(result.position, slot)
     assert.deepEqual(result.target, slot)
-    const distant = drag(puzzle, start, 0, 2, end, input, .92, 0)
+    const distant = drag(puzzle, start, 0, 2, end, input, 0, .92)
     assert(!samePlacement(distant.target, slot))
   }
-  // A grabbed D can turn TIDE onto DRIFT's D. An unrelated I, an empty
-  // slot, a conflicting letter or a partial fit on DRIFT's T cannot.
+  // Dragging a strip into a slot turns it even without a crossing.
+  // A partial fit or a conflicting letter must never count.
   assert.deepEqual(drag(puzzle, upright, 0, 2, { x: 4, y: 2 }, input).target, solution[0])
-  assert(drag(puzzle, upright, 0, 1, { x: 4, y: 2 }, input).target.vertical)
-  assert(drag(puzzle, empty, 0, 2, { x: 4, y: 2 }, input).target.vertical)
+  assert.deepEqual(drag(puzzle, upright, 0, 1, { x: 4, y: 2 }, input).target, solution[0])
+  assert.deepEqual(drag(puzzle, empty, 0, 2, { x: 4, y: 2 }, input).target, solution[0])
   assert(drag(puzzle, upright, 0, 0, { x: 4, y: 5 }, input).target.vertical)
   assert(drag(puzzle, upright, 0, 0, { x: 4, y: 6 }, input).target.vertical)
   const wrong = drag(puzzle, [start[0], solution[1], start[2]], 0, 0, { x: 4, y: 5 }, input)
   assert(!wrong.valid)
 }
 
-// The two Ls are distinct pivots. Only the last L lines up with the
-// available slot, even when the other L is dragged to the matching letter.
-const doubles: Level = {
-  title: 'Double letters', line: '', words: ['GULL', 'CALL', 'GOLD'], fixed: [],
-  start: [across(3, 4), across(5, 1), across(0, 8)],
-  solution: [across(3, 4), down(5, 1), down(3, 4)],
+// Both Ls should work. A player can grab either word anywhere, drop it
+// midway along its arm or on the crossing, and finish in either order.
+const doubles = levels[1]
+assert(guideMove(doubles, doubles.start)?.whole)
+for (let pivot = 0; pivot < 4; pivot++) {
+  assert.deepEqual(turn(doubles, doubles.start, 1, pivot), doubles.solution[1])
+  for (const input of ['touch', 'mouse']) {
+    for (const first of [1, 2]) {
+      const board = doubles.start.slice()
+      for (const index of [first, 3 - first]) {
+        const to = doubles.solution[index]
+        const center = { x: to.x, y: to.y + 1.5 }
+        assert.deepEqual(drag(doubles, board, index, pivot, { x: to.x, y: 4 }, input).target, to)
+        board[index] = drag(doubles, board, index, pivot, center, input).target
+        assert.deepEqual(board[index], to)
+      }
+      assert(analyze(doubles, board).won)
+    }
+  }
 }
-assert(!drag(doubles, doubles.start, 1, 2, { x: 5, y: 4 }, 'touch').target.vertical)
-assert.deepEqual(drag(doubles, doubles.start, 1, 3, { x: 5, y: 4 }, 'touch').target, doubles.solution[1])
 const neighbor = [across(3, 4), across(2, 3), across(0, 8)]
 assert(!drag(doubles, neighbor, 1, 3, { x: 5, y: 3.35 }, 'touch', 0, 0).target.vertical)
 
@@ -88,8 +99,8 @@ const repeated: Level = {
   solution: [down(2, 2), across(0, 2), across(0, 4)],
 }
 const tap = guideMove(repeated, repeated.start)!
-assert.match(tap.text, /first L in ALL/)
-assert.deepEqual(tap.start, { x: 2, y: 3 })
+assert(tap.whole)
+assert.match(tap.text, /Tap ALL/)
 assert.deepEqual(turn(repeated, repeated.start, 0, 1), repeated.solution[0])
 
 let drags = 0

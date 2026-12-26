@@ -6,7 +6,7 @@ const skies = [
   ['#241236', '#833b73', '#fe795e', '#ffc270', '#fff3b1', '#892960', '#210e2c'],
   ['#121744', '#305399', '#778df2', '#ffabaf', '#fff0d8', '#3358a1', '#101a3d'],
   ['#0a1239', '#41349a', '#9962e0', '#82e5ff', '#ddffff', '#5154ba', '#100f33'],
-  ['#440e49', '#c84081', '#ff8064', '#ffda8d', '#fff8ce', '#cb4676', '#250e30'],
+  ['#301e55', '#b94b80', '#ff9169', '#ffca8e', '#fff5ca', '#8d3d71', '#211130'],
 ]
 
 const stars = Array.from({ length: 145 }, (_, i) => ({
@@ -102,18 +102,54 @@ function SkyWindow() {
   </g>
 }
 
-function PaperPlane() {
-  return <g className="plane">
-    <path d="M-63 137C-151 191-155 103-118 111S-138 201-261 154" fill="none" stroke="#ffe9b7" strokeWidth="2.3" strokeLinecap="round" strokeDasharray="5 9"/>
-    <path d="M-91 112 91 55-28 137Z" fill="#fff9db" />
-    <path d="M-28 137 91 55-39 179Z" fill="#d26990" />
-    <path d="M-39 179-15 145 91 55Z" fill="#ffa968"/>
-    <path d="M-15 145 91 55 42 177Z" fill="url(#paper)" />
+// Return Post brings us back to the water in the opening illustration.
+// The two little envelopes drift away from the lighthouse at first light.
+function ReturnPost() {
+  return <g>
+    <defs>
+      <linearGradient id="beacon" x2="1" y2="0">
+        <stop stopColor="#fff5ab" stopOpacity=".72"/><stop offset="1" stopColor="#ffeeba" stopOpacity="0"/>
+      </linearGradient>
+      <linearGradient id="tower" x2="1" y2="0">
+        <stop stopColor="#985474"/><stop offset=".58" stopColor="#ffc297"/><stop offset="1" stopColor="#fff4ba"/>
+      </linearGradient>
+    </defs>
+    <path fill="#ffb882" opacity=".5" d="M-84 171Q-11 161 27 172T180 157L200 186H-85Z" />
+    <path fill="#653263" d="M-480 196L-265 153-195 163-145 133-109 144-88 169-51 163-13 196ZM172 185L228 152 268 161 364 131 409 157 520 192Z" />
+    <g transform="translate(-48 0)">
+      <path d="M4 83 250 21V91L4 87Z" fill="url(#beacon)" />
+      <path d="M-13 93H13L23 181H-24Z" fill="url(#tower)" />
+      <path d="M-15 110H15L17 126H-17ZM-20 145H19L21 162H-22Z" fill="#e95152" />
+      <path d="M-13 94H-4L-8 180H-24Z" fill="#51234d" opacity=".41" />
+      <path d="M-13 94H13L14 101-14 106Z" fill="#502553" opacity=".47"/>
+      <path d="M-1 129H4V139H-1ZM-4 181V170A5 5 0 0 1 6 170V181Z" fill="#5e2753" />
+      <path d="M-18 92H18V97H-18ZM-11 74H11V92H-11ZM-16 75L0 62 16 75ZM-1 64V56H1V64Z" fill="currentColor"/>
+      <path d="M-18 92V86H18V92M-14 86V92M14 86V92" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+      <path d="M-8 77H8V90H-8Z" fill="#ffdd7e"/>
+      <circle r="36" cy="83" fill="url(#warm-light)" className="beacon-light"/>
+      <circle r="5.2" cy="83" fill="#fffde0"/>
+      <path d="M-67 158H-27V180H-67Z" fill="#a9526b"/>
+      <path d="M-51 158L-39 145-27 158V180H-51Z" fill="#ffbc87"/>
+      <path d="M-73 159L-60 145H-39L-51 159ZM-61 154V138H-55V148Z" fill="currentColor"/>
+      <path d="M-41 145L-25 160" stroke="#62234e" strokeWidth="4" />
+      <path d="M-61 163H-55V171H-61ZM-42 160H-36V168H-42Z" fill="#ffef9e" />
+    </g>
+    <path d="M-1200 219L-365 184-208 194-152 169-99 173-55 169-17 180 10 197-31 203-73 201-122 216-178 212-250 225Z" fill="currentColor"/>
+    <path d="M-73 173L-54 169-17 180 10 197-17 192-20 185Z" fill="#af4a6b"/>
+    <path d="M-83 211H-8M-47 217H23M-130 223H-90M108 211H163M92 220H131" stroke="#ffaf95" strokeWidth="1.6" opacity=".7"/>
+    {[0, 1].map(i => <g key={i} transform={i ? 'translate(86 199) rotate(9) scale(.72)' : 'translate(38 210) rotate(-10)'}>
+      <g className="sea-letter" style={{ animationDelay: i ? '-1.8s' : '0s' }}>
+        <rect x="-16" y="-10" width="32" height="20" rx="1.5" fill={i ? '#ffe5a6' : '#abdffc'}/>
+        <path d="M-16-9 0 5 16-9" fill={i ? '#fff7db' : '#e2f8ff'} stroke="#b96b8a" strokeWidth="1.5"/>
+        <circle cy="4" r="3" fill="#ea4269"/>
+      </g>
+    </g>)}
+    <Spark x={-7} y={129} size={.7}/><Spark x={109} y={198} size={.76}/>
   </g>
 }
 
-const subjects = [SealedLetter, Train, Attic, Kite, SkyWindow, PaperPlane]
-const suns = [[-126, 135, 33], [71, 128, 78], [84, 118, 55], [-133, 126, 24], [0, 119, 0], [127, 139, 46]]
+const subjects = [SealedLetter, Train, Attic, Kite, SkyWindow, ReturnPost]
+const suns = [[-126, 135, 33], [71, 128, 78], [84, 118, 55], [-133, 126, 24], [0, 119, 0], [88, 150, 62]]
 
 export function ChapterArt({ chapter }: { chapter: number }) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
@@ -134,7 +170,7 @@ export function ChapterArt({ chapter }: { chapter: number }) {
           <radialGradient id={"chapter-halo-" + chapter}><stop stopColor={sun}/><stop offset="1" stopColor={sun} stopOpacity="0"/></radialGradient>
           <linearGradient id={"chapter-shade-" + chapter} x2="0" y2="1"><stop stopColor={ink} stopOpacity="0"/><stop offset="1" stopColor={ink}/></linearGradient>
         </defs>
-        <path d="M-1200 0H1200V201H-1200Z" fill={"url(#chapter-sky-" + chapter + ")"} />
+        <path d="M-3200 0H3200V201H-3200Z" fill={"url(#chapter-sky-" + chapter + ")"} />
         <g fill="#fff">
           {stars.map(({x,y,r}, i) => <circle cx={x} cy={y} key={i} r={r} opacity={.94 - y / 200} />)}
           <Spark x={-285} y={59}/><Spark x={-57} y={58} size={.65}/><Spark x={135} y={94} /><Spark x={327} y={103} size={1.4}/>
@@ -148,9 +184,9 @@ export function ChapterArt({ chapter }: { chapter: number }) {
         {chapter !== 4 && <g stroke={ink} fill="none" strokeLinecap="round" strokeWidth="2.3" transform={chapter === 3 ? "translate(49 4)" : undefined}>
           <path d="M78 104q7-3 13 2 3-8 13-9M117 112q6-1 10 3 3-6 9-6M-219 116q7-1 12 4 6-7 14-5"/>
         </g>}
-        <path d="M-1200 200V118L-700 94-534 146-433 97-382 132-272 85-193 160-156 139-51 190 102 175 186 119 256 139 416 64 590 137 990 87 1200 117V200Z" fill={mid} opacity=".9"/>
-        <path d="M-1200 200V104L-544 149-423 122-360 153-289 126-176 174-97 182-50 201 140 195 256 143 292 167 406 106 507 159 707 110 1200 174V201Z" fill={sea} />
-        <path d="M-1200 198V300H1200V198Z" fill={"url(#chapter-sea-" + chapter + ")"}/>
+        <path d="M-3200 200V118L-700 94-534 146-433 97-382 132-272 85-193 160-156 139-51 190 102 175 186 119 256 139 416 64 590 137 990 87 3200 117V200Z" fill={mid} opacity=".9"/>
+        <path d="M-3200 200V104L-544 149-423 122-360 153-289 126-176 174-97 182-50 201 140 195 256 143 292 167 406 106 507 159 707 110 3200 174V201Z" fill={sea} />
+        <path d="M-3200 198V300H3200V198Z" fill={"url(#chapter-sea-" + chapter + ")"}/>
         <g fill={edge}>
           {Array.from({length: 50}, (_, i) => {
             const k = i / 50
@@ -158,7 +194,7 @@ export function ChapterArt({ chapter }: { chapter: number }) {
               y={198 + k * 68} height={1 + i % 3 * .6} width={2 + i % 9 * 10} opacity={.72 - k * .69}/>
           })}
         </g>
-        <path d="M-1200 142-648 178-520 161-392 176-283 151-123 200-340 213-1200 249ZM1200 102 711 159 460 130 275 165 145 199 436 215 1200 246Z" fill={ink} opacity=".87" />
+        <path d="M-3200 142-648 178-520 161-392 176-283 151-123 200-340 213-3200 249ZM3200 102 711 159 460 130 275 165 145 199 436 215 3200 246Z" fill={ink} opacity=".87" />
         {chapter === 1 && <g fill={ink}>
           {[-387,-355,-336,-314,-301,-274,-249,-215,-193,205,224,236,265,274,297,312,320,342,360,386].map((x, i) => (
             <path key={x} transform={`translate(${x},176) scale(${.5 + (i * 1235 % 11) * .13})`}
@@ -175,12 +211,8 @@ export function ChapterArt({ chapter }: { chapter: number }) {
           <ellipse rx="45" ry="7" stroke="#ffe7ef" strokeWidth="3.5" fill="none" />
           <path d="M-24-4A24 24 0 0 1 23-4Z" fill="#d5beff"/>
         </g>}
-        {chapter === 5 && <g fill={edge}>
-          <path opacity=".53" d="M87 184Q95 156 128 161A50 50 0 0 1 220 139Q255 125 274 154Q310 137 348 178Z"/>
-          <path opacity=".36" d="M-385 165Q-377 116-325 129Q-306 44-227 105Q-189 82-169 123Q-144 119-130 145Z"/>
-        </g>}
         <g color={ink}><Subject/></g>
-        <path d="M-1200 189H1200V300H-1200Z" fill={"url(#chapter-shade-" + chapter + ")"} />
+        <path d="M-3200 189H3200V300H-3200Z" fill={"url(#chapter-shade-" + chapter + ")"} />
       </svg>
     </div>
   )

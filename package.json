@@ -12,7 +12,8 @@
     "portable": "npm run build && node scripts/standalone.mjs",
     "test:portable": "node --experimental-strip-types scripts/check-portable.mjs",
     "layouts": "node --experimental-strip-types scripts/generate-layouts.mjs",
-    "test:motion": "node scripts/check-transitions.mjs"
+    "test:motion": "node scripts/check-transitions.mjs",
+    "test:screens": "node scripts/check-screens.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

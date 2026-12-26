@@ -30,11 +30,16 @@ export function contour(mask: boolean[][]): string {
       const c = points[(i + 1) % points.length]
       return b - a !== c - b
     }).map((b): Point => [(b % 10) * 100, Math.floor(b / 10) * 100])
-    const inset = (a: Point, b: Point) => a.map((v, i) => v + Math.sign(b[i] - v) * 35).join(' ')
+    // Half a cell gives every exposed end a true semicircle concentric
+    // with the word inside it. Reverse the sweep at inside corners.
+    const radius = 50
+    const inset = (a: Point, b: Point) => a.map((v, i) => v + Math.sign(b[i] - v) * radius).join(' ')
     paths.push(vertices.map((v, i) => {
       const before = vertices[(i + vertices.length - 1) % vertices.length]
       const after = vertices[(i + 1) % vertices.length]
-      return (i ? 'L' : 'M') + inset(v, before) + 'Q' + v.join(' ') + ' ' + inset(v, after)
+      const cross = (v[0] - before[0]) * (after[1] - v[1]) - (v[1] - before[1]) * (after[0] - v[0])
+      return (i ? 'L' : 'M') + inset(v, before) + 'A' + radius + ' ' + radius + ' 0 0 ' +
+        (cross > 0 ? '1 ' : '0 ') + inset(v, after)
     }).join('') + 'Z')
   }
   return paths.join('')

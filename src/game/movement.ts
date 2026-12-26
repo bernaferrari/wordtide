@@ -1,4 +1,4 @@
-import { canPlace, cells } from './rules.ts'
+import { canPlace, cells, slotMoves } from './rules.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
 export type Move = { index: number; to: Placement }
@@ -14,9 +14,21 @@ export function bounded(word: string, p: Placement): Placement {
   }
 }
 
-// Keep the chosen letter under the finger where possible. Near the edge or
-// another word, nudge the rotated word into the nearest free space.
+// When a strip is already hinged on a single open slot, every tap can
+// make that exact turn. Ambiguous turns still use the letter you touched.
+export function alignedTurn(level: Level, board: Placement[], index: number) {
+  const from = board[index]
+  const word = level.words[index]
+  const here = cells(word, from)
+  const fits = slotMoves(level, board, index).filter(({ to }) =>
+    to.vertical !== from.vertical && cells(word, to).some((p, i) => sameCell(p, here[i])))
+  return fits.length === 1 ? fits[0].to : null
+}
+
 export function turn(level: Level, board: Placement[], index: number, pivot: number) {
+  const aligned = alignedTurn(level, board, index)
+  if (aligned) return aligned
+  // At the edge or near another word, nudge the rotated word to free space.
   const from = board[index]
   const word = level.words[index]
   const { x, y } = cells(word, from)[pivot]

@@ -75,6 +75,23 @@ button:focus-visible {
   inset: 0;
 }
 .art { z-index: -1; overflow: hidden; }
+.prism-sweep {
+  position: absolute;
+  inset: 0 23%;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent, #91fbff14 21%, #b3fff52b 29%, #afffff0c 29% 34%,
+    #ccdbff32 34% 36%, #94aaff1c 36%, #aa92ff45 51%, #a866ff1c 51% 59%, #ffc6e833 59%, transparent 88%);
+  animation: sweep .78s cubic-bezier(.33,.1,.32,1) backwards;
+}
+.art.still .prism-sweep { display: none; }
+@keyframes sweep {
+  0% { transform: translateX(calc(65vw + 25vh)) skewX(-24deg); }
+  22% { opacity: .85; }
+  45% { opacity: .54; }
+  68% { opacity: .8; }
+  100% { transform: translateX(calc(-65vw - 25vh)) skewX(-24deg); }
+}
 .art::after {
   content: '';
   background: linear-gradient(#03032050, transparent 22% 80%, #0504235c);
@@ -220,7 +237,7 @@ button:not(:disabled):active .round, button.round:not(:disabled):active { transf
 }
 @media (max-width: 840px) and (orientation: portrait), (max-width: 680px) {
   .scene {
-    --grid: min(89vw, calc(var(--height) * .545), 570px);
+    --grid: min(89vw, calc(var(--height) * .545), calc(var(--height) * .67 - 114px), 570px);
     --topbar-height: clamp(62px, 9.5svh, 104px);
   }
   .topbar {
@@ -243,8 +260,9 @@ button:not(:disabled):active .round, button.round:not(:disabled):active { transf
   .toolbar button { flex-direction: column; min-width: 50px; gap: 10px; font-size: 11px; letter-spacing: .13em; }
   .toolbar .round { --diameter: 25px; }
 }
-@media (max-height: 720px) and (orientation: portrait) {
-  .scene { --grid: min(88vw, calc(var(--height) - 277px)); }
+@media (max-height: 720px) and (orientation: portrait),
+       (max-width: 680px) and (min-height: 541px) and (max-height: 720px) {
+  .scene { --grid: min(88vw, calc(var(--height) - 284px)); }
   .play { padding-bottom: 8px; }
   .heading { gap: 4px; margin-bottom: 20px; }
   .under-board { margin-top: 16px; gap: 21px; }
@@ -285,4 +303,16 @@ button:not(:disabled):active .round, button.round:not(:disabled):active { transf
       linear-gradient(180deg, #06042152, transparent 22% 62%, #04032068 80%, #04032154),
       radial-gradient(ellipse 65% 30% at 52% 80%, #0e0b2d70 20%, transparent);
   }
+}
+
+@media (min-width: 1500px) and (min-height: 1150px) {
+  .scene { --grid: min(68vw, 60svh, 1260px); }
+  .brand, .guidance { font-size: min(1.95svh, 36px); }
+  .options { --diameter: min(4.5svh, 89px); }
+  .heading { margin-bottom: 5svh; gap: 1svh; }
+  .heading .eyebrow { font-size: min(1.4svh, 27px); }
+  h1 { font-size: min(3.35svh, 65px); }
+  .under-board { margin-top: 4.6svh; gap: 4svh; }
+  .toolbar button { font-size: min(1.5svh, 29px); gap: 1svh; }
+  .toolbar .round { --diameter: min(2.95svh, 56px); }
 }

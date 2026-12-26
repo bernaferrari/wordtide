@@ -2,7 +2,7 @@ import { canPlace, cells, slotMoves } from './rules.ts'
 import { bounded, keyOf } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
-type Target = { to: Placement; cell: Pos; letter: number; empty?: boolean }
+type Target = { to: Placement; grip: Pos; crossings: Pos[] }
 export type Gesture = {
   index: number
   pointer: number
@@ -18,24 +18,14 @@ export type Drag = {
   position: Placement
   target: Placement
   valid: boolean
-  targets: Target[]
 }
 
 export function dragTargets(level: Level, board: Placement[], index: number, pivot: number): Target[] {
-  const targets: Target[] = []
-  for (const { to, crossings } of slotMoves(level, board, index)) {
-    const turns = to.vertical !== board[index].vertical
-    if (!turns && !crossings.length) {
-      targets.push({ to, letter: pivot, cell: cells(level.words[index], to)[pivot], empty: true })
-    }
-    for (const cell of crossings) {
-      const letter = to.vertical ? cell.y - to.y : cell.x - to.x
-      // A turn needs a real matching letter under the finger. Never swing a
-      // word around just because an unrelated letter would happen to fit.
-      if (!turns || letter === pivot) targets.push({ to, cell, letter })
-    }
-  }
-  return targets
+  // Only the visible geometry and letters on the board determine eligibility.
+  // A grab anywhere on the strip can reach every legal slot of its length.
+  return slotMoves(level, board, index).map(({ to, crossings }) => ({
+    to, crossings, grip: cells(level.words[index], to)[pivot],
+  }))
 }
 
 type Pointer = { clientX: number; clientY: number; pointerType: string }
@@ -48,27 +38,35 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   const dy = (event.clientY - y) / size
   const floating = bounded(word, { x: from.x + dx, y: from.y + dy, vertical: from.vertical })
   const finger = cells(word, from)[pivot]
+  const px = finger.x + dx, py = finger.y + dy
   const touch = event.pointerType === 'touch'
   let best = Infinity
   let snapped: Placement | undefined
-  for (const { to, cell, letter, empty } of targets) {
-    const held = letter === pivot && !empty
-    // A small wobble while pressing a word must not turn it onto an
-    // adjacent matching tile before the pointer even leaves its own cell.
-    if (to.vertical !== from.vertical && Math.max(Math.abs(dx), Math.abs(dy)) < .5) continue
-    const distance = held ? Math.hypot(cell.x - finger.x - dx, cell.y - finger.y - dy)
-      : Math.hypot(to.x - floating.x, to.y - floating.y)
-    const tolerance = held ? (touch ? .83 : .75) : (touch ? .7 : .62)
-    const score = distance + (held ? 0 : .12)
-    if (distance <= tolerance && score < best) {
+  for (const { to, grip, crossings } of targets) {
+    const turns = to.vertical !== from.vertical
+    // Keep taps and small wobbles separate from intentional drags.
+    if (turns && Math.hypot(dx, dy) < .5) continue
+
+    // Distance to the whole slot, including the gaps between its dots.
+    const along = to.vertical ? py - to.y : px - to.x
+    const across = to.vertical ? px - to.x : py - to.y
+    const distance = Math.hypot(across, Math.max(0, -along, along - word.length + 1))
+    const aligned = turns ? Math.hypot(px - grip.x, py - grip.y) : Math.hypot(to.x - floating.x, to.y - floating.y)
+    const matching = crossings.some(c => c.x === grip.x && c.y === grip.y)
+    const tolerance = matching ? (touch ? .83 : .75) : (touch ? .7 : .62)
+    // Prefer a deliberate letter-to-letter join where two slots intersect.
+    // Keep a tighter capture area when grabbing by an unrelated letter.
+    const score = Math.min(aligned <= tolerance ? aligned - (matching ? .35 : .18) : Infinity,
+      distance <= (touch ? .65 : .55) ? distance : Infinity)
+    if (score < best) {
       best = score
       snapped = to
     }
   }
   const target = snapped ?? { ...from, x: Math.round(floating.x), y: Math.round(floating.y) }
-  return { index, position: snapped ?? floating, target, valid: canPlace(level, board, index, target), targets }
+  return { index, position: snapped ?? floating, target, valid: canPlace(level, board, index, target) }
 }
 
 export function litCells(targets: Target[]) {
-  return new Set(targets.filter(t => !t.empty).map(({ cell }) => keyOf(cell)))
+  return new Set(targets.flatMap(t => t.crossings.map(keyOf)))
 }

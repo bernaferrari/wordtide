@@ -149,7 +149,8 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
           const group = groups.find(g => g.includes(index))!
           const tone = !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index)) ? Math.min(...group) : index
           const classes = ['word', 'color-' + tone, p.vertical && 'vertical', pinned && 'fixed',
-            moving && 'moving', moving && snapped && 'snapped', !hint && guide?.index === index && 'guided', suggested && !drag && 'suggested', moving && !drag.valid && 'invalid']
+            moving && 'moving', moving && snapped && 'snapped', !hint && guide?.index === index && 'guided',
+            guidance?.whole && guidance.index === index && 'whole', suggested && !drag && 'suggested', moving && !drag.valid && 'invalid']
           const status = (pinned ? 'anchored, ' : '') + (from.vertical ? 'down' : 'across') +
             ' from row ' + (from.y + 1) + ', column ' + (from.x + 1)
           return (
@@ -170,7 +171,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                   const id = keyOf(pos)
                   const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
                   const target = !moving && lit.has(id)
-                  const focus = guidance && ((guidance.index === index && sameCell(guidance.start, pos)) || (guidance.end && sameCell(guidance.end, pos)))
+                  const focus = guidance && !guidance.whole && ((guidance.index === index && sameCell(guidance.start, pos)) || (guidance.end && sameCell(guidance.end, pos)))
                   return (
                     <span key={i} aria-hidden="true"
                       className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair'].filter(Boolean).join(' ')}

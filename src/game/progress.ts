@@ -4,6 +4,7 @@ import { analyze, canPlace } from './rules.ts'
 import type { Level, Placement } from './types.ts'
 
 const storageKey = 'wordtide.progress.1'
+const defaults = { music: 50, effects: 70 }
 const edition = 'letters'
 // Free play reuses one save slot. Story positions and journal entries are
 // untouched no matter how many remixes a player chooses to play.
@@ -13,6 +14,8 @@ export type Progress = {
   current: number
   freeRound: number
   sound: boolean
+  music: number
+  effects: number
   still: boolean
   guide: boolean | null
   games: Record<number, Play>
@@ -29,7 +32,7 @@ function validBoard(level: Level, board: Placement[]) {
 }
 
 export function loadProgress(): Progress {
-  const initial: Progress = { current: 0, freeRound: 0, sound: true, still: false, guide: null, games: {}, solved: [] }
+  const initial: Progress = { current: 0, freeRound: 0, sound: true, ...defaults, still: false, guide: null, games: {}, solved: [] }
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as (Progress & { edition?: string }) | null
     if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
@@ -50,6 +53,8 @@ export function loadProgress(): Progress {
       current: data.current,
       freeRound: data.freeRound,
       sound: data.sound !== false,
+      music: Number.isFinite(data.music) ? Math.max(0, Math.min(100, data.music)) : defaults.music,
+      effects: Number.isFinite(data.effects) ? Math.max(0, Math.min(100, data.effects)) : defaults.effects,
       still: data.still === true,
       guide: typeof data.guide === 'boolean' ? data.guide : null,
       games,
@@ -72,7 +77,8 @@ export function currentPlay(state: Progress): Play {
   return state.games[state.current] ?? { board: puzzleAt(state).start, history: [] }
 }
 
-type Action = { type: 'guide'; enabled: boolean } | { type: 'open'; id: number } | { type: 'move'; board: Placement[] }
+type Action = { type: 'mix'; channel: 'music' | 'effects'; volume: number }
+  | { type: 'guide'; enabled: boolean } | { type: 'open'; id: number } | { type: 'move'; board: Placement[] }
   | { type: 'undo' | 'sound' | 'still' | 'replay' | 'another' }
 
 export function progressReducer(state: Progress, action: Action): Progress {
@@ -84,7 +90,10 @@ export function progressReducer(state: Progress, action: Action): Progress {
       return { ...state, guide: action.enabled }
     case 'still':
       return { ...state, still: !state.still }
+    case 'mix':
+      return { ...state, [action.channel]: action.volume }
     case 'sound':
+      if (!state.music && !state.effects) return { ...state, sound: true, ...defaults }
       return { ...state, sound: !state.sound }
     case 'open':
       return { ...state, current: action.id }

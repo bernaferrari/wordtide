@@ -1,3 +1,5 @@
+import type { View } from './prismMotion'
+
 export type LightPulse = { id: number; x: number; y: number; win: boolean }
 
 const vertex = `
@@ -14,7 +16,7 @@ varying vec2 uv;
 uniform sampler2D first, second;
 uniform vec2 aspect;
 uniform vec4 drift, wave, echo;
-uniform vec3 warm, cool;
+uniform vec3 warm, cool, camera;
 
 // Distances are fractions of the viewport diagonal so the wave stays
 // circular in both orientations. Its front gently refracts the panes.
@@ -35,8 +37,8 @@ void main() {
   // The canvases include an overscan margin. Opposite rotations make the
   // crossing points slide while the long edges stay straight and sharp.
   vec2 turn = vec2(-p.y, p.x);
-  vec2 a = p + drift.x * vec2(.022, -.031) + drift.y * turn * .035 + light.xy / aspect;
-  vec2 b = p + drift.z * vec2(-.025, -.038) - drift.w * turn * .037 - light.xy / aspect;
+  vec2 a = (p - camera.xy) / camera.z + drift.x * vec2(.022, -.031) + drift.y * turn * .035 + light.xy / aspect;
+  vec2 b = (p + camera.xy) / camera.z + drift.z * vec2(-.025, -.038) - drift.w * turn * .037 - light.xy / aspect;
   vec3 top = texture2D(first, a / 1.2 + .5).rgb * (1. + .08 * drift.w);
   vec3 bottom = texture2D(second, b / 1.2 + .5).rgb * (1. + .10 * drift.y);
   vec3 c = top + bottom - top * bottom;
@@ -76,7 +78,7 @@ export function createPrismPass(canvas: HTMLCanvasElement, warm: string, cool: s
   gl.enableVertexAttribArray(pos)
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
-  const aspect = uniform('aspect'), drift = uniform('drift')
+  const aspect = uniform('aspect'), drift = uniform('drift'), camera = uniform('camera')
   const rings = [uniform('wave'), uniform('echo')]
   const color = (hex: string) => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255)
   gl.uniform3fv(uniform('warm'), color(warm))
@@ -106,8 +108,9 @@ export function createPrismPass(canvas: HTMLCanvasElement, warm: string, cool: s
       waves.unshift({ ...p, start: time })
       waves.length = Math.min(2, waves.length)
     },
-    draw(time: number) {
+    draw(time: number, view: View) {
       const t = time * .001
+      gl.uniform3f(camera, view.x, view.y, view.zoom)
       gl.uniform4f(drift, Math.sin(t * .26), Math.sin(t * .31), Math.sin(t * .22), Math.sin(t * .17))
       let active = false
       for (let i = 0; i < 2; i++) {

@@ -1,10 +1,10 @@
 import { getHint } from './hints.ts'
 import { cells, samePlacement, slotMoves } from './rules.ts'
-import { sameCell, turn } from './movement.ts'
+import { alignedTurn, sameCell, turn } from './movement.ts'
 import type { Move } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
-export type Guide = { index: number; start: Pos; end?: Pos; text: string; outline?: Move }
+export type Guide = { index: number; start: Pos; end?: Pos; text: string; outline?: Move; whole?: boolean }
 
 function nameLetter(word: string, i: number) {
   const letter = word[i]
@@ -28,6 +28,11 @@ export function guideMove(level: Level, board: Placement[]): Guide | null {
     && cells(level.words[i], q).some(cell => sameCell(cell, p)))
 
   if (turning) {
+    const aligned = alignedTurn(level, board, index)
+    if (aligned && samePlacement(aligned, to)) {
+      return { index, start: here.find(visible) ?? here[0], whole: true,
+        text: 'Tap ' + word + ' to turn it, or drag it into place.' }
+    }
     const pivot = here.findIndex((p, i) => sameCell(p, there[i]) && visible(p))
     if (pivot !== -1) {
       const rotated = turn(level, board, index, pivot)

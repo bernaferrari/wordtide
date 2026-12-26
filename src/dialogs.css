@@ -151,9 +151,47 @@
 }
 .guide-switch[aria-checked=true] i { background: #218fac; }
 .guide-switch[aria-checked=true] i::before { transform: translateX(19px); }
-.guide-offer { margin: 0 auto 25px; max-width: 340px; }
-.guide-offer > span { font-size: 14px; color: var(--mint); }
-.guide-offer .guide-switch { margin-top: 9px; }
+.mix {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.mix .round { margin-left: -9px; }
+.mix label { display: grid; gap: 1px; text-align: left; font-size: 15px; font-weight: 500; }
+.mix input {
+  appearance: none;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  cursor: pointer;
+  background: linear-gradient(90deg, #86c7ff, var(--mint)), linear-gradient(#ffffff38, #ffffff38);
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+.mix input::-webkit-slider-thumb {
+  appearance: none;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  background: white;
+  box-shadow: 0 1px 6px #04062266;
+}
+.mix input::-moz-range-thumb { width: 16px; height: 16px; background: white; border: none; border-radius: 50%; }
+.mix input:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.help .guide-switch { padding-top: 11px; margin-top: 12px; }
+@media (max-height: 805px) {
+  .help .example { display: none; }
+  .help .goal { margin-top: 18px; }
+  .help .mix { padding-top: 9px; margin-top: 11px; }
+}
+@media (pointer: coarse) and (max-width: 680px) {
+  .keyboard-info { display: none; }
+}
 /* The solved words return to their places in a line of text. */
 .win .panel {
   animation: none;
@@ -176,7 +214,7 @@
   margin: 0 .33em;
   white-space: nowrap;
 }
-.win h2, .win .eyebrow, .win .primary, .win .end-options, .win .guide-offer, .win .close {
+.win h2, .win .eyebrow, .win .primary, .win .end-options, .win .close {
   animation: phrase .36s var(--ease) .4s backwards;
 }
 .poem .connector, .poem small { animation: phrase .38s var(--ease) backwards; }
@@ -240,6 +278,37 @@
   .instructions { line-height: 1.32; }
   .guide-switch small { line-height: 1.25; }
   .help .guide-switch { margin-top: 8px; padding-top: 8px; }
+}
+
+@media (max-height: 640px) {
+  .help.dialog[open] { padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
+  .help .goal { font-size: 16px; }
+  .help .keyboard-info { display: none; }
+  .help .instructions { font-size: 14px; }
+  .help .instructions p { gap: 9px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .help .panel {
+    width: min(91vw, 820px);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: auto auto auto auto auto;
+    align-items: center;
+    column-gap: 5vw;
+  }
+  .help .close { top: -7px; }
+  .help h2 { grid-column: 1 / -1; font-size: 19px; margin-bottom: 12px; }
+  .help .goal { grid-column: 1; grid-row: 2; text-align: left; margin: 0; }
+  .help .instructions { grid-column: 1; grid-row: 3 / 6; }
+  .help .mix { grid-column: 2; padding: 0; border: none; margin: 0; }
+  .help .guide-switch { grid-column: 2; margin-block: 6px 0; padding-top: 6px; min-height: 44px; }
+  .help .primary { grid-column: 2; justify-self: center; min-height: 44px; padding: 10px 18px; }
+  .help .guide-switch b { font-size: 15px; }
+  .help .guide-switch small { font-size: 13px; }
+}
+@media (max-height: 374px) and (orientation: landscape) {
+  .help .guide-switch small { display: none; }
+  .help .goal { font-size: 15px; }
 }
 
 /* Let the artwork recede while the chosen word shapes take over. */

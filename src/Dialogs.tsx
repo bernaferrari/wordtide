@@ -43,7 +43,7 @@ export function Dialog({ ref, children, onClose, kind }: {
 }
 
 export function PreferenceSwitch({
-  value, onChange, label = 'Guided play', detail = 'Highlight matching letters as you go.',
+  value, onChange, label = 'Guided play', detail = 'Highlight the next move.',
 }: { value: boolean; onChange: () => void; label?: string; detail?: string }) {
   return (
     <button className="guide-switch" role="switch" aria-label={label} aria-checked={value} onClick={onChange}>
@@ -61,11 +61,11 @@ export function HowTo({ close, children }: { close: () => void; children: ReactN
         <div className="example-down color-1"><span>S</span><span>E</span><span>A</span></div>
         <div className="example-across color-0"><span>W</span><span>A</span><span>V</span><span>E</span></div>
       </div>
-      <p className="goal">Fill the outline to reveal a line of the story.</p>
+      <p className="goal">Fill the outline to reveal the story.</p>
       <div className="instructions">
-        <p><Move /><span><b>Drag</b> words into the outline. Cross them at matching letters.</span></p>
-        <p><RotateCw /><span><b>Tap</b> a letter to rotate its word, or drag it onto its match to turn automatically.</span></p>
-        <p><Lightbulb /><span><b>Hint</b> shows a move. Tap <b>Place</b> to make it.</span></p>
+        <p><Move /><span><b>Drag</b> a word by any letter. It turns to fit the outline.</span></p>
+        <p><RotateCw /><span><b>Tap</b> a word to rotate it. Cross at matching letters.</span></p>
+        <p><Lightbulb /><span><b>Hint</b> previews a move. <b>Place</b> makes it.</span></p>
         <p><Anchor /><span>Anchored words stay put.</span></p>
       </div>
       <p className="keyboard-info">Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.</p>
@@ -75,8 +75,7 @@ export function HowTo({ close, children }: { close: () => void; children: ReactN
   )
 }
 
-export function Victory({ progress, onNext, onMenu, onRead, onReplay, children }: {
-  children: ReactNode
+export function Victory({ progress, onNext, onMenu, onRead, onReplay }: {
   progress: Progress; onNext: (id: number) => void; onMenu: () => void; onRead: () => void; onReplay: () => void
 }) {
   const id = progress.current
@@ -112,7 +111,6 @@ export function Victory({ progress, onNext, onMenu, onRead, onReplay, children }
           )
         })}
       </p>
-      {children}
       <button className="primary" onClick={() => onNext(next)}>
         {finished ? 'Keep playing' : free ? 'Another puzzle' : endChapter ? 'Next chapter' : id === levels.length - 1 ? 'Find missing lines' : 'Next level'} <ArrowRight size={21}/>
       </button>
