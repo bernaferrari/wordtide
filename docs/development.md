@@ -1,0 +1,129 @@
+# Developing Wordtide
+
+[Back to the game](../README.md) · [Puzzle design](#puzzle-design) · [New collections](#adding-a-collection) · [Browser tests](#browser-tests)
+
+Wordtide is a React and TypeScript app built with Vite. All game logic runs in the browser. You can work on puzzles, run the solver, and build a playable game without a backend.
+
+## Start a checkout
+
+Use Node.js 24 and npm. If you have access to this private repository, clone it with the GitHub CLI or your usual Git client.
+
+```sh
+gh repo clone bernaferrari/wordtide
+cd wordtide
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. To try a different mode, append one of these suffixes to the base URL or to the path of the standalone HTML file.
+
+| Suffix                   | Opens                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `?cut`                   | The director’s cut, 12 puzzles across three chapters                                                 |
+| `?book=genesis`          | In the Beginning, CSB                                                                                |
+| `?book=genesis-pt`       | No princípio, NAA                                                                                    |
+| `?book=varal`            | O varal, an original poem in Brazilian Portuguese                                                    |
+| `?daily` or `?daily=sat` | The Blue Trail, by local weekday or pinned to Saturday. Monday and Saturday have alternate readings. |
+| `?variations`            | Story boards with experimental rules and separate saves                                              |
+| `#currents` or `#mix/1`  | Twelve prototypes, or a guided path through Drift, Confluence, and Hinges                            |
+
+## Source map
+
+| Work on                                  | Start here                                                                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Game session, undo, saves                | [App.tsx](../src/App.tsx) and [progress.ts](../src/game/progress.ts)                                                                                           |
+| Pointer input, snapping, automatic turns | [Board.tsx](../src/Board.tsx) and [drag.ts](../src/game/drag.ts)                                                                                               |
+| Placement rules and hints                | [rules.ts](../src/game/rules.ts), [hints.ts](../src/game/hints.ts), and [water.ts](../src/game/water.ts)                                                       |
+| Story, layouts, alternate readings       | [verses.ts](../src/game/verses.ts), [layouts.ts](../src/game/layouts.ts), and [levels.ts](../src/game/levels.ts)                                               |
+| Collections and readings                 | [catalog.ts](../src/books/catalog.ts), [bible.ts](../src/books/bible.ts), [reflections.ts](../src/books/reflections.ts), and [Passage.tsx](../src/Passage.tsx) |
+| Editor and deal generation               | [Studio.tsx](../src/Studio.tsx), [composer.ts](../src/game/composer.ts), and [deal.ts](../src/game/deal.ts)                                                    |
+| Animated backgrounds                     | [Refraction.tsx](../src/Refraction.tsx) and [refractionGL.ts](../src/refractionGL.ts)                                                                          |
+
+## Builds and checks
+
+```sh
+npm run lint
+npm run format:check
+npm test
+npm run portable
+```
+
+Oxlint treats warnings as errors. Use `npm run format` to apply Oxfmt. The main test suite covers placement rules, hints, input, free play, editor layouts, and collection integrity.
+
+`npm run build` type-checks the app and writes a static site to `dist/`. Use `npm run preview` to serve it locally. `npm run portable` also runs the [quotation checks](../scripts/check-quotations.mjs) and [embeds](../scripts/standalone.mjs) the assets and copyright notices in [Wordtide.html](../Wordtide.html). Regenerate and commit that file when the shipped game changes.
+
+### Sharing puzzles
+
+The editor takes up to 110 characters. Select two to six distinct words of two to eight letters each, using A–Z. The remaining text stays in the reveal. You can drag or rotate pieces, undo a change, and cycle through arrangements. The available styles are Classic, Fog, Linked Words, Star Map, and Open Water. Drafts and playtests are temporary until saved. **Import & play** also accepts older `.letterdrift` files.
+
+[SharePuzzle.tsx](../src/SharePuzzle.tsx) uses the current HTTP(S) address, including the deployment path. A localhost link only works on the device serving the game. To direct a preview or offline build to a reachable hosted copy, set `VITE_PUBLIC_GAME_URL` to that copy’s full URL before building. Without that setting, the standalone file offers file export. Pushing the repository to GitHub does not host the game.
+
+The [link format](../src/game/share.ts) stores the message and layout after `#play=`. The fragment stays out of the HTTP request. Anyone with the link can decode it, so keep private information out of puzzles.
+
+## Puzzle design
+
+The player learns one rule about crossings. The puzzle designer gets to decide when that rule will surprise them. A pair of words at the beach agrees at its crossing, but a third word proves the pair is reversed. At breakfast, two crossings together identify a word that either one leaves ambiguous. The opening crossword fits inside the finale.
+
+### Change a story board
+
+1. Edit the sentence and pieces in [verses.ts](../src/game/verses.ts). For a particular silhouette or opening position, see the `composed` entries in [generate-layouts.mjs](../scripts/generate-layouts.mjs).
+2. Run `npm run layouts -- --preview` to print the boards without saving. The generator looks for clean crossings and room for the loose words. Coordinates run from A1 to I9. For example, `C3H` means start at C3 and run across.
+3. Run `npm run layouts` to regenerate [layouts.ts](../src/game/layouts.ts), then `npm run story:report` to compare decisions and solutions with the full story and the director’s cut.
+4. Run `npm test` and play the board. Check the tempting wrong move, recovery with a hint, and any alternate finish.
+
+### Read the decision graph
+
+[story-graph.ts](../scripts/story-graph.ts) tries assigning words to slots, then considers moving a fitted word aside when necessary. The tests check that the physical board has room for the move. A turn and a drag to the same slot count as one decision.
+
+| Report column | Meaning                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `forks`       | Loose words with several legal opening destinations                                    |
+| `shared`      | Words with opening destinations on different outlines                                  |
+| `subtle`      | Wrong openings that still leave every remaining loose word at least one destination    |
+| `solutions`   | Distinct valid arrangements, independent of move order                                 |
+| `single`      | A sequence of forced placements can solve the board                                    |
+| `safe`        | Every sequence of legal loose-word placements succeeds                                 |
+| `revisit`     | A fitted word has to move                                                              |
+| `deadEnds`    | Positions with no further loose-word move in the placement search                      |
+| `similar`     | Last puzzle with the same decision tree when word names and slot locations are ignored |
+
+A second search explores loose-word moves while keeping fitted words in place. This helps distinguish an easy board with many safe openings from one where a single premature placement forces a rethink. Playtesting still matters for vocabulary, sight lines, and how satisfying a discovery feels.
+
+For the prototypes, `npm run test:graphs` verifies reachability and hints. Run `npm run graphs` to also write an interactive explorer to `test-results/Currents.html`.
+
+## Adding a collection
+
+1. Register a `Book` in [catalog.ts](../src/books/catalog.ts). Choose a stable ID for links and saves, language (`en` or `pt-BR`), category, and title. Give each chapter a sky from 0 through 5 and an optional illustration. Use the same number of pages per chapter.
+2. Each page starts with a title, reveal text, and space-separated uppercase pieces. Every piece must appear exactly once in the line. The optional remaining fields hold a reference, full verse, and separate reflection. See [bible.ts](../src/books/bible.ts) for deriving contiguous excerpts from a local translation.
+3. Use the shared eight-step introduction or set a chapter’s `progression`. A number borrows a story puzzle’s profile. A step such as `{ moves: 4, forks: 3, solutions: 2 }` requests four moves, roughly three pieces with competing destinations, and two finishes. For a split larger than two pairs, give the step `split: true` and an `outline` with one coordinate per piece.
+4. Run `npm run books`. The [compiler](../scripts/generate-books.mjs) scores layouts, checks moves and solutions, and verifies hint paths before writing [deals.json](../src/books/deals.json). For automatically generated layouts it allows one fork of variation. If the search fails, try different words.
+5. Keep published page order stable. If a revision changes pieces or positions, update [bookRevisions](../src/game/progress.ts) so returning players keep their journal and compatible boards. Run `npm test`, `npm run portable`, and `npm run test:books`.
+
+The [Bible boards](../scripts/bible-boards.mjs) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. Levels 30, 37, and 45 require setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
+
+## Browser tests
+
+Build the offline file first with `npm run portable`. Most browser suites use Google Chrome through Playwright. The collection suite uses Playwright’s Chromium by default. Install it with `npx playwright install chromium` or run `PLAYWRIGHT_CHANNEL=chrome npm run test:books` with Chrome installed.
+
+| Command                    | Coverage                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `npm run test:portable`    | Offline story, alternate readings, journal, free play, and reload               |
+| `npm run test:books`       | Collections, quote reveals, interrupted transitions, journal, and save upgrades |
+| `npm run test:game`        | Mouse, keyboard, and touch on an isolated production preview                    |
+| `npm run test:discoveries` | Authored story sequences by touch with hints off                                |
+| `npm run test:drops`       | Off-center grabs, turns, release movement, cancellation, and rapid joins        |
+| `npm run test:motion`      | Normal and reduced motion, interrupted resets, replay, and level changes        |
+| `npm run test:screens`     | Phone through 4K layouts. Add `-- --cut` for the short story.                   |
+| `npm run test:studio`      | Editor, custom play, file round trips, Fog, and Linked Words                    |
+| `npm run test:links`       | Shared puzzles across sessions, manual copy, phone sharing, and invalid links   |
+| `npm run test:share`       | Solution pictures, hidden letters, PNG download, and native sharing             |
+| `npm run test:daily`       | The seven weekdays, both readings, journal, and pinned links                    |
+| `npm run test:cut`         | Short story, alternate solution, and save isolation                             |
+| `npm run test:variations`  | Open Water and Star Map with real drags, undo, hints, and reload                |
+| `npm run test:currents`    | Drift, Confluence, Hinges, and their guided sequence                            |
+
+## Light and artwork
+
+The menu pairs SVG chapter illustrations with previews derived from puzzle geometry. Two painted layers slide apart as a board opens. A WebGL fragment shader bends them around a matching letter. Devices without accelerated WebGL use compositor movement and a soft wave.
+
+The last join reveals a night sky over the water. The sun moves across the inlet over eight puzzles. Turning off background motion or enabling device-level reduced motion leaves a still illustration.
