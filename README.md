@@ -11,10 +11,10 @@ Open **Letterdrift.html** in a browser to play offline. The game saves progress 
 - Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first two puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
-- In **Levels**, swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
+- Tap the Letterdrift icon or **Levels** to open the menu. Swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
 - Finish the story to unlock **Free play**. Choose **Keep playing** after the last line or **Free play** in Levels. The game reshuffles the story puzzles with new starting positions, orientations and anchors. You can revisit a chapter and pick up your current remix later.
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
-- Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device.
+- Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device and shuffles three original pieces with gentle crossfades.
 - Turn off background motion under **How to play**. Device-level reduced motion also stops the moving light and disables transitions.
 
 All 48 story puzzles use the same goal. Some outlines have more than one solution. A hint respects a valid arrangement you’ve already started.

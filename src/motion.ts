@@ -111,9 +111,7 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
   if (returning) {
     // The normal tap/drag transition would otherwise move the destination
     // during the return trip. Resolve it before measuring the new layout.
-    for (const a of shell.getAnimations({ subtree: true })) {
-      if ('transitionProperty' in a && a.transitionProperty === 'transform') a.finish()
-    }
+    finishTurn(shell)
   }
   const targets = pieces.map(pose)
   const middle = center(shell.getBoundingClientRect())
@@ -246,16 +244,48 @@ export function land(shell: HTMLElement, index: number, vertical: boolean) {
   )
 }
 
-// The word button travels between the old and new origins in a straight
-// line. Offset that translation before rotating the strip about its joint.
-// Reuse the CSS transition's clock so the upright faces track it exactly.
-export function swing(grid: HTMLElement, index: number, joint: number, vertical: boolean) {
-  const strip = words(grid)[index].querySelector('.strip')!
-  const turn = strip.getAnimations().find(a => 'transitionProperty' in a && a.transitionProperty === 'transform')
-  if (!(turn?.effect instanceof KeyframeEffect)) return
-  const offset = `calc(${joint} * var(--cell))`
-  const frame = (down: boolean) => ({
-    transform: `translate${down ? 'Y' : 'X'}(${offset}) rotate(${down ? 90 : 0}deg) translateX(calc(-1 * ${offset}))`,
-  })
-  turn.effect.setKeyframes([frame(!vertical), frame(vertical)])
+// Capture the letter actually under the finger before React moves the
+// button. The returned handoff runs after layout, before the next paint.
+// A reversal can start at any angle, including halfway through a snap.
+export function captureTurn(word: HTMLElement, pivot: number, duration: number) {
+  if (reduced()) return
+  const tiles = word.querySelectorAll('.tile')
+  const a = center(tiles[0].getBoundingClientRect())
+  const b = center(tiles[tiles.length - 1].getBoundingClientRect())
+  const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+  const held = center(tiles[pivot].getBoundingClientRect())
+  return () => {
+    if (!word.isConnected || reduced()) return
+    // Commit the new hit area immediately. Only the painted strip travels.
+    finishTurn(word)
+    const strip = word.querySelector<HTMLElement>('.strip')!
+    const first = center(tiles[0].getBoundingClientRect())
+    const last = center(tiles[pivot].getBoundingClientRect())
+    const target = word.classList.contains('vertical') ? 90 : 0
+    const offset = Math.hypot(last.x - first.x, last.y - first.y)
+    const around = (point: typeof first, degrees: number) =>
+      'translate(' +
+      (point.x - first.x) +
+      'px,' +
+      (point.y - first.y) +
+      'px) ' +
+      turn(degrees) +
+      ' translateX(' +
+      -offset +
+      'px)'
+    const timing = { id: 'word-turn', duration, easing: glide }
+    strip.animate([{ transform: around(held, angle) }, { transform: around(last, target) }], timing)
+    if (Math.abs(angle - target) > 0.01) {
+      for (const face of strip.querySelectorAll('.face')) {
+        face.animate([{ transform: turn(-angle) }, { transform: turn(-target) }], timing)
+      }
+    }
+  }
+}
+
+export function finishTurn(root: Element) {
+  for (const animation of root.getAnimations({ subtree: true })) {
+    if (animation.id === 'word-turn') animation.cancel()
+    else if ('transitionProperty' in animation && animation.transitionProperty === 'transform') animation.finish()
+  }
 }

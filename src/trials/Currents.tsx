@@ -284,9 +284,9 @@ function Passage({
         <div aria-hidden className="prism-sweep" />
       </div>
       <header className="topbar" inert={!!modal}>
-        <div className="brand">
-          <img src="./letterdrift.svg" alt="" /> Letterdrift
-        </div>
+        <button className="brand" aria-label="Letterdrift menu" onClick={toMap}>
+          <img src="./letterdrift.svg" alt="" draggable={false} /> Letterdrift
+        </button>
         <div className="options">
           {speaker}
           <button className="round" aria-label="How to play" disabled={won} onClick={() => setModal('help')}>

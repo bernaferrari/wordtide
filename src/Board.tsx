@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { partner } from './game/pieces'
 import { Anchor, Link2 } from 'lucide-react'
@@ -8,7 +8,7 @@ import { analyze, cells, samePlacement } from './game/rules'
 import { keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
-import { swing } from './motion'
+import { captureTurn, finishTurn } from './motion'
 import { dragTargets, getDrag, litCells } from './game/drag'
 import type { Gesture, Drag } from './game/drag'
 import type { Guide } from './game/guide'
@@ -52,7 +52,13 @@ export function Board({
   design,
 }: Props) {
   const grid = useRef<HTMLDivElement>(null)
-  const gesture = useRef<Gesture | null>(null)
+  const gesture = useRef<
+    | (Gesture & {
+        preview?: Drag
+        snap?: { drop: Drag; x: number; y: number; time: number }
+      })
+    | null
+  >(null)
   const [held, setHeld] = useState<Gesture | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const { won, crossings, groups } = analyze(level, board)
@@ -73,18 +79,30 @@ export function Board({
     if (drag || cancelled.current === null) return
     const word = grid.current!.querySelectorAll('.word')[cancelled.current]
     cancelled.current = null
-    for (const animation of word?.getAnimations({ subtree: true }) ?? []) {
-      if ('transitionProperty' in animation && animation.transitionProperty === 'transform') animation.finish()
-    }
+    if (word) finishTurn(word)
   }, [drag])
 
+  // A rotating tile can lose capture before pointerup. Keep tracking this
+  // pointer across the window until a real release, cancellation or blur.
+  const track = useEffectEvent((e: globalThis.PointerEvent) => {
+    if (e.pointerId !== gesture.current?.pointer) return
+    if (e.type === 'pointercancel') cancel()
+    else if (e.type === 'pointerup' || (e.pointerType === 'mouse' && e.buttons === 0)) release(e)
+    else move(e)
+  })
   useEffect(() => {
+    window.addEventListener('pointermove', track, true)
+    window.addEventListener('pointerup', track, true)
+    window.addEventListener('pointercancel', track, true)
     const abort = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') cancel()
     }
     window.addEventListener('keydown', abort)
     window.addEventListener('blur', cancel)
     return () => {
+      window.removeEventListener('pointermove', track, true)
+      window.removeEventListener('pointerup', track, true)
+      window.removeEventListener('pointercancel', track, true)
       window.removeEventListener('keydown', abort)
       window.removeEventListener('blur', cancel)
     }
@@ -92,38 +110,80 @@ export function Board({
   // Cancel any active grab when the board is replaced or a dialog opens.
   useLayoutEffect(() => stop, [board, blocked])
 
-  // Drag previews already follow the pointer. For a tap, keep the actual
-  // shared letter still, even when a different letter received the tap.
-  const turnInPlace = useRef<{ index: number; joint: number } | null>(null)
+  const handoff = useRef<(() => void) | undefined>(undefined)
   useLayoutEffect(() => {
-    const pending = turnInPlace.current
-    turnInPlace.current = null
-    if (pending) swing(grid.current!, pending.index, pending.joint, board[pending.index].vertical)
-  }, [board])
+    handoff.current?.()
+    handoff.current = undefined
+  }, [board, drag])
+
+  function carry(index: number, pivot: number, duration: number) {
+    const words = grid.current!.querySelectorAll<HTMLElement>('.word')
+    const other = level.linked?.includes(index) && level.linked.find(i => i !== index)
+    // Both arms of a linked pair rotate about their shared letter.
+    if (typeof other !== 'number') {
+      handoff.current = captureTurn(words[index], pivot, duration)
+      return
+    }
+    const own = tiles[index].findIndex(p => tiles[other].some(q => sameCell(p, q)))
+    const turnWord = captureTurn(words[index], own, duration)
+    const joint = tiles[other].findIndex(p => tiles[index].some(q => sameCell(p, q)))
+    const turnOther = captureTurn(words[other], joint, duration)
+    handoff.current = () => {
+      turnWord?.()
+      turnOther?.()
+    }
+  }
 
   function rotate(index: number, pivot: number) {
     const to = turn(level, board, index, pivot)
     if (!to) return onMessage('Make room to turn this word.')
     const end = cells(level.words[index], to)
     const joint = cells(level.words[index], board[index]).findIndex((p, i) => sameCell(p, end[i]))
-    if (joint > 0 && !editing) turnInPlace.current = { index, joint }
+    carry(index, joint < 0 ? pivot : joint, 184)
     onMove({ index, to })
   }
 
-  function start(e: PointerEvent<HTMLButtonElement>, index: number) {
+  function start(e: PointerEvent<HTMLDivElement>) {
     if (blocked || !e.isPrimary || e.button !== 0 || gesture.current) return
+    const element = e.target as Element
+    const button = element.closest('button')
+    if (button && !button.matches('.word')) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const size = rect.width / 9
+    const origin = { x: rect.left + size / 2, y: rect.top + size / 2 }
+    const words = e.currentTarget.querySelectorAll<HTMLButtonElement>('.word')
+    let index = button ? Array.from(words).indexOf(button) : -1
+    const tile = element.closest<HTMLElement>('[data-letter]')
+    let pivot = Number(tile?.dataset.letter ?? 0)
+    const hit = tile?.getBoundingClientRect()
+    let center = hit && { x: hit.left + hit.width / 2, y: hit.top + hit.height / 2 }
+    if (index < 0 || level.fixed.includes(index)) {
+      // A second grab can beat the artwork to its destination. Also accept
+      // the committed cells, but never steal another movable word's hit.
+      let nearest = 0.5 + Math.min(0.16, 5 / size)
+      tiles.forEach((row, i) => {
+        if (level.fixed.includes(i)) return
+        row.forEach((p, j) => {
+          const cx = origin.x + p.x * size
+          const cy = origin.y + p.y * size
+          const distance = Math.max(Math.abs(e.clientX - cx), Math.abs(e.clientY - cy)) / size
+          if (distance > nearest) return
+          nearest = distance
+          index = i
+          pivot = j
+          center = { x: cx, y: cy }
+        })
+      })
+    }
+    if (index < 0) return
     if (level.fixed.includes(index)) {
       onMessage(level.words[index] + ' is anchored. Move the other words to it.')
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    const rect = grid.current!.getBoundingClientRect()
-    const size = rect.width / 9
-    const origin = { x: rect.left + size / 2, y: rect.top + size / 2 }
-    // The tile is the hit target, even halfway through a turn or a reset.
-    const tile = (e.target as Element).closest<HTMLElement>('[data-letter]')
-    const pivot = tile ? Number(tile.dataset.letter) : Math.floor(level.words[index].length / 2)
     gesture.current = {
+      started: e.timeStamp,
+      offset: center && { x: (e.clientX - center.x) / size, y: (e.clientY - center.y) / size },
       pointer: e.pointerId,
       index,
       x: e.clientX,
@@ -137,7 +197,7 @@ export function Board({
     setHeld({ ...gesture.current })
   }
 
-  function move(e: PointerEvent<HTMLButtonElement>) {
+  function move(e: globalThis.PointerEvent) {
     const active = gesture.current
     if (!active || active.pointer !== e.pointerId || blocked) return
     if (!active.dragging) {
@@ -146,11 +206,30 @@ export function Board({
       playSound('pick')
     }
     const preview = getDrag(active, e, level, board)
+    // Don't start an animation on each pointermove. While sliding freely
+    // the button tracks the pointer, even as a prior rotation settles.
+    const previous = drag?.position ?? board[active.index]
+    const leaving = active.locked && !preview.snapped
+    if (
+      previous.vertical !== preview.position.vertical ||
+      leaving ||
+      (!drag &&
+        grid
+          .current!.querySelectorAll('.word')
+          [active.index].getAnimations({ subtree: true })
+          .some(a => a.id === 'word-turn'))
+    ) {
+      carry(active.index, active.pivot, preview.snapped ? 130 : 100)
+    }
     active.locked = preview.snapped ? preview.target : undefined
+    active.contact = { x: e.clientX, y: e.clientY }
+    active.preview = preview
+    if (preview.snapped) active.snap = { drop: preview, x: e.clientX, y: e.clientY, time: e.timeStamp }
+    else if (preview.valid) active.snap = undefined
     setDrag(preview)
   }
 
-  function release(e: PointerEvent<HTMLButtonElement>) {
+  function release(e: globalThis.PointerEvent) {
     const active = gesture.current
     if (!active || active.pointer !== e.pointerId) return
     stop()
@@ -160,7 +239,26 @@ export function Board({
       rotate(index, active.pivot)
       return
     }
-    const { target, valid } = getDrag(active, e, level, board)
+    // The outline is a promise. A release may carry stale coordinates or
+    // arrive before React paints the last move. Commit the same object we
+    // used for the preview. Only resolve a new drop if none was available.
+    const { preview, snap, contact } = active
+    const recent =
+      snap &&
+      contact &&
+      e.timeStamp - snap.time < 95 &&
+      Math.hypot(contact.x - snap.x, contact.y - snap.y) < active.size * 1.35
+    const { target, valid } =
+      preview?.valid && !samePlacement(preview.target, board[index])
+        ? preview
+        : recent
+          ? snap.drop
+          : getDrag(active, e, level, board)
+    const destination = valid ? target : board[index]
+    const visible = drag?.position ?? board[index]
+    if (visible.vertical !== destination.vertical || (drag?.snapped && !samePlacement(visible, destination))) {
+      carry(index, active.pivot, 145)
+    }
     if (!valid) {
       onMessage('Cross the words at matching letters.')
       playSound('error')
@@ -218,6 +316,7 @@ export function Board({
         className="board"
         role="group"
         aria-label={editing ? 'Puzzle layout' : '9 by 9 word puzzle'}
+        onPointerDown={start}
         onContextMenu={e => e.preventDefault()}>
         <Contour level={level} board={board} held={held} />
         {drag &&
@@ -268,15 +367,6 @@ export function Board({
               aria-label={word + ', ' + status}
               aria-disabled={blocked || pinned}
               aria-describedby="controls-info"
-              onPointerDown={e => start(e, index)}
-              onPointerMove={move}
-              onPointerUp={release}
-              onPointerCancel={e => {
-                if (gesture.current?.pointer === e.pointerId) cancel()
-              }}
-              onLostPointerCapture={e => {
-                if (gesture.current?.pointer === e.pointerId) cancel()
-              }}
               onKeyDown={e => key(e, index)}
               onClick={e => {
                 if (blocked || e.detail !== 0 || gesture.current) return

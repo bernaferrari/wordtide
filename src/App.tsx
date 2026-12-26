@@ -384,10 +384,10 @@ function App() {
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal || revealing}>
-        <div className="brand">
-          <img src="./letterdrift.svg" alt="" />
+        <button className="brand" aria-label="Letterdrift menu" aria-haspopup="dialog" onClick={() => open('levels')}>
+          <img src="./letterdrift.svg" alt="" draggable={false} />
           <span className={story && current > 0 ? 'sr-only' : undefined}>Letterdrift</span>
-        </div>
+        </button>
         <div className="options">
           <button
             className="round"

@@ -1,5 +1,5 @@
 import { clampPair, partner } from './pieces.ts'
-import { canPlace, cells, slotMoves } from './rules.ts'
+import { canPlace, cells, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { bounded, keyOf, sameCell } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
@@ -10,11 +10,14 @@ export type Gesture = {
   x: number
   y: number
   origin: Pos
+  offset?: Pos
+  started?: number
   pivot: number
   size: number
   targets: Target[]
   dragging: boolean
   locked?: Placement
+  contact?: Pos
 }
 export type Drag = {
   index: number
@@ -33,7 +36,7 @@ export function dragTargets(level: Level, board: Placement[], index: number, piv
   }))
 }
 
-type Pointer = { clientX: number; clientY: number; pointerType: string }
+type Pointer = { clientX: number; clientY: number; pointerType: string; timeStamp?: number }
 
 // Distance to the entire run of dots, including its rounded ends.
 function distance(point: Pos, to: Placement, length: number) {
@@ -51,8 +54,8 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   const start = cells(word, from)[pivot]
   // Preserve the exact grip while sliding. If caught mid-animation, bring
   // the visible letter under the pointer instead of using its destination.
-  const gripX = (x - origin.x) / size - start.x
-  const gripY = (y - origin.y) / size - start.y
+  const gripX = gesture.offset?.x ?? (x - origin.x) / size - start.x
+  const gripY = gesture.offset?.y ?? (y - origin.y) / size - start.y
   const keepOffset = Math.max(Math.abs(gripX), Math.abs(gripY)) <= 0.51
   const letter = { x: pointer.x - (keepOffset ? gripX : 0), y: pointer.y - (keepOffset ? gripY : 0) }
   const floating = clampPair(
@@ -64,6 +67,15 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
       vertical: from.vertical,
     }),
   )
+  const travel = Math.hypot(event.clientX - x, event.clientY - y) / size
+  const elapsed =
+    event.timeStamp !== undefined && gesture.started !== undefined ? event.timeStamp - gesture.started : Infinity
+  // A quick stroke may arrive as just down and up. Give its endpoint the
+  // same forgiveness as a preview held over a slot, even without a move event.
+  const quick = elapsed <= 220 && travel >= 1.1 && travel * 100 >= elapsed
+  const settled =
+    gesture.contact && Math.hypot(event.clientX - gesture.contact.x, event.clientY - gesture.contact.y) < size * 0.1
+  const fitted = slotsFor(level, index).some(slot => samePlacement(slot, from))
   let best = Infinity
   let insideSlot = false
   const free = level.openWater || level.stars
@@ -72,8 +84,7 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
     const turns = to.vertical !== from.vertical
     // Pulling a hinge letter into its own slot also works with a short
     // stroke. Elsewhere, ignore small wobbles near perpendicular slots.
-    if (turns && !locked && !sameCell(grip, start) && Math.hypot(event.clientX - x, event.clientY - y) < size * 0.5)
-      continue
+    if (turns && !locked && !sameCell(grip, start) && travel < 0.5) continue
 
     // A finger can be nearly half a tile away from the letter's center.
     // Accept either a pointer in the outline or a visibly aligned strip.
@@ -99,8 +110,12 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
     )
     const matching = crossings.some(c => sameCell(c, grip))
     const held = locked === to
-    const reach = held ? (touch ? 1.12 : 1) : touch ? 0.78 : 0.67
+    const incoming = (quick || (held && settled)) && !free && !fitted && proximity(start) > 1.25
+    const reach = incoming ? 1.1 : held ? 0.94 : touch ? 0.78 : 0.67
+    // Once both finger and letter have cleared a full cell, a clamped
+    // board edge must not pull the strip back to a distant snap.
     const near = Math.min(direct, visible)
+    if (!free && near > Math.max(0.99, reach)) continue
     // Make a lit placement slightly sticky on lift, but allow a deliberate
     // pull into another slot. Exact letter joins win at intersections.
     let score = near <= reach ? Math.min(direct, visible + 0.09) : Infinity
@@ -114,7 +129,37 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
       snapped = to
     }
   }
-  const target = snapped ?? { ...from, x: Math.round(floating.x), y: Math.round(floating.y) }
+  let target = snapped ?? { ...from, x: Math.round(floating.x), y: Math.round(floating.y) }
+  // Pulling a fitted word into open space can leave its far end on the
+  // crossing. Show a nearby clear landing in the outline before release.
+  // Never rescue an explicit drop onto a mismatched letter.
+  if (
+    !snapped &&
+    !free &&
+    fitted &&
+    !canPlace(level, board, index, target) &&
+    !board.some((p, i) => i !== index && distance(pointer, p, level.words[i].length) <= 0.5)
+  ) {
+    // Score whole cells so fractional touch coordinates cannot break a
+    // tie differently from frame to frame. Prefer the direction of travel.
+    const rounded = target
+    const dx = rounded.x - from.x
+    const dy = rounded.y - from.y
+    let closest = Infinity
+    for (let x = rounded.x - 2; x <= rounded.x + 2; x++) {
+      for (let y = rounded.y - 2; y <= rounded.y + 2; y++) {
+        const error = (x - rounded.x) ** 2 + (y - rounded.y) ** 2
+        const forward = (x - from.x) * dx + (y - from.y) * dy
+        if (error > 4 || forward <= 0) continue
+        const cost = error - forward * 0.01
+        if (cost >= closest) continue
+        const candidate = { x, y, vertical: from.vertical }
+        if (!canPlace(level, board, index, candidate)) continue
+        closest = cost
+        target = candidate
+      }
+    }
+  }
   return {
     index,
     position: snapped ?? floating,

@@ -84,6 +84,31 @@ for (const input of ['touch', 'mouse']) {
   assert(!wrong.valid)
 }
 
+// Releasing after a fast swipe may be the only sample at the destination.
+// A short pause on the preview must not invalidate its highlighted slot.
+for (const pointerType of ['touch', 'mouse']) {
+  const g: Gesture = {
+    index: 0,
+    pointer: 1,
+    x: 80,
+    y: 0,
+    origin: { x: 0, y: 0 },
+    pivot: 2,
+    size: 40,
+    started: 10,
+    dragging: false,
+    targets: dragTargets(puzzle, start, 0, 2),
+  }
+  const end = { clientX: 160, clientY: 122, pointerType }
+  const quick = getDrag(g, { ...end, timeStamp: 90 }, puzzle, start)
+  assert.deepEqual(quick.target, solution[0])
+  assert(!getDrag(g, { ...end, timeStamp: 650 }, puzzle, start).snapped)
+  g.locked = quick.target
+  g.contact = { x: end.clientX, y: end.clientY }
+  assert.deepEqual(getDrag(g, { ...end, timeStamp: 650 }, puzzle, start).target, solution[0])
+  assert(!getDrag(g, { ...end, clientY: 160, timeStamp: 700 }, puzzle, start).snapped)
+}
+
 // Both Ls should work. A player can grab either word anywhere, drop it
 // midway along its arm or on the crossing, and finish in either order.
 const doubles = levels[1]

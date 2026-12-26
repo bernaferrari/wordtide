@@ -65,6 +65,10 @@ async function play(touch) {
   await page.goto(url)
   await click('Mute sound')
   await settle()
+  await click('Letterdrift menu')
+  await button('Create').waitFor()
+  await click('Close')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   const point = await grid()
   const tide = 'across from row 3, column 3'
   const begin = point([2, 0])
@@ -74,6 +78,20 @@ async function play(touch) {
     await move(match)
     await page.locator('[data-word="TIDE"].moving.snapped').waitFor()
   }
+
+  // A fast swipe can skip the magnet entirely between frames. Overshoot
+  // the matching D, then grab the just-landed word before it settles.
+  await drag(begin, point([4, 3.04]))
+  await check('TIDE', tide, 'one-event overshoot')
+  await drag(point([2, 2]), point([1, 2]))
+  await check('TIDE', 'across from row 3, column 1', 'pull a crossing out to clear space')
+  await reset()
+
+  await drag(begin, match)
+  await settle()
+  await drag(point([2, 2]), point([2, -0.6]))
+  await check('TIDE', 'across from row 1, column 3', 'release beyond top edge')
+  await reset()
 
   // Grab I near its upper rim and release over the bottom of the upper arm.
   // Do this in a single move so a preceding frame cannot hide a missed drop.
@@ -132,6 +150,34 @@ async function play(touch) {
   await check('CALL', 'down from row 2, column 6', 'centered turning drop')
   await reset()
 
+  // Reverse a snap that is halfway through its turn. Its painted end
+  // should continue from that point instead of jumping to either axis.
+  await start(next([6, 1]))
+  await move(next([5, 2.5]))
+  const freeze = elapsed =>
+    word('CALL').evaluate((el, ms) => {
+      const animations = el.getAnimations({ subtree: true }).filter(a => a.id === 'word-turn')
+      if (!animations.length) throw new Error('Missing turn')
+      for (const a of animations) {
+        a.pause()
+        a.currentTime = ms
+      }
+      const r = el.querySelector('.tile:last-child').getBoundingClientRect()
+      return [r.x + r.width / 2, r.y + r.height / 2]
+    }, elapsed)
+  await page.locator('[data-word="CALL"].moving.snapped').waitFor()
+  const before = await freeze(28)
+  await move(next([3, 1]))
+  await page.locator('[data-word="CALL"].moving:not(.snapped)').waitFor()
+  const after = await freeze(0)
+  assert(Math.hypot(after[0] - before[0], after[1] - before[1]) < 2, device + ' jumped on reversal')
+  await word('CALL').evaluate(el => {
+    for (const a of el.getAnimations({ subtree: true })) if (a.id === 'word-turn') a.play()
+  })
+  await release()
+  await check('CALL', 'across from row 2, column 3', 'interrupt a turn and let go')
+  await reset()
+
   // The CALL hint crosses GULL at its first L. A drag starting on that
   // visible L belongs to GULL, even while the hint is clickable elsewhere.
   await click('Hint')
@@ -150,7 +196,7 @@ async function play(touch) {
     const turn = el
       .querySelector('.strip')
       .getAnimations()
-      .find(a => a.transitionProperty === 'transform')
+      .find(a => a.id === 'word-turn')
     if (!turn) throw new Error('Expected CALL to animate into the upper arm')
     turn.pause()
     turn.currentTime = turn.effect.getTiming().duration * 0.18
@@ -160,6 +206,72 @@ async function play(touch) {
   assert(movingLetter.x > next([5.5, 1]).x, 'The moving L must be outside the final column')
   await drag(movingLetter, next([8, 6]))
   await check('CALL', 'down from row 4, column 9', 'grab during rotation')
+  // Dawn has several equally long slots. Model a browser that reports
+  // the original coordinates at lift, then one that loses capture.
+  await page.evaluate(() => {
+    const key = 'wordtide.progress.1'
+    const progress = JSON.parse(localStorage.getItem(key))
+    progress.current = 41
+    progress.games[41] = {
+      history: [],
+      board: [
+        { x: 2, y: 6, vertical: false },
+        { x: 2, y: 0, vertical: false },
+        { x: 1, y: 1, vertical: true },
+        { x: 1, y: 8, vertical: false },
+      ],
+    }
+    localStorage.setItem(key, JSON.stringify(progress))
+  })
+  await page.reload()
+  await page.getByRole('heading', { name: 'Dawn' }).waitFor()
+  await settle()
+  const dawn = await grid()
+  const from = dawn([3, 0])
+  const watchLift = async mode => {
+    await page.evaluate(mode => {
+      window.addEventListener(
+        'pointerdown',
+        e => {
+          const source = e.target
+          const pointerId = e.pointerId
+          window.finishDrag = () => {
+            if (mode === 'stale') {
+              source.dispatchEvent(
+                new PointerEvent('pointerup', {
+                  bubbles: true,
+                  pointerId,
+                  pointerType: e.pointerType,
+                  clientX: e.clientX,
+                  clientY: e.clientY,
+                }),
+              )
+            } else {
+              for (const el of document.querySelectorAll('.board, .word')) {
+                if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId)
+              }
+            }
+          }
+        },
+        { once: true, capture: true },
+      )
+    }, mode)
+  }
+  await watchLift('stale')
+  await start(from)
+  await move(dawn([4, 2]))
+  await page.locator('[data-word="GONE"].moving.snapped').waitFor()
+  await page.evaluate(() => window.finishDrag())
+  await release()
+  await check('GONE', 'across from row 3, column 4', 'keep highlighted slot on stale lift')
+  await settle()
+  await watchLift('lost')
+  await start(dawn([4, 2]))
+  await move(dawn([4, 4]))
+  await page.evaluate(() => window.finishDrag())
+  await move(dawn([4.1, 4]))
+  await release()
+  await check('GONE', 'across from row 5, column 4', 'finish after lost capture')
   await page.close()
 }
 

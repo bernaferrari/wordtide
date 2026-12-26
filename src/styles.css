@@ -148,6 +148,9 @@ button:focus-visible {
   pointer-events: none;
 }
 .brand {
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 44px;
   display: flex;
   align-items: center;
   gap: 0.72em;
@@ -157,6 +160,10 @@ button:focus-visible {
 }
 .brand img {
   width: 2.02em;
+  transition: transform 140ms var(--ease);
+}
+.brand:active img {
+  transform: scale(0.96);
 }
 .options {
   display: flex;

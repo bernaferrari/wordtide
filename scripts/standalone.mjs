@@ -22,12 +22,11 @@ for (const [, url] of css.matchAll(/url\(([^)]+)\)/g)) {
   css = css.replaceAll(url, await embed(resolve(dirname(cssPath), url)))
 }
 let js = await readFile(resolve(root, jsTag[1]), 'utf8')
-assert(js.includes('./audio/lagoon.mp3') && js.includes('./letterdrift.svg'))
+const audio = new Set(js.match(/\.\/audio\/[a-z-]+\.mp3/g))
+assert(audio.size && js.includes('./letterdrift.svg'))
+for (const url of audio) js = js.replaceAll(url, await embed(resolve(root, url)))
 const icon = await embed(resolve(root, 'letterdrift.svg'))
-js = js
-  .replaceAll('./audio/lagoon.mp3', await embed(resolve(root, 'audio/lagoon.mp3')))
-  .replaceAll('./letterdrift.svg', icon)
-  .replaceAll('</script', '<\\/script')
+js = js.replaceAll('./letterdrift.svg', icon).replaceAll('</script', '<\\/script')
 html = html
   .replaceAll('./letterdrift.svg', icon)
   .replace(/^\s*<link rel="preload"[^>]+>/gm, '')

@@ -10,26 +10,89 @@ let interacted = false
 let suspendTimer: number | undefined
 const voices = new Set<OscillatorNode>()
 
-async function startAmbience({ context, music }: Mixer) {
-  const response = await fetch('./audio/lagoon.mp3')
-  if (!response.ok) return
-  const source = context.createBufferSource()
-  source.buffer = await context.decodeAudioData(await response.arrayBuffer())
-  // Half a second of repeated audio on either side keeps MP3 padding outside the loop.
-  source.loop = true
-  source.loopStart = 0.5
-  source.loopEnd = 70.5
-  const volume = context.createGain()
-  volume.gain.setValueAtTime(0, context.currentTime)
-  volume.gain.linearRampToValueAtTime(1, context.currentTime + 1.6)
-  source.connect(volume).connect(music)
-  source.start(0, 68)
+const tracks = ['./audio/saltglass.mp3', './audio/kite.mp3', './audio/ember.mp3']
+const lastTrack = 'letterdrift.last-track'
+let previous = -1
+let remaining: number[] = []
+let preparing = false
+let nextStart = 0
+let musicTimer: number | undefined
+
+function pickTrack() {
+  if (!remaining.length) {
+    remaining = tracks.map((_, i) => i)
+    try {
+      if (previous < 0) previous = Number(localStorage.getItem(lastTrack) ?? -1)
+    } catch {
+      /* Private windows can still shuffle in memory. */
+    }
+  }
+  const choices = remaining.length > 1 ? remaining.filter(i => i !== previous) : remaining
+  const index = choices[Math.floor(Math.random() * choices.length)]
+  remaining = remaining.filter(i => i !== index)
+  return index
+}
+
+// Schedule against the audio clock, which pauses in the background. Only
+// decode the next piece as the current one approaches its closing phrase.
+function scheduleMusic() {
+  window.clearTimeout(musicTimer)
+  if (!mixer || preparing || !enabled || !musicGain || document.hidden) return
+  const wait = nextStart - mixer.context.currentTime - 12
+  if (wait > 0.05) {
+    musicTimer = window.setTimeout(scheduleMusic, wait * 1000)
+    return
+  }
+  void queueMusic(mixer)
+}
+
+async function queueMusic({ context, music }: Mixer) {
+  preparing = true
+  let queued = false
+  try {
+    const attempted = new Set<number>()
+    while (attempted.size < tracks.length) {
+      const index = pickTrack()
+      if (attempted.has(index)) continue
+      attempted.add(index)
+      try {
+        const response = await fetch(tracks[index])
+        if (!response.ok) continue
+        const source = context.createBufferSource()
+        source.buffer = await context.decodeAudioData(await response.arrayBuffer())
+        const start = Math.max(nextStart, context.currentTime)
+        const end = start + source.buffer.duration
+        const volume = context.createGain()
+        volume.gain.setValueAtTime(0, start)
+        volume.gain.linearRampToValueAtTime(1, start + (nextStart ? 2.4 : 0.8))
+        volume.gain.setValueAtTime(1, end - 5)
+        volume.gain.linearRampToValueAtTime(0, end)
+        source.connect(volume).connect(music)
+        source.start(start)
+        nextStart = end - 4.5
+        previous = index
+        queued = true
+        try {
+          localStorage.setItem(lastTrack, String(index))
+        } catch {
+          /* Storage is optional. */
+        }
+        break
+      } catch {
+        /* Skip a missing track without silencing interaction sounds. */
+      }
+    }
+  } finally {
+    preparing = false
+    if (queued) scheduleMusic()
+  }
 }
 
 function syncPlayback() {
   if (!mixer) return
   const { context, output } = mixer
   const audible = enabled && !document.hidden && (musicGain > 0 || effectsGain > 0)
+  scheduleMusic()
   window.clearTimeout(suspendTimer)
   output.gain.setTargetAtTime(audible ? 1.55 : 0, context.currentTime, 0.012)
   if (audible) {
@@ -66,8 +129,6 @@ export function initAudio(): void {
   }
   document.addEventListener('visibilitychange', syncPlayback)
   syncPlayback()
-  // A missing or unsupported background track must not disable the interaction cues.
-  void startAmbience(mixer).catch(() => {})
 }
 
 export function setAudio(on: boolean): void {
@@ -102,6 +163,7 @@ export function setMix(music: number, effects: number): void {
     for (const voice of voices) voice.stop(mixer.context.currentTime + 0.035)
   }
   if (silent !== (!musicGain && !effectsGain)) syncPlayback()
+  else scheduleMusic()
 }
 
 // Fast frequency sweeps give each interaction a rounded, water-drop attack.
