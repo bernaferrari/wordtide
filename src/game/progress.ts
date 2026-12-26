@@ -115,6 +115,15 @@ export function saveProgress(state: Progress) {
   }
 }
 
+// The reveal and the solved board must advance to exactly the same place.
+export function nextPuzzle({ current, solved }: Progress) {
+  const missing = levels.findIndex((_, i) => !solved.includes(i))
+  const last = current === levels.length - 1
+  const finished = current !== freeSlot && missing === -1 && (last || current === solved.at(-1))
+  const next = current === freeSlot || finished ? freeSlot : last ? missing : current + 1
+  return { finished, next }
+}
+
 export function currentPlay(state: Progress): Play {
   return state.games[state.current] ?? { board: puzzleAt(state).start, history: [] }
 }

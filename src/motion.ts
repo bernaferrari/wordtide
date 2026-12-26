@@ -18,7 +18,7 @@ function pose(word: HTMLElement): Origin {
   }
 }
 
-export function returning(board: HTMLElement, kind: 'reset' | 'undo'): Flight {
+export function returning(board: HTMLElement, kind: 'reset' | 'undo' | 'next'): Flight {
   if (reduced()) return { kind, from: [] }
   // If Undo interrupts a reset or a turn, start from the two ends of
   // the moving strip, not the grid coordinates it was travelling to.

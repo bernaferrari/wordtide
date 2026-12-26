@@ -4,7 +4,7 @@ import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X 
 import { dayKey, reading, weekdays, week } from './game/daily'
 import { ShareLink } from './SharePuzzle'
 import { chapters, daily, levels } from './game/levels'
-import { freeSlot, puzzleAt, type Progress } from './game/progress'
+import { freeSlot, nextPuzzle, puzzleAt, type Progress } from './game/progress'
 import { revealLine } from './reveal'
 import type { Level } from './game/types'
 
@@ -39,7 +39,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="dialog-title"
+      aria-labelledby={kind === 'share' ? 'share-title' : 'dialog-title'}
       className={'dialog ' + kind}
       onCancel={e => {
         e.preventDefault()
@@ -236,10 +236,7 @@ export function Victory({
   }
   const level = custom ?? puzzleAt(progress)
   const free = !custom && id === freeSlot
-  const firstUnsolved = levels.findIndex((_, i) => !progress.solved.includes(i))
-  const finished =
-    !custom && !free && firstUnsolved === -1 && (id === levels.length - 1 || id === progress.solved.at(-1))
-  const next = free || finished ? freeSlot : id === levels.length - 1 ? firstUnsolved : id + 1
+  const { next, finished } = custom ? { next: id, finished: false } : nextPuzzle(progress)
   const chapter = Math.floor(id / chapterSize)
   const endChapter = !custom && !free && !finished && (id + 1) % chapterSize === 0 && next === id + 1
   const allInChapter = levels

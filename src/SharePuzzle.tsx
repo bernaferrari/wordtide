@@ -44,7 +44,7 @@ export function ShareLink({
     return () => window.clearTimeout(timer)
   }, [copied])
   if (!base) return null
-  const action = nativeShare ? 'Share' : 'Copy link'
+  const action = nativeShare ? (suffix.startsWith('?daily=') ? 'Share link' : 'Share') : 'Copy link'
   const url = base + suffix
   const done = copied === url
   async function share() {

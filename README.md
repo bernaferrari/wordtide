@@ -12,6 +12,7 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first two puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
 - Tap the Wordtide icon or **Levels** to open the menu. Swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
+- After a solve, choose **Share** to preview a picture of your board. Turn off **Show letters** to hide the answer. Daily and custom puzzles start with the letters hidden. Save the image or share it directly on supported devices. If you close the story reveal, **Next** takes you straight to the next puzzle.
 - Finish the story to unlock **Free play**. Choose **Keep playing** after the last line or **Free play** in Levels. The game reshuffles the story puzzles with new starting positions, orientations and anchors. You can revisit a chapter and pick up your current remix later.
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
 - Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device and shuffles three original pieces with gentle crossfades.
@@ -73,6 +74,7 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 | `npm run test:game`        | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
 | `npm run test:discoveries` | Plays the authored story sequences by touch with hints off, including both orders of the first double turn.                          |
 | `npm run test:drops`       | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
+| `npm run test:share`       | Checks the solved board, PNG download, hidden letters, native sharing and direct advance in the portable game.                       |
 | `npm run test:links`       | Checks sharing between isolated browser sessions, replay, manual copy, phone sharing and invalid links using the portable build.     |
 | `npm run test:studio`      | Tests the editor, custom play, file round trips, Fog and Linked Words in offline Chrome.                                             |
 | `npm run test:variations`  | Checks Open Water and Star Map with real drags, undo, hints, saves and reloads.                                                      |

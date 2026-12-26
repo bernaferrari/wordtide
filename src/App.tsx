@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   ArrowRight,
+  Share2,
   CloudFog,
   Link2,
   PenLine,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { Currents, currentRoute } from './trials/Currents'
+import { ResultShare } from './ResultShare'
 import { Studio } from './Studio'
 import { draftFor, makePuzzle, type Draft } from './game/composer'
 import { parsePuzzleHash } from './game/share'
@@ -36,7 +38,15 @@ import { explainFit, guideMove } from './game/guide'
 import { getHint } from './game/hints'
 import type { LightPulse } from './refractionGL'
 import { sameCell, type Move } from './game/movement'
-import { currentPlay, freeSlot, loadProgress, puzzleAt, progressReducer, saveProgress } from './game/progress'
+import {
+  currentPlay,
+  nextPuzzle,
+  freeSlot,
+  loadProgress,
+  puzzleAt,
+  progressReducer,
+  saveProgress,
+} from './game/progress'
 
 type Modal = 'studio' | 'help' | 'levels' | 'journal' | 'win'
 
@@ -75,6 +85,8 @@ function App() {
   const [pulse, setPulse] = useState<LightPulse | null>(null)
   const boardArea = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const shareDialog = useRef<HTMLDialogElement>(null)
+  const [sharing, setSharing] = useState(false)
   const [flight, setFlight] = useState<Flight>({ kind: 'intro', from: [] })
   const [deal, setDeal] = useState(0)
   const stopFlight = useRef<(() => void) | undefined>(undefined)
@@ -152,6 +164,7 @@ function App() {
       const destination = currentRoute()
       const levels = window.location.hash === '#levels'
       if (!destination && !levels && window.location.hash && !window.location.hash.startsWith('#play=')) return
+      setSharing(false)
       setRoute(destination)
       if (levels)
         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
@@ -186,10 +199,10 @@ function App() {
   }
 
   function visit(id: number, replay = false) {
-    if (!dialog.current || dialog.current.dataset.leaving) return
+    if (dialog.current?.dataset.leaving) return
     clear()
-    const journey = departing(dialog.current, id)
-    playSound(journey.kind === 'next' ? 'next' : 'tap')
+    const journey = dialog.current ? departing(dialog.current, id) : returning(boardArea.current!, 'next')
+    playSound(!dialog.current || journey.kind === 'next' ? 'next' : 'tap')
     leave(dialog.current, journey, () => {
       const game = progress.games[id]
       const solved = game && analyze(puzzleAt(progress, id), game.board).won
@@ -302,7 +315,7 @@ function App() {
 
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
-      if (route || modal || e.altKey || e.repeat) return
+      if (route || modal || sharing || e.altKey || e.repeat) return
       if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault()
         undo()
@@ -388,7 +401,12 @@ function App() {
   const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
   const menuLabel = preview ? 'Editor' : daily ? 'This week' : 'Levels'
   const undoLabel = hint ? 'Cancel' : 'Undo'
-  const hintLabel = won ? 'Next' : hint ? 'Place' : 'Hint'
+  function shareResult() {
+    if (dialog.current?.dataset.leaving) return
+    playSound('tap')
+    setSharing(true)
+  }
+  const hintLabel = won ? 'Share result' : hint ? 'Place' : 'Hint'
 
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
@@ -398,7 +416,7 @@ function App() {
           stage={stage}
           pulse={pulse}
           still={progress.still}
-          obscured={modal === 'studio' || modal === 'levels' || modal === 'journal' || modal === 'win'}
+          obscured={sharing || modal === 'studio' || modal === 'levels' || modal === 'journal' || modal === 'win'}
         />
         {won && <VictorySky chapter={chapter} stage={skyStage} ending={ending} />}
         {pulse && <Starburst key={pulse.id} pulse={pulse} />}
@@ -478,8 +496,10 @@ function App() {
         <div className="under-board" inert={revealing}>
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
             {revealing ? null : won ? (
-              <button className="continue" onClick={() => open('win')}>
-                Read the line <ArrowRight size={19} />
+              <button
+                className="continue"
+                onClick={() => (custom || isDaily ? open('win') : visit(nextPuzzle(progress).next))}>
+                {custom ? 'View message' : isDaily ? 'View result' : 'Next'} <ArrowRight size={19} />
               </button>
             ) : (
               <span key={prompt}>
@@ -521,11 +541,11 @@ function App() {
               </span>
             </button>
             <button
-              onClick={won ? () => open('win') : suggest}
+              onClick={won ? shareResult : suggest}
               className="hint-button"
               title={hintLabel}
               aria-label={hintLabel}>
-              <span className="round">{won ? <ArrowRight /> : hint ? <Check /> : <Lightbulb />}</span>
+              <span className="round">{won ? <Share2 /> : hint ? <Check /> : <Lightbulb />}</span>
               {hint && <span className="action-label">{hintLabel}</span>}
             </button>
           </nav>
@@ -537,6 +557,12 @@ function App() {
           key={modal}
           kind={modal === 'journal' ? 'levels' : modal}
           onClose={() => open(modal === 'studio' ? 'levels' : null)}>
+          {modal === 'win' && (
+            <button className="share-result" aria-label="Share result" onClick={shareResult}>
+              <Share2 size={18} />
+              {isDaily ? 'Share image' : 'Share'}
+            </button>
+          )}
           {modal === 'studio' && <Studio draft={draft} onChange={setDraft} onPlay={playCustom} />}
           {(modal === 'levels' || modal === 'journal') && (
             <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} onCreate={() => open('studio')} />
@@ -596,6 +622,14 @@ function App() {
               onReplay={() => (custom ? playCustom(level) : visit(current, true))}
             />
           )}
+        </Dialog>
+      )}
+      {sharing && (
+        <Dialog
+          ref={shareDialog}
+          kind="share"
+          onClose={() => leave(shareDialog.current, undefined, () => setSharing(false))}>
+          <ResultShare level={level} board={board} day={isDaily ? current : undefined} />
         </Dialog>
       )}
     </main>

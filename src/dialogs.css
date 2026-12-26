@@ -320,6 +320,7 @@
 .win .eyebrow,
 .win .primary,
 .win .end-options,
+.win .share-result,
 .win .close {
   animation: phrase 0.36s var(--ease) 0.4s backwards;
 }
