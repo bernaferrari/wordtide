@@ -1,8 +1,8 @@
 import type { Chapter, Page } from './catalog.ts'
 import verses from './scripture.json' with { type: 'json' }
 
-// Local quotations from the Christian Standard Bible and Bíblia Livre
-// (Almeida, February 2018). See the copyright notice in copyright.ts and README.
+// Local quotations from the Christian Standard Bible and Nova Almeida
+// Atualizada (2017). See the copyright notice in copyright.ts and README.
 const names = {
   GEN: ['Genesis', 'Gênesis'],
   EXO: ['Exodus', 'Êxodo'],
@@ -57,7 +57,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'GEN 7:12',
         ['Forty Nights', 'the rain fell on the earth forty days and forty nights.', 'RAIN FELL EARTH'],
-        ['Quarenta noites', 'E houve chuva sobre a terra quarenta dias e quarenta noites.', 'SOBRE TERRA DIAS'],
+        ['Quarenta noites', 'e caiu chuva sobre a terra durante quarenta dias e quarenta noites.', 'SOBRE TERRA DIAS'],
       ],
       [
         'GEN 8:1',
@@ -93,8 +93,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ['Seven Days', 'Seven more days. This time the dove did not come back.', 'MORE TIME DOVE'],
         [
           'Sete dias',
-          'E esperou ainda outros sete dias, e enviou a pomba, a qual não voltou já mais a ele.',
-          'DIAS POMBA MAIS',
+          'Esperou mais sete dias e de novo soltou a pomba; ela, porém, já não voltou mais para ele.',
+          'DIAS NOVO POMBA',
         ],
       ],
       [
@@ -106,8 +106,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ],
         [
           'A aliança',
-          'Meu arco porei nas nuvens, o qual será por sinal de aliança entre mim e a terra.',
-          'ARCO POREI QUAL SINAL',
+          'porei o meu arco nas nuvens e ele será por sinal da aliança entre mim e a terra.',
+          'POREI ARCO SERÁ SINAL',
         ],
       ],
     ],
@@ -129,7 +129,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'EXO 14:14',
         ['Stand Still', 'The LORD will fight for you, and you must be quiet.', 'LORD WILL FIGHT QUIET'],
-        ['Aquietem-se', 'O SENHOR lutará por vós, e vós ficai quietos.', 'SENHOR LUTARÁ FICAI QUIETOS'],
+        ['Fiquem calmos', 'O SENHOR lutará por vocês; fiquem calmos.', 'SENHOR LUTARÁ VOCÊS FIQUEM'],
       ],
       [
         'EXO 14:15',
@@ -152,7 +152,11 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
           'There was cloud and darkness, it lit up the night, and neither group came near the other all night long.',
           'CLOUD GROUP CAME NEAR',
         ],
-        ['Vigília', 'era nuvem e trevas para aqueles, e iluminava a Israel de noite', 'NUVEM TREVAS ISRAEL NOITE'],
+        [
+          'Vigília',
+          'A nuvem trouxe trevas aos egípcios, mas deu luz a Israel durante a noite.',
+          'NUVEM TREVAS ISRAEL NOITE',
+        ],
       ],
       [
         'EXO 14:21',
@@ -187,12 +191,12 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'PSA 23:1',
         ['My Shepherd', 'The LORD is my shepherd; I have what I need.', 'THE LORD WHAT NEED'],
-        ['Meu pastor', 'O SENHOR é meu pastor, nada me faltará.', 'SENHOR PASTOR NADA FALTARÁ'],
+        ['Meu pastor', 'O SENHOR é o meu pastor; nada me faltará.', 'SENHOR PASTOR NADA FALTARÁ'],
       ],
       [
         'PSA 23:2',
         ['Green Pastures', 'In green fields he makes a place for me to lie down and rest.', 'GREEN MAKES PLACE LIE'],
-        ['Verde', 'Ele me faz deitar em verdes pastos', 'PASTOS VERDES FAZ DEITAR'],
+        ['Verde', 'Ele me faz repousar em pastos verdejantes.', 'ELE FAZ REPOUSAR PASTOS'],
       ],
       [
         'PSA 23:2',
@@ -202,11 +206,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'PSA 23:3',
         ['The Path', 'He restores my soul and guides my steps along the right path.', 'SOUL STEPS ALONG RIGHT PATH'],
-        [
-          'O caminho',
-          'Ele restaura minha alma; guia-me pelas veredas de justiça por causa de seu nome.',
-          'MINHA ALMA GUIA PELAS NOME',
-        ],
+        ['O caminho', 'Guia-me pelas veredas da justiça por amor do seu nome.', 'GUIA VEREDAS JUSTIÇA AMOR NOME'],
       ],
       [
         'PSA 23:4',
@@ -220,7 +220,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'PSA 23:4',
         ['Beside Me', 'Your rod and your staff bring me comfort as I walk.', 'ROD STAFF BRING COMFORT'],
-        ['Ao meu lado', 'tua vara e teu cajado me confortam.', 'TUA VARA TEU CAJADO'],
+        ['Ao meu lado', 'Teu bordão e teu cajado me dão consolo no vale.', 'BORDÃO CAJADO DÃO VALE'],
       ],
       [
         'PSA 23:5',
@@ -258,20 +258,12 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'MAR 4:35',
         ['Evening', 'At dusk Jesus said to them, “Let’s go over to the other side.”', 'JESUS SAID THEM OVER SIDE'],
-        [
-          'Anoitecer',
-          'E naquele dia, vindo o entardecer, disse-lhes: “Passemos para o outro lado”.',
-          'DIA VINDO DISSE OUTRO LADO',
-        ],
+        ['Anoitecer', 'Vamos passar para a outra margem.', 'VAMOS PASSAR PARA OUTRA MARGEM'],
       ],
       [
         'MAR 4:36',
         ['The Crossing', 'They left the crowd and took Jesus with them in the boat.', 'LEFT TOOK WITH BOAT'],
-        [
-          'Travessia',
-          'E eles, deixando a multidão, o levaram consigo como estava, no barco',
-          'LEVARAM CONSIGO ESTAVA BARCO',
-        ],
+        ['Travessia', 'Levaram Jesus consigo no barco em que ele estava.', 'LEVARAM CONSIGO ESTAVA BARCO'],
       ],
       [
         'MAR 4:36',
@@ -307,7 +299,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
           'So they woke him up and said to him, “Teacher! Don’t you care that we’re going to die?”',
           'WOKE AND CARE GOING DIE',
         ],
-        ['O grito', 'Mestre, não te importas que pereçamos?', 'MESTRE NÃO TE IMPORTAS QUE'],
+        ['O grito', 'Mestre, o senhor não se importa que pereçamos?', 'MESTRE SENHOR NÃO IMPORTA QUE'],
       ],
       [
         'MAR 4:39',
@@ -318,14 +310,14 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ],
         [
           'A calmaria',
-          'E ele, despertando, repreendeu o vento, e disse ao mar: “Cala-te, aquieta-te!” E o vento se aquietou, e houve grande bonança.',
-          'ELE DISSE MAR CALA HOUVE',
+          'Acalme-se! Fique quieto! O vento se aquietou, e tudo ficou bem calmo.',
+          'FIQUE VENTO TUDO FICOU CALMO',
         ],
       ],
       [
         'MAR 4:41',
         ['Who Is This?', 'Who then is this? Even the wind and the sea obey him!', 'WHO EVEN WIND SEA OBEY'],
-        ['Quem é este?', 'Mas quem é este, que até o vento e o mar lhe obedecem?', 'QUEM ESTE ATÉ VENTO MAR'],
+        ['Quem é este?', 'Quem é este que até o vento e o mar lhe obedecem?', 'QUEM ESTE ATÉ VENTO MAR'],
       ],
     ],
   },
@@ -355,7 +347,11 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'LUK 24:5',
         ['A Question', 'The two men asked, “Why do you seek the living among the dead?”', 'TWO ASKED SEEK AMONG DEAD'],
-        ['Uma pergunta', 'Por que buscais entre os mortos aquele que vive?', 'BUSCAIS ENTRE MORTOS AQUELE VIVE'],
+        [
+          'Uma pergunta',
+          'Por que vocês estão procurando entre os mortos aquele que vive?',
+          'VOCÊS ESTÃO ENTRE MORTOS AQUELE',
+        ],
       ],
       [
         'LUK 24:6',

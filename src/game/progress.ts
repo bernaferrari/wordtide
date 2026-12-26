@@ -17,15 +17,18 @@ const storageKey = book
         ? 'letterdrift.variations.1'
         : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
-// Only the new translation-specific deals need to restart. Completion
-// and the journal are independent of the coordinates saved for a board.
-const reworded =
-  book?.id === 'genesis'
-    ? [9, 16, 18, 21, 25, 27, 31, 35, 38, 39, 48]
-    : book?.id === 'genesis-pt'
-      ? [16, 18, 21, 28, 33, 34, 39, 43]
-      : undefined
-const edition = book ? book.id + '.' + levels.length + (reworded ? '.2' : '') : 'crossings'
+// Each translation revision lists the puzzle numbers whose positions changed.
+// Prior completions and the journal are independent of the saved coordinates.
+const bookRevisions: Record<string, number[][]> = {
+  genesis: [[9, 16, 18, 21, 25, 27, 31, 35, 38, 39, 48]],
+  'genesis-pt': [
+    [16, 18, 21, 28, 33, 34, 39, 43],
+    [15, 16, 18, 26, 28, 30, 33, 38, 39, 43],
+  ],
+}
+const revisions = book ? (bookRevisions[book.id] ?? []) : []
+const bookEdition = (revision: number) => book!.id + '.' + levels.length + (revision ? '.' + (revision + 1) : '')
+const edition = book ? bookEdition(revisions.length) : 'crossings'
 const newOutlines = new Set([7, 14, 22, 32, 39, 41, 46])
 const redesigned = new Set([10, 13, 14, 18, 20, 24, 26, 28, 29, 35, 37, 39, 40, 41, 45, 46, 47, 48])
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
@@ -89,7 +92,9 @@ function loadGame(): Progress {
       data.edition = edition
     }
     if (!Number.isSafeInteger(data.freeRound) || data.freeRound < 0) data.freeRound = 0
-    if (book && reworded && data.edition === book.id + '.48') {
+    const previous = revisions.findIndex((_, i) => data.edition === bookEdition(i))
+    if (previous >= 0) {
+      const reworded = revisions.slice(previous).flat()
       for (const number of reworded) delete data.games[number - 1]
       // The word counts and remix order did not change with the translation.
       if (data.games[freeSlot]) {

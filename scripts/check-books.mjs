@@ -103,12 +103,12 @@ try {
         const verse = win.locator('blockquote')
         assert.equal(await verse.textContent(), level.scripture)
         const credit = win.locator('.translation summary')
-        assert((await credit.textContent()).includes(pt ? 'BLIVRE' : 'CSB'))
+        assert((await credit.textContent()).includes(pt ? 'NAA' : 'CSB'))
         if (i === 0) {
           await credit.tap()
           const notice = win.locator('.translation div')
           assert(await notice.isVisible())
-          assert((await notice.textContent()).includes(pt ? 'Diego Santos' : 'Holman Bible Publishers'))
+          assert((await notice.textContent()).includes(pt ? 'Sociedade Bíblica do Brasil' : 'Holman Bible Publishers'))
           await credit.tap()
         }
         assert(await verse.isVisible())
@@ -147,24 +147,32 @@ try {
   for (const book of books.filter(b => b.chapters.length > 1)) {
     const levels = bookLevels(book)
     const key = 'wordtide.book.' + book.id + '.1'
-    // Simulate the original 48-level release. Level 16 was redealt in both
-    // languages. Its completion stays in the journal and level 15 keeps undo.
-    await page.evaluate(
-      ({ key, id }) => {
-        const saved = JSON.parse(localStorage.getItem(key))
-        saved.edition = id + '.48'
-        saved.current = 15
-        localStorage.setItem(key, JSON.stringify(saved))
-      },
-      { key, id: book.id },
-    )
-    await page.goto(url.href + '?book=' + book.id)
-    await page.getByRole('heading', { name: levels[15].title, exact: true }).waitFor()
-    await menu()
-    const upgraded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
-    assert.equal(upgraded.solved.length, 48)
-    assert(upgraded.games[14].history.length)
-    assert(!upgraded.games[15])
+    // Upgrade the original 48-level books and the more recent Portuguese
+    // edition. Keep the journal and undo history for unaffected boards.
+    for (const suffix of book.id === 'genesis-pt' ? ['.48.2', '.48'] : ['.48']) {
+      await page.evaluate(
+        ({ key, id, suffix }) => {
+          const saved = JSON.parse(localStorage.getItem(key))
+          saved.edition = id + suffix
+          saved.current = 15
+          localStorage.setItem(key, JSON.stringify(saved))
+        },
+        { key, id: book.id, suffix },
+      )
+      if (page.url() === url.href + '?book=' + book.id) await page.reload()
+      else await page.goto(url.href + '?book=' + book.id)
+      await page.getByRole('heading', { name: levels[15].title, exact: true }).waitFor()
+      await menu()
+      const upgraded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+      assert.equal(upgraded.solved.length, 48)
+      assert(upgraded.games[13].history.length)
+      assert(!upgraded.games[15])
+      if (book.id === 'genesis-pt') {
+        assert(!upgraded.games[14])
+        if (suffix === '.48.2') assert(upgraded.games[20].history.length)
+        else assert(!upgraded.games[20])
+      }
+    }
     await page.evaluate(
       ({ key, edition, board }) => {
         const saved = JSON.parse(localStorage.getItem(key))

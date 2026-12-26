@@ -1,6 +1,6 @@
 import { portuguese } from './index.ts'
 
-const pt = {
+export const pt = {
   Collections: 'Coleções',
   Levels: 'Fases',
   Journal: 'Diário',
