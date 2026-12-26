@@ -8,27 +8,39 @@ import { cells } from '../src/game/rules.ts'
 const routes = [
   [5, ['RED', 'TWELVE']],
   [5, ['TWELVE', 'RED']],
+  [10, [2, 0, 1]],
   [11, [2, 0, 1]],
+  [13, [0, 1, 2, 3]],
+  [14, [1, 3, 2]],
   [16, [1, 3, 0]],
+  [18, [1, 2, 3, 0]],
   [19, ['SIX', 'TIN', 2]],
-  [20, [0, 2, 3]],
+  [20, [0, 2, 3, 1]],
   [21, [1, 0, 3]],
   [22, [3, 2, 1, 0]],
   [23, ['FIGHT', 0, 1, 2]],
+  [24, [2, 1, 4, 3]],
   [25, [0, 1, 2]],
-  [29, [3, 4, 2]],
+  [26, [3, 0, 2, 1]],
+  [28, [0, 1, 2, 3]],
+  [29, [1, 3, 4, 2]],
   [31, [2, 3, 0, 1]],
   [33, ['KITE', 'FEET', 2]],
   [34, [3, 0, 1, 2]],
+  [35, [4, 3, 1, 0, 2]],
   [36, [1, 2, 0, 3]],
+  [37, [{ index: 0, x: 2, y: 9 }, 4, 0, 1, 2, 3]],
   [38, [1, 'PAPER', 2, 0, 3]],
-  [39, [2, 3, 4, 1]],
+  [39, [0, 2, 3, 4, 1]],
+  [40, [2, 4, 5, 1, 3]],
+  [41, [1, 4, 5, 3, 6]],
   [42, [1, 3, 2, 0]],
   [43, [3, 4, 1, 0, 2]],
   [44, [1, 2, 4, 0]],
-  [46, [2, 3, 0, 1]],
-  [47, [1, 0, 2, 3, 5]],
-  [48, [1, 0, 2, 5, 3, 4]],
+  [45, [{ index: 0, x: 1, y: 10 }, 1, 2, 0, 3, 4]],
+  [46, [2, 3, 0, 1, 4, 5]],
+  [47, [1, 4, 6, 2, 3, 5, 7]],
+  [48, [1, 0, 2, 5, 3, 4, 6]],
 ]
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90000 })
 try {
@@ -65,18 +77,23 @@ try {
     await capture(number)
     const grid = await page.locator('.board').boundingBox()
     const at = ({ x, y }) => ({ x: grid.x + ((x + 0.5) * grid.width) / 9, y: grid.y + ((y + 0.5) * grid.height) / 9 })
+    const board = level.start.slice()
     for (const step of route) {
-      const i = typeof step === 'number' ? step : level.words.indexOf(step)
+      const park = typeof step === 'object'
+      const i = park ? step.index : typeof step === 'number' ? step : level.words.indexOf(step)
+      const to = park ? { x: step.x, y: step.y, vertical: board[i].vertical } : level.solution[i]
       const word = level.words[i]
       const piece = page.locator('[data-word="' + word + '"]')
-      const a = cells(word, level.start[i]),
-        b = cells(word, level.solution[i])
+      const a = cells(word, board[i]),
+        b = cells(word, to)
       if (typeof step === 'string') {
         const away = a.findIndex((c, k) => c.x !== b[k].x || c.y !== b[k].y)
         await piece.locator('.tile').nth(away).tap()
       } else {
-        const grip = b.findIndex(c =>
-          level.solution.every((p, j) => j === i || !cells(level.words[j], p).some(d => c.x === d.x && c.y === d.y)),
+        const grip = b.findIndex(
+          (c, k) =>
+            board.every((p, j) => j === i || !cells(level.words[j], p).some(q => q.x === a[k].x && q.y === a[k].y)) &&
+            level.solution.every((p, j) => j === i || !cells(level.words[j], p).some(d => c.x === d.x && c.y === d.y)),
         )
         const start = at(a[grip]),
           end = at(b[grip])
@@ -90,8 +107,9 @@ try {
           const p = JSON.parse(localStorage.getItem('wordtide.progress.1')).games[levelId]?.board[index]
           return p && p.x === to.x && p.y === to.y && p.vertical === to.vertical
         },
-        { index: i, levelId: number - 1, to: level.solution[i] },
+        { index: i, levelId: number - 1, to },
       )
+      board[i] = to
       if (number === 48 && i === 2) await capture('echo')
     }
     await page.getByRole('dialog').waitFor()

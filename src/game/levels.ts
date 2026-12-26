@@ -1,8 +1,8 @@
 import { week } from './daily.ts'
 import { deal, linkStory } from './deal.ts'
-import { layouts } from './layouts.ts'
-import { analyze } from './rules.ts'
-import type { Level } from './types.ts'
+import { layout, layouts } from './layouts.ts'
+import { analyze, samePlacement } from './rules.ts'
+import type { Level, Placement } from './types.ts'
 import { chapters as storyChapters, verses } from './verses.ts'
 
 // The story has one rule throughout. The old rotating rules are still
@@ -54,8 +54,32 @@ const constellations: Record<number, string> = {
   47: 'PAPER',
 }
 
+// Fog, Star Map and Open Water need a single connected target. Keep
+// their original deals where a story board has split or starts blocked.
+const variantBoards: Record<number, Partial<Level>> = {
+  10: layout('D9H E3V A1H', 'G2V E3V C5H'),
+  13: layout('B1H I4V D3V A8H', 'F4V C5H D3V B3H'),
+  14: layout('A9H B7H I2V B1V', 'G3V B7H D4H E2V'),
+  20: layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
+  24: { ...layout('G1V B9H A2H I2V', 'G1V D6H D4V B4H', 0), words: ['THOUGHT', 'MIGHT', 'COME', 'BACK'] },
+  28: layout('E1H A5V G3H D9H', 'E4V E7H C4H C3V'),
+  37: layout('I6V A1V C4V C1H D9H', 'F3H C5H C4V B7H H2V', 2),
+  40: { ...layout('C3H C9H A3V A1H I5V', 'C3H G1V C7H E2V C3V', 0), words: story[39].words.slice(0, 5) },
+  41: {
+    ...layout('D9H A4V A2H I6V D1H', 'C4V C7H F3V E3H C5H'),
+    words: ['LAND', 'DUNES', 'ONE', 'SOCK', 'APIECE'],
+    line: 'We land in the dunes, one sock apiece.',
+  },
+  45: {
+    ...layout('D9H A2V I5V C3V B1H', 'H1V C3H B5H C3V B7H', 3),
+    words: ['THREE', 'SUMMERS', 'PASS', 'SHAVES', 'BEARD'],
+    line: 'Three summers pass. He shaves off his beard.',
+  },
+  47: { ...layout('B9H G8H B1H I3V B5H A2V', 'B7H D5V F2V C3H B5H F2H', 4), words: story[46].words.slice(0, 6) },
+}
+
 export const variations: Level[] = story.map((base, i) => {
-  const level: Level = { ...base }
+  const level: Level = { ...base, ...variantBoards[i + 1] }
   if ([13, 22, 25, 33, 40, 42].includes(i + 1)) return linkStory(level)
   if ([10, 14, 20, 26, 31, 36, 45].includes(i + 1)) level.fog = true
   if (openWater.has(i + 1)) level.openWater = true
@@ -73,3 +97,28 @@ export const variations: Level[] = story.map((base, i) => {
 })
 
 export const levels = daily ? week.map(d => d.level) : alternate ? variations : cut ? directorsCut : story
+
+// The exchanged words occur in the opposite order in the second telling.
+// The choice is made entirely on the board, never in a separate prompt.
+const echoes: Record<string, [string, string, string]> = {
+  'Same Train': ['TAKE', 'SAME', 'On the same train, we take opposite ends of one bench.'],
+  Shortcut: ['HOME', 'NAME', 'He gives our street a name. Even the long way feels like home.'],
+  'A Kitchen': ['ONE', 'SEE', 'I see a kitchen table. One of us is writing.'],
+  'A Small Habit': ['EVERY', 'EARLY', 'Early every Sunday after that, we meet to bake our own rolls.'],
+}
+export const otherReadings = levels.map((level, id) => {
+  if (daily) return week[id].reverse
+  if (alternate || !echoes[level.title]) return
+  const [a, b, line] = echoes[level.title]
+  const i = level.words.indexOf(a),
+    j = level.words.indexOf(b)
+  const solution = level.solution.slice()
+  solution[i] = level.solution[j]
+  solution[j] = level.solution[i]
+  return { ...level, solution, line }
+})
+
+export function reading(id: number, board: Placement[]) {
+  const other = otherReadings[id]
+  return other && other.solution.every((p, i) => samePlacement(p, board[i])) ? other : levels[id]
+}

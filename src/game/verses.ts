@@ -18,7 +18,7 @@ export const verses = [
 
   // Two Tickets
   verse('Two of Us', '“You got a letter too?” he asks.', 'GOT LETTER TOO'),
-  verse('His Half', 'His says, “Bring a hundred yards of string.”', 'BRING YARDS STRING'),
+  verse('His Half', 'His says, “Bring a hundred yards of kite string.”', 'BRING YARDS STRING'),
   verse('Old Habits', 'He still keeps a small ball of it in his coat.', 'STILL KEEPS SMALL COAT'),
   verse('Same Train', 'We take seats at opposite ends of the same train.', 'TAKE SAME TRAIN ENDS'),
   verse('Platform Four', 'He’s grown a beard. I have one too.', 'GROWN BEARD ONE TOO'),
@@ -34,11 +34,11 @@ export const verses = [
   verse('Under Cover', 'Under the map, a streak of red.', 'UNDER MAP STREAK RED'),
   verse('The Wreck', 'A torn paper wing. Two sticks. No tail.', 'PAPER TORN WING TAIL'),
   verse('The Secret', '“I found it the day after our fight.”', 'FOUND DAY AFTER FIGHT'),
-  verse('The Wait', '“I thought you might come back for it.”', 'THOUGHT MIGHT COME BACK'),
+  verse('The Wait', '“I kept it. I thought you might come back.”', 'THOUGHT MIGHT COME BACK KEPT'),
 
   // No Wind
   verse('Repairs', 'We mend the torn kite with our map of the moon.', 'MEND TORN KITE MAP'),
-  verse('New Tail', 'Three odd socks make a fine tail.', 'THREE MAKE FINE TAIL'),
+  verse('New Tail', 'We tie a pair of socks together. They make a fine tail.', 'MAKE FINE TAIL PAIR TIE'),
   verse('Almost', 'I try to say sorry. He passes the glue.', 'SAY SORRY PASSES GLUE'),
   verse('Take Two', 'This time I say it out loud.', 'THIS SAY OUT LOUD'),
   verse('An Answer', 'He pulls me close. Now we’re both stuck together with glue.', 'PULLS CLOSE STUCK GLUE BOTH'),
@@ -49,15 +49,15 @@ export const verses = [
   // The Other End
   verse('Liftoff', 'At twelve, the kite tugs us both off our feet.', 'TWELVE KITE TUGS FEET'),
   verse('Weightless', 'For a moment the whole town hangs below us.', 'WHOLE TOWN HANGS BELOW'),
-  verse('High Water', 'The sea is up here too. It has windows.', 'SEA HERE HAS WINDOWS'),
+  verse('High Water', 'Above the sea I see another one. It has windows.', 'SEA SEE ONE ABOVE WINDOWS'),
   verse('A Kitchen', 'Through one, I see us at a kitchen table.', 'ONE SEE KITCHEN TABLE'),
   verse('Older', 'We look a little older. His beard is gone.', 'LOOK LITTLE OLDER BEARD GONE'),
   verse('The Table', 'Two cups of tea, a pen, a sheet of blue paper.', 'CUPS PEN SHEET BLUE PAPER'),
   verse('Look Up', 'My older self looks up and gives a small wave.', 'SELF LOOKS GIVES SMALL WAVE'),
-  verse('The Drop', 'A hundred yards of string fall into my hands.', 'HUNDRED YARDS STRING INTO HANDS'),
+  verse('The Drop', 'A hundred yards of string fall into my hands.', 'HUNDRED YARDS STRING INTO HANDS FALL'),
 
   // Return Post
-  verse('Landing', 'We land in the dunes, one sock apiece.', 'LAND DUNES ONE SOCK APIECE'),
+  verse('Landing', 'We land in the dunes, one sock each. Both left.', 'LAND DUNES ONE SOCK EACH BOTH LEFT'),
   verse('Dawn', 'The kite is gone. My brother is here.', 'KITE GONE BROTHER HERE'),
   verse(
     'Breakfast',
@@ -69,12 +69,20 @@ export const verses = [
     'Every Sunday after that, we meet for tea. We both come early.',
     'EVERY SUNDAY AFTER MEET EARLY',
   ),
-  verse('Three Summers', 'Three summers pass. He shaves off his beard.', 'THREE SUMMERS PASS SHAVES BEARD'),
-  verse('Upstairs', 'The tail of a red kite knocks twice on the kitchen window.', 'TAIL KITE KNOCKS TWICE WINDOW'),
-  verse('Our Turn', 'He finds a pen. I tear blue paper in two. Seven words on each.', 'FINDS PEN TEAR BLUE PAPER TWO'),
+  verse('Three Summers', 'Three summers later, he shaves off his beard.', 'THREE LATER BEARD SHAVES SUMMERS'),
+  verse(
+    'Upstairs',
+    'Now the tail of a red kite knocks twice on the kitchen window.',
+    'TAIL KITE KNOCKS TWICE WINDOW NOW',
+  ),
+  verse(
+    'Our Turn',
+    'He finds a pen. I tear blue paper in two. Seven words on each.',
+    'FINDS PEN TEAR BLUE PAPER TWO SEVEN WORDS',
+  ),
   verse(
     'First Light Again',
     'At low tide, two paper boats drift out through the foam.',
-    'TIDE DRIFT FOAM TWO OUT PAPER',
+    'TIDE DRIFT FOAM TWO OUT PAPER LOW',
   ),
 ]

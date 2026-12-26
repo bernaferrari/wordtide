@@ -12,11 +12,29 @@ function random(seed: number) {
   }
 }
 
+// Deal the long boards as one climb and descent between ordinary
+// four-move games. Crossing the deck boundary never jumps from 8 to 3.
+function sequence() {
+  const shuffled = levels.map((_, i) => levels[(i * 13) % levels.length])
+  const order = shuffled.filter(l => l.words.length <= 5)
+  const longer = shuffled.filter(l => l.words.length > 5).sort((a, b) => a.words.length - b.words.length)
+  const middle = order.findIndex(
+    (l, i) => i >= order.length / 2 && l.words.length >= 4 && order[i + 1]?.words.length >= 4,
+  )
+  order.splice(
+    middle + 1,
+    0,
+    ...longer.filter((_, i) => i % 2 === 0),
+    ...longer.filter((_, i) => i % 2 === 1).reverse(),
+  )
+  return order
+}
+const order = sequence()
+
 function source(round: number) {
   // A stride coprime to 48 interleaves the chapters. Keep those word counts
   // but reshuffle the titles in each size class for every pass through the book.
   const rand = random(Math.floor(round / levels.length))
-  const order = levels.map((_, i) => levels[(i * 13) % levels.length])
   const index = round % levels.length
   const size = order[index].words.length
   const group = levels.filter(l => l.words.length === size)
@@ -45,7 +63,10 @@ function layout(round: number): Level {
   const stars = flip ? base.stars?.map(({ x, y }) => ({ x: y, y: x })) : base.stars
   const inside = new Set(solution.flatMap((p, i) => keys(words[i], p)))
   const near = new Set([...inside].flatMap(neighbors))
-  const indices = words.map((_, i) => i).sort((a, b) => words[b].length - words[a].length)
+  // Deal the longer pieces first, but rotate priority among pieces that
+  // compete for the same spaces on crowded boards.
+  const priority = words.map(() => rand())
+  const indices = words.map((_, i) => i).sort((a, b) => words[b].length - words[a].length || priority[a] - priority[b])
   const choices = words.map((word, i) => {
     const choices = []
     const span = word.length - 1
@@ -60,7 +81,7 @@ function layout(round: number): Level {
           const cost =
             points.filter(k => near.has(k)).length * 3 +
             Math.abs(Math.hypot(dx, dy) - 4.25) +
-            rand() * 4 +
+            rand() * 8 +
             Number(samePlacement(p, base.start[i]))
           choices.push({ p, points, dx, dy, cost })
         }
@@ -79,7 +100,7 @@ function layout(round: number): Level {
     const anchor = starter ? (first + i) % words.length : -1
     const loose = indices.filter(j => j !== anchor)
     if (starter) start[anchor] = solution[anchor]
-    let budget = 80
+    let budget = 200
     function place(n: number, blocked: Set<number>, x: number, y: number): boolean {
       if (n === loose.length) return start.some((p, j) => !samePlacement(p, base.start[j]))
       if (--budget < 0) return false

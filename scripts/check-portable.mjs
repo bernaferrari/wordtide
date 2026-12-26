@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { chapters, levels } from '../src/game/levels.ts'
+import { chapters, levels, otherReadings } from '../src/game/levels.ts'
 
 // Play the single-file build without a server. A second, narrower pass
 // through the journal verifies every collected line after a reload.
@@ -27,15 +27,7 @@ try {
   assert.equal(await page.locator('.brand').textContent(), 'Wordtide')
   assert(await page.locator('.brand img').evaluate(img => img.naturalWidth > 0))
   await click('Mute sound')
-  for (const [id, level] of levels.entries()) {
-    assert.equal(await page.locator('h1').textContent(), level.title)
-    assert.equal(await page.locator('.level-title').textContent(), 'Level ' + String(id + 1).padStart(2, '0'))
-    if (id >= 2 && id !== 8) {
-      assert.equal(await page.locator('.guidance').textContent(), '', level.title + ' has an unexpected prompt')
-      assert.equal(await page.locator('.tile.focus-pair').count(), 0)
-    }
-    const box = await page.locator('.toolbar').boundingBox()
-    assert(box && box.y + box.height <= 844, 'Controls below viewport in ' + level.title)
+  async function solve(level) {
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('h')
       await button(/^Place \w+ here$/).waitFor()
@@ -55,6 +47,22 @@ try {
       ),
     )
     assert.deepEqual(words.sort(), [...level.words].sort())
+  }
+  for (const [id, level] of levels.entries()) {
+    assert.equal(await page.locator('h1').textContent(), level.title)
+    assert.equal(await page.locator('.level-title').textContent(), 'Level ' + String(id + 1).padStart(2, '0'))
+    if (id >= 2 && id !== 8) {
+      assert.equal(await page.locator('.guidance').textContent(), '', level.title + ' has an unexpected prompt')
+      assert.equal(await page.locator('.tile.focus-pair').count(), 0)
+    }
+    const box = await page.locator('.toolbar').boundingBox()
+    assert(box && box.y + box.height <= 844, 'Controls below viewport in ' + level.title)
+    await solve(level)
+    if (otherReadings[id]) {
+      await click('Find the other line')
+      await solve(otherReadings[id])
+      await button('Replay').waitFor()
+    }
     if ((id + 1) % 8 === 0) console.log('Finished', level.title, 'at level', id + 1)
     if (id + 1 < levels.length) await click((id + 1) % 8 ? 'Next level' : 'Next chapter')
   }
@@ -87,9 +95,16 @@ try {
   for (const [i, chapter] of chapters.entries()) {
     await click(chapter)
     assert.deepEqual(
-      await dialog.locator('.journal p').allTextContents(),
+      (await dialog.locator('.journal p').allTextContents()).map(t => t.trim()),
       levels.slice(i * 8, i * 8 + 8).map(l => l.line),
     )
+    for (const [k, other] of otherReadings.slice(i * 8, i * 8 + 8).entries()) {
+      if (!other) continue
+      const verse = dialog.locator('.journal p').nth(k)
+      await verse.locator('.two-lines').click()
+      assert.equal((await verse.textContent()).trim(), other.line)
+      await verse.locator('.two-lines').click()
+    }
     assert(await dialog.evaluate(d => d.scrollWidth === d.clientWidth), 'Horizontal overflow in ' + chapter)
   }
   await click('Free play')

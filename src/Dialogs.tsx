@@ -1,10 +1,11 @@
 import { useLayoutEffect } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
-import { dayKey, reading, weekdays, week } from './game/daily'
+import { dayKey, weekdays, week } from './game/daily'
 import { ShareLink } from './SharePuzzle'
-import { chapters, daily, levels } from './game/levels'
+import { chapters, daily, levels, reading, otherReadings } from './game/levels'
 import { freeSlot, nextPuzzle, puzzleAt, type Progress } from './game/progress'
+import { analyze } from './game/rules'
 import { revealLine } from './reveal'
 import type { Level } from './game/types'
 
@@ -108,7 +109,9 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
                 ? 'Fog · Fill a slot to uncover the next one.'
                 : level.custom
                   ? 'Fill the outline to read the message.'
-                  : 'Fill the outline to reveal the story.'}
+                  : analyze(level, level.solution).groups.length > 1
+                    ? 'Fill both outlines to reveal the story.'
+                    : 'Fill the outline to reveal the story.'}
       </p>
       <div className="instructions">
         <p>
@@ -119,7 +122,7 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
               ? 'matching letters together. Connect every word.'
               : level.stars
                 ? 'words together. Cross matching letters on each star.'
-                : 'a word into the outline. Match letters where words cross.'}
+                : 'a word into place. Match letters where words cross.'}
           </span>
         </p>
         <p>
@@ -234,8 +237,9 @@ export function Victory({
       </>
     )
   }
-  const level = custom ?? puzzleAt(progress)
   const free = !custom && id === freeSlot
+  const level = custom ?? (free ? puzzleAt(progress) : reading(id, progress.games[id].board))
+  const another = !custom && otherReadings[id] && progress.readings?.[id]?.length === 1
   const { next, finished } = custom ? { next: id, finished: false } : nextPuzzle(progress)
   const chapter = Math.floor(id / chapterSize)
   const endChapter = !custom && !free && !finished && (id + 1) % chapterSize === 0 && next === id + 1
@@ -286,7 +290,7 @@ export function Victory({
         )}
         <button onClick={onReplay}>
           <RotateCw size={17} />
-          Replay
+          {another ? 'Find the other line' : 'Replay'}
         </button>
       </div>
     </>

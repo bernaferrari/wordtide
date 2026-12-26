@@ -16,8 +16,8 @@ import {
 import { ChapterArt, chapterInks } from './ChapterArt'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
-import { week, weekdays, dayIndex } from './game/daily'
-import { chapterArt, chapters, daily, levels } from './game/levels'
+import { weekdays, dayIndex } from './game/daily'
+import { chapterArt, chapters, daily, levels, otherReadings } from './game/levels'
 import type { Level } from './game/types'
 import { analyze, cells } from './game/rules'
 import { freeSlot, type Progress } from './game/progress'
@@ -120,7 +120,7 @@ export function Miniature({ id = 0, level = levels[id] }: { id?: number; level?:
 function Verse({ id, readings }: { id: number; readings?: number[] }) {
   const [swap, setSwap] = useState(false)
   const alternate = readings?.[swap ? 1 : 0] === 1
-  const { words, line } = alternate ? week[id].reverse! : levels[id]
+  const { words, line } = alternate ? otherReadings[id]! : levels[id]
   const text = line.split(/([A-Za-z]+)/).map((part, i) => {
     const index = words.indexOf(part.toUpperCase())
     return index === -1 ? (

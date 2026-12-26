@@ -287,6 +287,7 @@ async function play(touch) {
         [8, 6, 1],
         [2, 4, 1],
         [1, 8],
+        [0, 0],
       ].map(([x, y, v]) => ({ x, y, vertical: !!v })),
     }
     localStorage.setItem(key, JSON.stringify(save))

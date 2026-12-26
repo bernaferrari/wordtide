@@ -40,14 +40,33 @@ export function storyGraph({ words, start, solution, fixed }: Level) {
   const loose = graph.distance[0]
   // Compare how many tempting placements of loose words need undoing.
   // Repositioning a seated piece is tracked separately in the graph.
-  const falseStarts = graph.edges[0].filter(
+  const wrong = graph.edges[0].filter(
     id => !graph.closer[0].includes(id) && initial.some((slot, i) => slot === -1 && graph.states[id][i] !== -1),
+  )
+  // Count choices for each piece, not permutations of independent moves.
+  // A wrong opening is harder to spot if every remaining loose word
+  // still appears to have somewhere to go after making that placement.
+  const looseWords = initial.flatMap((slot, i) => (slot === -1 ? [i] : []))
+  const forks = looseWords.filter(i => graph.edges[0].filter(id => graph.states[id][i] >= 0).length > 1).length
+  const subtle = wrong.filter(id =>
+    looseWords.every(i => graph.states[id][i] >= 0 || graph.edges[id].some(next => graph.states[next][i] >= 0)),
   ).length
+  const falseStarts = wrong.length
   const pattern = graph.edges
     .map((list, i) => [graph.distance[i], list.length, graph.closer[i].length].join('/'))
     .sort()
     .join('|')
-  return { loose, park, choices, falseStarts, pattern, positions: graph.states.length, solutions: graph.goals.length }
+  return {
+    loose,
+    park,
+    choices,
+    forks,
+    subtle,
+    falseStarts,
+    pattern,
+    positions: graph.states.length,
+    solutions: graph.goals.length,
+  }
 }
 
 // Can you finish by only picking up loose pieces? Explore real placements,

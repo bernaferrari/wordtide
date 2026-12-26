@@ -2,7 +2,7 @@ import { discoveries, storyGraph } from './story-graph.ts'
 import { getHint } from '../src/game/hints.ts'
 import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
-import { chapters, directorsCut, levels } from '../src/game/levels.ts'
+import { chapters, directorsCut, levels, otherReadings, reading } from '../src/game/levels.ts'
 import { layouts } from '../src/game/layouts.ts'
 import { contour } from '../src/game/contour.ts'
 import { alignedTurn, keyOf, turn } from '../src/game/movement.ts'
@@ -71,10 +71,12 @@ assert.equal(chapters.length, 6)
 assert.equal(levels.length, chapters.length * 8)
 assert.equal(layouts.length, levels.length)
 assert.equal(new Set(levels.map(level => level.title)).size, levels.length)
+const exchanges = ['Eleven Fifty', 'Older', 'Three Summers']
+const split = ['Peace Offering', 'The Wait', 'Take Two', 'Landing', 'Our Turn']
 const paths = new Set<string>()
 for (const level of levels) {
   const { title, words, start, solution, fixed } = level
-  assert(words.length >= 3 && words.length <= 6, title)
+  assert(words.length >= 3, title)
   assert.equal(new Set(words).size, words.length, title)
   assert.equal(start.length, words.length, title)
   assert.equal(solution.length, words.length, title)
@@ -113,8 +115,14 @@ for (const level of levels) {
   }
 
   assert(!analyze(level, start).won, title + ' starts solved')
-  assert(analyze(level, solution).won, title + ' does not form a connected crossword')
-  if (title === 'Eleven Fifty') {
+  const result = analyze(level, solution)
+  assert(result.won, title + ' has no valid solution')
+  assert.equal(result.groups.length, split.includes(title) ? 2 : 1, title)
+  assert(
+    result.groups.every(group => group.length >= 2),
+    title + ' has an isolated word',
+  )
+  if (exchanges.includes(title)) {
     assert(!reachable(level, start))
     // There must be room to slide one strip clear without rotating it.
     const mask = shapeFor(level)
@@ -142,15 +150,15 @@ console.log(`Checked ${levels.length} playable puzzles and distinct outlines in 
 const loose = levels.map(({ start, solution }) => start.filter((p, i) => !samePlacement(p, solution[i])).length)
 assert(loose.slice(0, 6).every(n => n === 2))
 assert(loose.every((n, i) => !i || Math.abs(n - loose[i - 1]) <= 1))
-assert.equal(loose.at(-1), 6)
+assert.equal(loose.at(-1), 7)
 const totals = chapters.map((_, i) => loose.slice(i * 8, i * 8 + 8).reduce((a, b) => a + b))
-assert(totals.every((n, i) => !i || (n > totals[i - 1] && n <= totals[i - 1] + 6)))
+assert(totals.every((n, i) => !i || (n > totals[i - 1] && n <= totals[i - 1] + 7)))
 for (const [i, level] of levels.entries()) {
   const { start, solution, words } = level
   const ambiguous = words.filter((_, j) => !samePlacement(start[j], solution[j]))
   for (const word of ambiguous) {
     const competing = ambiguous.filter(w => w.length === word.length)
-    assert(competing.length <= (i < 10 ? 2 : 3), 'Too many equal-length choices in ' + level.title)
+    assert(competing.length <= (i < 10 ? 2 : i < 25 ? 3 : 4), 'Too many equal-length choices in ' + level.title)
   }
 }
 console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
@@ -159,7 +167,7 @@ console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
 // choices, even when a chapter keeps the same number of loose pieces.
 const graphs = levels.map(storyGraph)
 for (const [i, graph] of graphs.entries()) {
-  assert.equal(graph.park, levels[i].title === 'Eleven Fifty')
+  assert.equal(graph.park, exchanges.includes(levels[i].title))
   assert.equal(graph.loose, loose[i] + Number(graph.park), levels[i].title + ' has no direct filling')
   assert(!levels[i].stars && !levels[i].openWater && !levels[i].fog && !levels[i].linked)
   if (i >= 2) {
@@ -169,6 +177,13 @@ for (const [i, graph] of graphs.entries()) {
     )
   }
 }
+// A wall of forced moves and a genuine choice can have the same
+// number of opening moves. Check ambiguity for each individual word.
+assert.equal(graphs[0].forks, 0)
+assert(graphs.slice(0, 8).every(g => g.subtle === 0))
+assert(graphs[46].forks === 7 && graphs[46].subtle >= 4)
+assert(graphs[47].forks === 7 && graphs[47].subtle >= 4)
+assert(graphs.slice(-8).filter(g => g.subtle > 0).length >= 4)
 assert.equal(graphs[11].solutions, 2)
 assert.equal(graphs[14].solutions, 2)
 assert.equal(graphs[14].falseStarts, 0)
@@ -203,12 +218,25 @@ assert.deepEqual(levels.at(-1)!.solution.slice(0, 3), levels[0].solution)
 // forced fits, with a breather after the double reversal on the beach.
 const decisions = levels.map(discoveries)
 assert(decisions.slice(0, 6).every(result => result.single))
-assert(decisions.filter(result => result.single).length <= 30)
-assert(decisions.filter(result => !result.keep).length >= 7)
+assert(decisions.filter(result => result.single).length <= 20)
+assert(decisions.filter(result => !result.keep).length >= 10)
 assert(decisions[31].safe && decisions[32].safe)
+assert.deepEqual(decisions[25].doubleChecks, ['MAKE'])
+assert.deepEqual(decisions[34].doubleChecks, ['SEE'])
 assert.deepEqual(decisions[42].doubleChecks, ['SWEET'])
 assert(graphs.filter(graph => graph.solutions > 1).length >= 5)
-assert(new Set(decisions.map(result => result.signature)).size >= 30)
+assert(new Set(decisions.map(result => result.signature)).size >= 36)
+assert.equal(otherReadings.filter(Boolean).length, 4)
+for (const [i, other] of otherReadings.entries()) {
+  if (!other) continue
+  assert.equal(graphs[i].solutions, 2)
+  assert(analyze(levels[i], other.solution).won)
+  assert.equal(reading(i, levels[i].solution), levels[i])
+  assert.equal(reading(i, other.solution), other)
+  const tokens = other.line.toUpperCase().match(/[A-Z]+/g) ?? []
+  for (const word of other.words) assert.equal(tokens.filter(t => t === word).length, 1)
+}
+for (const i of [4, 9]) assert.equal(levels[i].line.split('“')[1].match(/[a-z]+/gi)?.length, 7)
 assert.equal(directorsCut.length, 12)
 assert(new Set(directorsCut.map(l => discoveries(l).signature)).size >= 11)
 for (const level of directorsCut) {

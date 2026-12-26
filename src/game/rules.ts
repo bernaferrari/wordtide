@@ -1,6 +1,5 @@
 import { intact, partner, playRows } from './pieces.ts'
 import { waterMoves } from './water.ts'
-import { shapeFor } from './shapes.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
 export function cells(word: string, p: Placement): Pos[] {
@@ -122,13 +121,15 @@ export function analyze(level: Level, board: Placement[]) {
     }
   })
   const lit = level.stars?.filter(p => crossings.some(c => c.x === p.x && c.y === p.y)) ?? []
+  // Every slot must be occupied by a whole word. Parallel overlap is
+  // illegal, so two pieces cannot claim the same slot. Separate outlines
+  // share a word pool, while the two free-form modes still require a join.
   const won =
     valid &&
-    groups.length === 1 &&
-    (level.stars
-      ? lit.length === level.stars.length
-      : level.openWater ||
-        (![...occupied.keys()].some(id => id >= 81) &&
-          shapeFor(level).every((row, y) => row.every((required, x) => required === occupied.has(y * 9 + x)))))
+    (level.stars || level.openWater
+      ? groups.length === 1 && (!level.stars || lit.length === level.stars.length)
+      : board.every((p, i) =>
+          level.solution.some((slot, j) => level.words[i].length === level.words[j].length && samePlacement(p, slot)),
+        ))
   return { won, groups, crossings, lit }
 }

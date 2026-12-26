@@ -247,7 +247,7 @@ async function play(browser, url, mobile) {
   await heading('Return Post')
   await activate(/First Light Again/)
   await heading('First Light Again')
-  assert.equal(await page.locator('[data-word]').count(), 6)
+  assert.equal(await page.locator('[data-word]').count(), 7)
   for (let i = 0; i < 8; i++) {
     await activate('Hint')
     await button(/^Place \w+ here$/).waitFor()

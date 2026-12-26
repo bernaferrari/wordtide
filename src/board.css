@@ -29,6 +29,17 @@
   --light: #9bacff;
 }
 
+.color-6 {
+  --start: #e960bc;
+  --end: #c9449c;
+  --light: #ff9ee4;
+}
+.color-7 {
+  --start: #cfa326;
+  --end: #bb790d;
+  --light: #ffdd78;
+}
+
 .board-shell {
   --radius: calc(0.5 * var(--cell));
   --gap: calc(0.095 * var(--cell));

@@ -1,5 +1,4 @@
-import { samePlacement } from './rules.ts'
-import type { Level, Placement } from './types.ts'
+import type { Level } from './types.ts'
 
 // The first two pieces can exchange places on a two-reading day. Their
 // order on the board determines the sentence, regardless of move order.
@@ -97,8 +96,3 @@ export const week = [
     'Where does the cat belong?',
   ),
 ]
-
-export function reading(id: number, board: Placement[]) {
-  const { level, reverse } = week[id]
-  return reverse && samePlacement(board[0], reverse.solution[0]) ? reverse : level
-}

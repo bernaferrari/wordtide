@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { directorsCut } from '../src/game/levels.ts'
+import { directorsCut, otherReadings } from '../src/game/levels.ts'
 
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
@@ -87,7 +87,7 @@ try {
       await page.keyboard.press('h')
     }
     await page.getByRole('dialog').waitFor()
-    assert.equal(await page.locator('.poem').getAttribute('aria-label'), level.line)
+    assert.equal(await page.locator('.poem').getAttribute('aria-label'), id === 3 ? otherReadings[11].line : level.line)
     if (id === 3)
       assert.equal(await page.locator('[data-word="TAKE"][aria-label*="down from row 2, column 7"]').count(), 1)
     console.log('Solved', level.title)

@@ -51,40 +51,67 @@ const composed = {
   2: board('D5H F2H A9H', 'D5H F2V D5V'),
   // Both words turn in place. Either order works.
   5: board('D3V G4H B3V', 'B5H G4V B3V'),
+  // Give the first empty board a single long spine. On the platform,
+  // even the order of the two long pieces is an open question.
+  10: board('A1H I3V B9H', 'F2V D3V B5H'),
+  13: board('I3V A4V G1V C9H', 'F4V C5H D3V B3H'),
+  // Two halves of a pear. HALF and PEAR must share the smaller cross.
+  14: board('C8H I2V A4V E1H', 'C8H G3V D2V B3H', 0),
   // STILL and SMALL look alike. COAT needs the A, not the I.
   11: board('C1H C9H I3V D5H', 'B7H B3H F3V D5H'),
   // The key starts in the pot's place. The E in BENEATH gives it away.
   16: board('I2V C5V F2V C9H', 'B5H E3H F2V C5V', 2),
+  // Move WHOLE to free the first letter of SNOWS.
+  18: board('I4V C3V C9H C1H', 'G4V C6H E4V C3V'),
   19: board('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
-  // A first closed loop, then one with no anchor, then a window.
-  20: board('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
+  // Three closed loops, ending with a window.
+  20: board('C1H A3V I3V D9H', 'D4H F3V D3V C7H'),
   31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
-  46: board('B9H H6V A3V I1V B2H', 'F5V D5H D1V G1V B2H', 4),
+  46: board('I2V D3H B9H A4V C1H I7V', 'F6H F4V B4H B7H C2V A2H'),
   // Lift the map to uncover RED. The next puzzle begins with a bare outline.
   21: board('D1H C4H C6H I3V', 'E2V G5V C6H C4H'),
   22: board('A3V I3V E9H C1V', 'F1V D5H C7H D5V'),
   // Revisit the key's discovery. FIGHT can turn on its F, PAPER on its E.
   23: board('E9H F1H A2V D3H', 'D3H H3V B7H D3V'),
   38: board('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H'),
+  // A single shared pool. Which of the three four-letter words can
+  // complete THOUGHT without stranding the other half?
+  24: board('H2V A1H A9H F3V A7H', 'H2V D8H B5H B3V E2H', 0),
   // The map survives the repair. Three short pieces compete for the other arms.
   25: board('A3V I5V C1H F4H', 'F4V C6H C4V F4H'),
+  // PAIR gives the A and TIE gives the E. Either clue alone fits two words.
+  26: board('C1H D9H A3H I5V E4V', 'B6H G3V E4H C5V E4V', 4),
+  // Both halves now begin empty. The next puzzle brings them together.
+  28: board('C1H A4V I4V E9H', 'D3H G3V C7H D5V'),
   // STUCK is the only bridge between the two sides of the hug.
-  29: board('A3H E6H D1H C9H A5V', 'A3H E6H E3V C2V G5V'),
+  29: board('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'),
   // REACH and BEACH cross perfectly at C, but the R belongs at the top.
   30: board('C6H F3V I7V A1V', 'F3V C6H D5V C3H'),
   // The kite takes off with the same turn that unfolded the instructions.
   33: board('E2V B4V I3V G4V', 'E2V B4H E2H D7H'),
   34: board('A3V E1H I4V D2V', 'D2V F5V D3H C6H'),
+  // SEA fits the S and ONE fits the E. Only SEE has both.
+  35: board('A7H I6V A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
+  // LOOK and GONE appear to agree on O, just like REACH and BEACH.
+  37: board('A6H B1H F5V H5V B5V', 'B5V D4H D3V I3V A6H'),
   // Both versions of the kitchen work. ONE and SEE each end in E.
   36: board('A5V I5V B1H E9H', 'G2V B8H B4H D4V'),
-  39: board('I6V C9H E1H A4V F3H', 'I6V E6H A2H E2V D4H', 0),
+  39: board('F3H C9H E1H A4V C4V', 'I6V E6H A2H E2V D4H'),
+  40: board('A4H A1H I4V G6V A9H B7H', 'A4H G1V A8H C3V A4V F2H', 0),
+  // A left sock in each half. The three spare four-letter pieces can
+  // travel between the two outlines.
+  41: board('B3V A1H F2V I6V G6V A8H I1V', 'B3V B6H F2V E2H E6V B9H E4H', 0),
   // GONE has to leave before HERE can arrive.
   42: board('H6V D3H A3V I2V', 'D5H C7H F2V D3H'),
   // The E of BITE and the T of LAST together identify SWEET.
   43: board('C1H C9H A1V I1V I6V', 'H4V A6H E5H E3V C3V'),
   44: board('B1H C9H I4V D4V A2V', 'D5H B3V B7H D4V H1V'),
+  // After two exchanges, three summers rotate through three places.
+  45: board('B5H B7H H1V A1H B9H', 'H1V B5H B7H C3V C3H'),
+  // One piece of blue paper becomes two letters, four words on each side.
+  47: board('D1H G7H I2V C2V E9H A9H A1V E3V', 'D1H F5H A6H B3V F3V A6V H1V D4V', 0),
   // At the other end of the story, the whole first puzzle fits inside the last.
-  48: board('I2V D1H A4V I7V B1V A9H', 'C3H E3V E6H C5V C7H G5V'),
+  48: board('I5V C1H A1V I1V F4H A9H D4V', 'C3H E3V E6H C5V C7H G5V A6H'),
 }
 
 // Make one proposal per meeting between a new word and an existing letter.
@@ -256,8 +283,8 @@ function stage(words, target, number, seated) {
     .map((_, i) => i)
     .filter(i => i !== seated)
     .sort((a, b) => words[b].length - words[a].length)
-  // Introduce empty starts with the longest strip already facing its slot.
-  const firstEmpty = number === 17 || number === 18
+  // The first empty board in the attic has one turn.
+  const firstEmpty = number === 17
   const desiredTurns = firstEmpty ? 1 : Math.min(indices.length - 1, Math.floor((number + 3) / 10) + 1)
   const start = Array(words.length).fill(null)
   let base = 0,
@@ -318,15 +345,10 @@ function stage(words, target, number, seated) {
 
 // Shape a few key discoveries without changing the rules. On the train,
 // two words can trade places. Shortcut brings that idea back with no
-// false openings. Give the player one helpful crossing before a trio of
-// same-length words in New Tail and again on the first board of Liftoff.
+// false openings.
 const openings = {
   12: { seat: 'TRAIN', falseStarts: 1, solutions: 2 },
-  14: { seat: 'BIGGER', falseStarts: 2 },
   15: { seat: 'EVEN', falseStarts: 0, solutions: 2 },
-  24: { seat: 'THOUGHT', falseStarts: 2 },
-  26: { seat: 'THREE', falseStarts: 3 },
-  43: { seat: 'BAKERY', falseStarts: 4 },
 }
 
 function makeLayout(verse, number) {
@@ -338,7 +360,7 @@ function makeLayout(verse, number) {
   const candidates = designs(words, shapes, number)
   // The first chapter teaches crossings with a movable word already in
   // place. Occasional fixed words break up the loose-board challenges.
-  const lock = [9, 12, 24, 27, 32, 35, 37, 39, 40, 45, 47].includes(number)
+  const lock = [9, 12, 27, 32].includes(number)
   const seated = number <= 16 || lock || [21, 25].includes(number)
   const opening = openings[number]
   const anchors = opening ? [words.indexOf(opening.seat)] : seated ? words.map((_, i) => i) : [-1]
@@ -434,7 +456,7 @@ for (const [i, verse] of verses.entries()) {
     continue
   }
   const rings = validate(verse, layout)
-  if (rings) console.log('Ring on level', i + 1)
+  if (rings > 0) console.log('Ring on level', i + 1)
   if (preview && (!levelFilter || levelFilter === i + 1)) show(verse, layout, i + 1)
   const { start, solution, fixed } = layout
   const fixedArg = fixed.length ? ', ' + fixed[0] : ''
@@ -459,7 +481,7 @@ function parse(codes: string): Placement[] {
   }))
 }
 
-function layout(start: string, solution: string, fixed?: number): Layout {
+export function layout(start: string, solution: string, fixed?: number): Layout {
   return { start: parse(start), solution: parse(solution), fixed: fixed == null ? [] : [fixed] }
 }
 
