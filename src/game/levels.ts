@@ -6,8 +6,11 @@ import { verses } from './verses.ts'
 
 export { chapters } from './verses.ts'
 
-// Teach the base game first. Then give the player either complete freedom
-// or just the crossings, leaving them to discover the rest of the shape.
+// The story has one rule throughout. The old rotating rules are still
+// available for comparison by opening the game with ?variations.
+export const story: Level[] = verses.map((verse, i) => ({ ...verse, ...layouts[i] }))
+export const alternate = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('variations')
+
 const openWater = new Set([6, 11, 16, 19, 24, 28, 32, 34, 39, 43, 46])
 const constellations: Record<number, string> = {
   8: 'FIRST',
@@ -23,8 +26,8 @@ const constellations: Record<number, string> = {
   47: 'PAPER',
 }
 
-export const levels: Level[] = verses.map((verse, i) => {
-  const level: Level = { ...verse, ...layouts[i] }
+export const variations: Level[] = story.map((base, i) => {
+  const level: Level = { ...base }
   if ([13, 22, 25, 33, 40, 42].includes(i + 1)) return linkStory(level)
   if ([10, 14, 20, 26, 31, 36, 45].includes(i + 1)) level.fog = true
   if (openWater.has(i + 1)) level.openWater = true
@@ -38,3 +41,5 @@ export const levels: Level[] = verses.map((verse, i) => {
   }
   return level
 })
+
+export const levels = alternate ? variations : story

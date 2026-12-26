@@ -14,7 +14,9 @@ import {
   VolumeX,
   Waves,
   Sparkle,
+  X,
 } from 'lucide-react'
+import { Currents, currentRoute } from './trials/Currents'
 import { Studio } from './Studio'
 import { draftFor, makePuzzle, type Draft } from './game/composer'
 import { parsePuzzleHash } from './game/share'
@@ -53,6 +55,7 @@ function clearLink() {
 
 function App() {
   const [progress, dispatch] = useReducer(progressReducer, undefined, loadProgress)
+  const [route, setRoute] = useState<ReturnType<typeof currentRoute>>(currentRoute)
   const [draft, setDraft] = useState<Draft>()
   const [custom, setCustom] = useState<CustomPlay | undefined>(incomingPuzzle)
   const [invalidAtStart] = useState(() => window.location.hash.startsWith('#play=') && !custom)
@@ -77,7 +80,7 @@ function App() {
   const victory = useRef<number | undefined>(undefined)
   const chapter = current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)
   const stage = current === freeSlot ? progress.freeRound : current
-  const showGuide = progress.guide ?? (!custom && current < 3)
+  const showGuide = progress.guide ?? (!custom && current < 2)
   const guide = useMemo(() => (showGuide && !won ? guideMove(level, board) : null), [level, board, showGuide, won])
   const switchControl = (
     <PreferenceSwitch
@@ -91,9 +94,10 @@ function App() {
   const atStart = board.every((p, i) => samePlacement(p, level.start[i]))
 
   useLayoutEffect(() => {
+    if (route) return
     stopFlight.current = arrive(boardArea.current!, flight)
     return stopFlight.current
-  }, [flight])
+  }, [flight, route])
   useEffect(() => {
     saveProgress(progress)
   }, [progress])
@@ -136,14 +140,19 @@ function App() {
     }
     if (invalidAtStart) invalid()
     function follow() {
-      if (window.location.hash && !window.location.hash.startsWith('#play=')) return
+      const destination = currentRoute()
+      const levels = window.location.hash === '#levels'
+      if (!destination && !levels && window.location.hash && !window.location.hash.startsWith('#play=')) return
+      setRoute(destination)
+      if (levels)
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
       const incoming = incomingPuzzle()
       clear()
-      if (window.location.hash && !incoming) invalid()
+      if (window.location.hash.startsWith('#play=') && !incoming) invalid()
       stopFlight.current?.()
       setCustom(incoming)
       setPulse(null)
-      setModal(null)
+      setModal(levels ? 'levels' : null)
       setFlight({ kind: 'intro', from: [] })
       setDeal(n => n + 1)
     }
@@ -283,7 +292,7 @@ function App() {
 
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
-      if (modal || e.altKey || e.repeat) return
+      if (route || modal || e.altKey || e.repeat) return
       if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault()
         undo()
@@ -307,7 +316,12 @@ function App() {
       }
       return 'Move ' + word + ' to the dotted outline, or tap Place.'
     }
-    if (guide) return guide.text
+    if (guide) {
+      if (progress.guide) return guide.text
+      if (atStart && current === 0) return 'Drag TIDE to match the D’s.'
+      if (atStart && current === 1) return guide.text
+      return ''
+    }
     if (level.openWater) {
       if (result.groups.length === board.length) return 'Build your own crossword. Join matching letters anywhere.'
       if (result.groups.length === 2) return 'Connect the two groups at a matching letter.'
@@ -327,28 +341,28 @@ function App() {
         ? 'One star left. Cross two words there.'
         : left + ' stars left. Cross matching letters on each.'
     }
-    const placed = board.filter((p, i) => slotsFor(level, i).some(q => samePlacement(p, q))).length
     if (level.linked && atStart)
       return level.linked.map(i => level.words[i]).join(' and ') + ' move together. Drag either word.'
-    if (level.fog && placed < board.length - 1) return 'Fill the visible outline to clear the fog.'
-    if (result.groups.length === 1) return 'You’ve joined the words. Now fill the whole outline.'
-    if (placed === board.length - 1) return 'One space left. Check the crossing letters.'
-    if (atStart && !custom) {
-      if (current === 1) return 'Drag a word into the outline. It turns to fit.'
-      if (current === 3) return 'Drag matching letters together. The word turns to fit.'
-      if (current === 4) return 'Tap a word to turn it. Drag it into the outline.'
-      if (current === 6) return 'Equal lengths? Check the crossing letters.'
-      if (level.fixed.length) return level.words[level.fixed[0]] + ' is anchored. Build around it.'
-      if (current === 16) return 'Count the dots. Which space fits WEATHER?'
-      if (current === 17) return 'Two words have five letters. Check the crossings.'
-      if (placed === 0) return 'Fit a word into the outline. Tap to turn it.'
-      return 'Drag matching letters together to fill the outline.'
+    if (level.fog) {
+      const placed = board.filter((p, i) => slotsFor(level, i).some(q => samePlacement(p, q))).length
+      if (placed < board.length - 1) return 'Fill the visible outline to clear the fog.'
     }
-    if (!placed) return 'Fit the words inside the outline. Tap to rotate.'
-    return placed + ' of ' + board.length + ' spaces filled. Match letters where words cross.'
+    if (result.groups.length === 1) return 'Fit every word inside the outline.'
+    if (atStart && custom) return 'Fit the words into the outline.'
+    if (atStart && current === 0) return 'Drag matching letters together.'
+    if (atStart && current === 1) return 'Tap a word to turn it.'
+    if (atStart && current === 8 && level.fixed.length) return 'The anchor holds LETTER in place.'
+    return ''
   }
 
+  if (route) return <Currents route={route} sound={sound} toggleSound={toggleSound} still={progress.still} />
+
   const prompt = instructions()
+  const story = !custom && current !== freeSlot
+  const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
+  const menuLabel = preview ? 'Editor' : 'Levels'
+  const undoLabel = hint ? 'Cancel' : 'Undo'
+  const hintLabel = won ? 'Next' : hint ? 'Place' : 'Hint'
 
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
@@ -367,7 +381,7 @@ function App() {
       <header className="topbar" inert={!!modal}>
         <div className="brand">
           <img src="./letterdrift.svg" alt="" />
-          Letterdrift
+          <span className={story && current > 0 ? 'sr-only' : undefined}>Letterdrift</span>
         </div>
         <div className="options">
           <button
@@ -384,7 +398,7 @@ function App() {
       </header>
       <div className="play" inert={!!modal}>
         <div key={'heading-' + deal} className="heading" aria-live="polite">
-          <div className="eyebrow stage-name">
+          <div className={simple ? 'sr-only' : 'eyebrow stage-name'}>
             <span className="level-title">
               {custom?.shared
                 ? 'Shared'
@@ -419,7 +433,7 @@ function App() {
               </span>
             )}
           </div>
-          <h1 className={custom ? 'custom-title' : undefined}>{level.title}</h1>
+          <h1 className={custom ? 'custom-title' : simple ? 'story-title' : undefined}>{level.title}</h1>
         </div>
         <Board
           ref={boardArea}
@@ -437,7 +451,7 @@ function App() {
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
             {won ? (
               <button className="continue" onClick={() => open('win')}>
-                Level complete <ArrowRight size={19} />
+                Read the line <ArrowRight size={19} />
               </button>
             ) : (
               <span key={prompt}>
@@ -456,25 +470,35 @@ function App() {
             )}
           </div>
           <nav className="toolbar" aria-label="Puzzle controls">
-            <button className="levels-action" onClick={() => open(preview ? 'studio' : 'levels')}>
+            <button
+              className="levels-action"
+              title={menuLabel}
+              aria-label={menuLabel}
+              onClick={() => open(preview ? 'studio' : 'levels')}>
               <span className="round">{preview ? <PenLine /> : <LayoutGrid />}</span>
-              {preview ? 'Editor' : 'Levels'}
+              {preview && <span className="action-label">{menuLabel}</span>}
             </button>
-            <button onClick={undo} className="undo-action" disabled={!history.length && !hint}>
-              <span className="round">
-                <Undo2 />
-              </span>
-              {hint ? 'Cancel' : 'Undo'}
+            <button
+              onClick={undo}
+              title={undoLabel}
+              aria-label={undoLabel}
+              className="undo-action"
+              disabled={!history.length && !hint}>
+              <span className="round">{hint ? <X /> : <Undo2 />}</span>
+              {hint && <span className="action-label">{undoLabel}</span>}
             </button>
-            <button onClick={reset} className="reset-action" disabled={atStart}>
+            <button onClick={reset} className="reset-action" title="Reset" aria-label="Reset" disabled={atStart}>
               <span className="round">
                 <RotateCcw />
               </span>
-              Reset
             </button>
-            <button onClick={won ? () => open('win') : suggest} className="hint-button">
+            <button
+              onClick={won ? () => open('win') : suggest}
+              className="hint-button"
+              title={hintLabel}
+              aria-label={hintLabel}>
               <span className="round">{won ? <ArrowRight /> : hint ? <Check /> : <Lightbulb />}</span>
-              {won ? 'Next' : hint ? 'Place' : 'Hint'}
+              {hint && <span className="action-label">{hintLabel}</span>}
             </button>
           </nav>
         </div>

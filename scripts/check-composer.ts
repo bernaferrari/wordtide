@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { arrange, choices, draftFor, layoutsFor, makePuzzle, modes, readDraft } from '../src/game/composer.ts'
 import { puzzleHash, parsePuzzleHash } from '../src/game/share.ts'
-import { levels } from '../src/game/levels.ts'
+import { variations as levels } from '../src/game/levels.ts'
 import { getHint } from '../src/game/hints.ts'
 import { intact, partner, placed } from '../src/game/pieces.ts'
 import { analyze, canPlace, slotMoves, visibleSlots } from '../src/game/rules.ts'

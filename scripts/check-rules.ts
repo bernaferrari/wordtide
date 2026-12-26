@@ -83,6 +83,33 @@ function followHints(puzzle: Level, initial: Placement[]) {
   return seen.size
 }
 
+// A player who finds the second reading gets to keep it. Verify both
+// entry points and every subsequent hint against the actual win check.
+for (const [id, a, b] of [
+  [11, 'TAKE', 'SAME'],
+  [14, 'HOME', 'NAME'],
+] as const) {
+  const puzzle = levels[id]
+  const i = puzzle.words.indexOf(a)
+  const j = puzzle.words.indexOf(b)
+  const target = puzzle.solution.slice()
+  target[i] = puzzle.solution[j]
+  target[j] = puzzle.solution[i]
+  assert(analyze(puzzle, target).won)
+  for (const first of [i, j]) {
+    const board = puzzle.start.slice()
+    assert(canPlace(puzzle, board, first, target[first]))
+    board[first] = target[first]
+    for (let remaining = 2; remaining > 0; remaining--) {
+      const move = getHint(puzzle, board)
+      assert(move)
+      assert.deepEqual(move.to, target[move.index])
+      board[move.index] = move.to
+    }
+    assert(analyze(puzzle, board).won)
+  }
+}
+
 assert.equal(followHints(level, start), 2)
 const swapped = [across(4, 5), down(0, 2), across(2, 2)]
 assert(solution.every((p, i) => !canPlace(level, swapped, i, p)))

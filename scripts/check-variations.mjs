@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-const url = process.env.LETTERDRIFT_URL || new URL('../Letterdrift.html', import.meta.url).href
+const target = new URL(process.env.LETTERDRIFT_URL || new URL('../Letterdrift.html', import.meta.url))
+target.searchParams.set('variations', '1')
+const url = target.href
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 
 async function play({ touch, firstMapOnly = false }) {
@@ -17,7 +19,7 @@ async function play({ touch, firstMapOnly = false }) {
   page.on('pageerror', e => errors.push(e.message))
   const press = el => (touch ? el.tap() : el.click())
   const button = name => page.getByRole('button', { name, exact: true })
-  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('letterdrift.variations.1')))
   const dialog = page.getByRole('dialog')
   const board = page.locator('.board')
   const cdp = touch && (await page.context().newCDPSession(page))
@@ -25,7 +27,7 @@ async function play({ touch, firstMapOnly = false }) {
   async function open(id) {
     await press(page.locator(`[data-level="${id}"]`))
     await dialog.waitFor({ state: 'hidden' })
-    await page.waitForFunction(id => JSON.parse(localStorage.getItem('wordtide.progress.1')).current === id, id)
+    await page.waitForFunction(id => JSON.parse(localStorage.getItem('letterdrift.variations.1')).current === id, id)
   }
   async function letter(word, char) {
     const box = await board.locator(`[data-word="${word}"] .tile`).nth(word.indexOf(char)).boundingBox()
@@ -117,7 +119,7 @@ async function play({ touch, firstMapOnly = false }) {
     await button('Place').waitFor({ state: 'hidden' })
   }
   await checkStars(0)
-  await join('TAKE', 'T', 'TRAIN')
+  await join('TAKE', 'A', 'TRAIN')
   await checkStars(1)
   await press(button('Undo'))
   await checkStars(0)
@@ -126,7 +128,7 @@ async function play({ touch, firstMapOnly = false }) {
 
   // A saved crossing should light up immediately when returning to the puzzle.
   await page.waitForFunction(
-    () => JSON.parse(localStorage.getItem('wordtide.progress.1')).games[11]?.history.length === 1,
+    () => JSON.parse(localStorage.getItem('letterdrift.variations.1')).games[11]?.history.length === 1,
   )
   const partial = (await save()).games[11].board
   await page.reload()

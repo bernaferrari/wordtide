@@ -1,11 +1,11 @@
 import { intact } from './pieces.ts'
 import { freePlay } from './freeplay.ts'
-import { levels } from './levels.ts'
+import { alternate, levels } from './levels.ts'
 import { analyze, canPlace } from './rules.ts'
 import type { Level, Placement } from './types.ts'
 
 // Keep the original key so returning players retain their games and preferences.
-const storageKey = 'wordtide.progress.1'
+const storageKey = alternate ? 'letterdrift.variations.1' : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
 const edition = 'letters'
 // Free play reuses one save slot. Story positions and journal entries are

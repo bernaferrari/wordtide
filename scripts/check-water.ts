@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { levels } from '../src/game/levels.ts'
+import { variations as levels } from '../src/game/levels.ts'
 import { getHint } from '../src/game/hints.ts'
 import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/rules.ts'
 import { waterMoves } from '../src/game/water.ts'

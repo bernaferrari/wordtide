@@ -3,6 +3,7 @@
 // Add --preview to inspect the layouts without changing the generated file.
 // Add --level=12 to inspect just one puzzle. No random seed is needed.
 import { writeFile } from 'node:fs/promises'
+import { storyGraph } from './story-graph.ts'
 import { verses } from '../src/game/verses.ts'
 import assert from 'node:assert/strict'
 
@@ -273,6 +274,20 @@ function stage(words, target, number, seated) {
   return best
 }
 
+// Shape a few key discoveries without changing the rules. On the train,
+// two words can trade places. Shortcut brings that idea back with no
+// false openings. Give the player one helpful crossing before a trio of
+// same-length words in New Tail and again on the first board of Liftoff.
+const openings = {
+  12: { seat: 'TRAIN', falseStarts: 1, solutions: 2 },
+  14: { seat: 'BIGGER', falseStarts: 2 },
+  15: { seat: 'EVEN', falseStarts: 0, solutions: 2 },
+  24: { seat: 'THOUGHT', falseStarts: 2 },
+  26: { seat: 'THREE', falseStarts: 3 },
+  33: { seat: 'TWELVE', falseStarts: 2 },
+  43: { seat: 'BAKERY', falseStarts: 4 },
+}
+
 function makeLayout(verse, number) {
   if (tutorial[number - 1]) return tutorial[number - 1]
   const words = verse.words
@@ -284,12 +299,17 @@ function makeLayout(verse, number) {
   // place. Occasional fixed words break up the loose-board challenges.
   const lock = [9, 12, 16, 20, 24, 27, 32, 35, 37, 39, 40, 45, 46, 47].includes(number)
   const seated = number <= 16 || lock || [19, 21, 23, 25].includes(number)
-  const anchors = seated ? words.map((_, i) => i) : [-1]
+  const opening = openings[number]
+  const anchors = opening ? [words.indexOf(opening.seat)] : seated ? words.map((_, i) => i) : [-1]
   let best = null
   for (const target of candidates.slice(0, 80)) {
     if (best && target.cost > best.cost + 5) break
     for (const i of anchors) {
       const layout = stage(words, target, number, i)
+      if (layout && opening) {
+        const graph = storyGraph({ ...verse, ...layout, fixed: [] })
+        if (graph.solutions !== (opening.solutions ?? 1) || graph.falseStarts !== opening.falseStarts) continue
+      }
       if (layout && (!best || layout.cost < best.cost)) best = { ...layout, fixed: lock ? [i] : [] }
     }
   }

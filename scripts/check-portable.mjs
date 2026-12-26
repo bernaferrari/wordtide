@@ -30,6 +30,10 @@ try {
   for (const [id, level] of levels.entries()) {
     assert.equal(await page.locator('h1').textContent(), level.title)
     assert.equal(await page.locator('.level-title').textContent(), 'Level ' + String(id + 1).padStart(2, '0'))
+    if (id >= 2 && id !== 8) {
+      assert.equal(await page.locator('.guidance').textContent(), '', level.title + ' has an unexpected prompt')
+      assert.equal(await page.locator('.tile.focus-pair').count(), 0)
+    }
     const box = await page.locator('.toolbar').boundingBox()
     assert(box && box.y + box.height <= 844, 'Controls below viewport in ' + level.title)
     for (let i = 0; i < 8; i++) {

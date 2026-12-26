@@ -117,16 +117,13 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
               ? 'matching letters together. Connect every word.'
               : level.stars
                 ? 'words together. Cross matching letters on each star.'
-                : 'a word by any letter. It turns to fit the outline.'}
+                : 'a word into the outline. Match letters where words cross.'}
           </span>
         </p>
         <p>
           <RotateCw />
           <span>
-            <b>Tap</b>{' '}
-            {level.linked
-              ? 'either linked word to turn the whole pair.'
-              : 'a word to rotate it. Cross at matching letters.'}
+            <b>Tap</b> {level.linked ? 'either linked word to turn the whole pair.' : 'any letter to turn the word.'}
           </span>
         </p>
         <p>
@@ -135,10 +132,12 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
             <b>Hint</b> previews a move. <b>Place</b> makes it.
           </span>
         </p>
-        <p>
-          <Anchor />
-          <span>Anchored words stay put.</span>
-        </p>
+        {level.fixed.length > 0 && (
+          <p>
+            <Anchor />
+            <span>Anchored words stay put.</span>
+          </p>
+        )}
       </div>
       <p className="keyboard-info">
         Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.
@@ -182,18 +181,13 @@ export function Victory({
   const allInChapter = levels
     .slice(chapter * chapterSize, (chapter + 1) * chapterSize)
     .every((_, i) => progress.solved.includes(chapter * chapterSize + i))
+  const milestone = finished || (endChapter && allInChapter)
   return (
     <>
-      <span className="eyebrow">
-        {custom
-          ? 'Message revealed'
-          : free
-            ? 'Free play'
-            : finished
-              ? 'Story complete'
-              : 'Level ' + number(id) + ' complete'}
-      </span>
-      <h2 id="dialog-title">
+      {(custom || free || finished) && (
+        <span className="eyebrow">{custom ? 'Message revealed' : free ? 'Free play' : 'Story complete'}</span>
+      )}
+      <h2 id="dialog-title" className={custom || free || milestone ? undefined : 'sr-only'}>
         {finished
           ? 'The letters come home'
           : endChapter && allInChapter

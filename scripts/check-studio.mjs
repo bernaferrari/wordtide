@@ -15,7 +15,7 @@ try {
   page.setDefaultTimeout(7500)
   const btn = name => page.getByRole('button', { name, exact: true })
   const tap = name => btn(name).tap()
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('letterdrift.variations.1')))
   const words = () => page.locator('.design .word').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))
   const solve = async line => {
     for (let i = 0; i < 8; i++) {
@@ -26,7 +26,7 @@ try {
     await page.locator('.win').waitFor()
     assert.equal(await page.locator('.poem').getAttribute('aria-label'), line)
   }
-  await page.goto(new URL('../Letterdrift.html', import.meta.url).href)
+  await page.goto(new URL('../Letterdrift.html?variations', import.meta.url).href)
   await tap('Mute sound')
   await tap('Hint')
   await tap('Place')

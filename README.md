@@ -7,21 +7,17 @@ Open **Letterdrift.html** in a browser to play offline. The game saves progress 
 ## Play
 
 - Fill the outline exactly. Each dot holds one letter. Where two words cross, their letters must match.
-- **Open Water** starts at level 6. Connect all the words anywhere on the board. More than one crossword can work.
-- **Star Map** starts at level 8. Cross matching letters on every gold star and connect all the words. A dark circle shows where a letter is waiting for a match. A filled gold circle marks a lit star.
-- **Fog** starts at level 10. Fit a word in the visible outline to uncover the branches that cross it.
-- **Linked Words** starts at level 13. The chain marks two strips that stay together. Grab either strip to move both, or tap to turn the pair.
 - Grab a word by any letter. The spaces it can fit light up. Drag onto one and release when the word snaps into place. It turns to fit when the crossings match. You can pull away to set a word aside.
 - Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
-- Guided play highlights the first three puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
-- In **Levels**, swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. Look for puzzle outlines, waves and constellations. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
+- Guided play highlights the first two puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
+- In **Levels**, swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
 - Finish the story to unlock **Free play**. Choose **Keep playing** after the last line or **Free play** in Levels. The game reshuffles the story puzzles with new starting positions, orientations and anchors. You can revisit a chapter and pick up your current remix later.
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
 - Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device.
 - Turn off background motion under **How to play**. Device-level reduced motion also stops the moving light and disables transitions.
 
-Completion marks and preferences carry forward. An unfinished story board can restart if its old positions separate a newly linked pair. Free play reshuffles those pairs into loose words.
+All 48 story puzzles use the same goal. Some outlines have more than one solution. A hint respects a valid arrangement you’ve already started.
 
 ## Make a puzzle
 
@@ -42,12 +38,18 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 
 Links use the current web address, including the deployment path. A localhost link only works on the same device while the server runs. Once hosted, copy links from the public game. To point previews or the offline build to that same site, set `VITE_PUBLIC_GAME_URL` to its full URL before building. Without a site configured, the offline file offers export instead.
 
+### Experiments
+
+The story and the Levels menu stand on their own. Open `#currents` for twelve prototypes or `#mix/1` for a guided sequence through Drift, Confluence and Hinges. These save completion separately. The earlier story variations have their own save at `?variations`. The editor can still make Open Water, Star Map, Fog and Linked Words puzzles.
+
+Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graphs` to verify every reachable prototype position and write the interactive exploration tool to `test-results/Currents.html`.
+
 ### Where to start
 
 - [App.tsx](src/App.tsx) handles the game session, moves, hints and transitions.
 - [Board.tsx](src/Board.tsx) renders the puzzle and handles input. [drag.ts](src/game/drag.ts) controls snapping and automatic turns.
 - [Studio.tsx](src/Studio.tsx) is the editor. [composer.ts](src/game/composer.ts) arranges and validates designs, and [deal.ts](src/game/deal.ts) finds room for the starting pieces.
-- [levels.ts](src/game/levels.ts) picks the puzzle type for each level. [verses.ts](src/game/verses.ts) contains the story.
+- [levels.ts](src/game/levels.ts) pairs each line with its board. [verses.ts](src/game/verses.ts) contains the story.
 - [rules.ts](src/game/rules.ts) checks moves and wins. [water.ts](src/game/water.ts) finds joins and hints for Open Water and Star Map.
 - [Refraction.tsx](src/Refraction.tsx) paints the backgrounds. [refractionGL.ts](src/refractionGL.ts) animates them.
 
@@ -74,7 +76,9 @@ Links use the current web address, including the deployment path. A localhost li
 
 Edit `src/game/verses.ts` for the story and word choices. The generator searches for clean crossings, then arranges the loose words outside the outline. It writes `src/game/layouts.ts` using spreadsheet coordinates from A1 to I9. C3H starts at C3 and runs across. Only the second tutorial deliberately leaves a loose word on a pivot point.
 
-`src/game/levels.ts` selects the rules for each puzzle. Star Maps use the original crossings as their targets. Open Water accepts any connected arrangement with legal crossings. The solver in `src/game/water.ts` builds possible crosswords from shared letters and tries to keep the player's existing joins.
+The generator uses [story-graph.ts](scripts/story-graph.ts) to compare how puzzles branch as each open slot is filled. It ignores temporary parking and turning. The tests check that no three consecutive boards repeat the same pattern and that alternate solutions survive hints.
+
+In the optional variations, Star Maps use the original crossings as their targets. Open Water accepts any connected arrangement with legal crossings. The solver in `src/game/water.ts` builds possible crosswords from shared letters and tries to keep the player's existing joins.
 
 Every slot in a silhouette is a real word space. Any legal connected filling of that exact silhouette wins. Hints consider all valid assignments of equal-length words. If a move is blocked, a hint can set one word aside without undoing the whole board.
 

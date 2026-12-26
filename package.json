@@ -20,7 +20,10 @@
     "test:variations": "node scripts/check-variations.mjs",
     "test:drops": "node scripts/check-drops.mjs",
     "test:studio": "node scripts/check-studio.mjs",
-    "test:links": "node scripts/check-links.mjs"
+    "test:links": "node scripts/check-links.mjs",
+    "test:graphs": "node scripts/check-graphs.mjs",
+    "graphs": "node scripts/check-graphs.mjs --report",
+    "test:currents": "node scripts/check-currents.mjs && node scripts/check-drift.mjs && node scripts/check-confluence.mjs && node scripts/check-hinges.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

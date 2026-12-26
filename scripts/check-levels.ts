@@ -1,3 +1,4 @@
+import { storyGraph } from './story-graph.ts'
 import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
 import { chapters, levels } from '../src/game/levels.ts'
@@ -138,3 +139,21 @@ for (const [i, level] of levels.entries()) {
   }
 }
 console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
+
+// The opening repeats a gesture once. Later boards should vary the
+// choices, even when a chapter keeps the same number of loose pieces.
+const graphs = levels.map(storyGraph)
+for (const [i, graph] of graphs.entries()) {
+  assert.equal(graph.loose, loose[i], levels[i].title + ' has no direct filling')
+  assert(!levels[i].stars && !levels[i].openWater && !levels[i].fog && !levels[i].linked)
+  if (i >= 2) {
+    assert(
+      graph.pattern !== graphs[i - 1].pattern || graph.pattern !== graphs[i - 2].pattern,
+      'Three consecutive puzzles have the same decision pattern at ' + levels[i].title,
+    )
+  }
+}
+assert.equal(graphs[11].solutions, 2)
+assert.equal(graphs[14].solutions, 2)
+assert.equal(graphs[14].falseStarts, 0)
+console.log('Distinct patterns of slot choices:', new Set(graphs.map(g => g.pattern)).size)

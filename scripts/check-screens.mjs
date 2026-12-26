@@ -77,7 +77,7 @@ try {
       assert.deepEqual(overflow, [], surface + ' at ' + width + '×' + height + ' overflowed ' + overflow.join(', '))
     }
   }
-  await check('Puzzle', '.brand, .options, .toolbar, .heading, .guidance, .board')
+  await check('Puzzle', '.brand, .options, .toolbar, .action-label, .heading, .guidance, .board')
   await click('How to play')
   await check('Help', '.help, .mix, .guide-switch, .help .primary')
   await click('Got it')

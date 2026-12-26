@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Letterdrift · Puzzle graphs</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #101328;
+      color: #faf9ff;
+      margin: 0 auto;
+      padding: clamp(18px, 4vw, 72px);
+      max-width: 1380px;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(24px, 3.3vw, 42px);
+      font-weight: 480;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      border-bottom: 1px solid #ffffff29;
+      padding-bottom: 22px;
+    }
+    label,
+    small {
+      color: #adc3e6;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #ffffff08;
+      border: 1px solid #ffffff35;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+    select {
+      display: block;
+      color: white;
+      margin-top: 4px;
+    }
+    option {
+      background: #171c31;
+    }
+    section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(15px, 5vw, 72px);
+      margin-top: 24px;
+    }
+    b {
+      display: block;
+      font-size: 25px;
+      font-weight: 500;
+    }
+    figure {
+      margin: 24px 0;
+      border-radius: 22px;
+      background: linear-gradient(125deg, #192241, #181830);
+      padding: 18px;
+    }
+    svg {
+      width: 100%;
+      display: block;
+      min-height: 180px;
+      max-height: 52vh;
+      overflow: visible;
+    }
+    line {
+      stroke: #8295be;
+      stroke-opacity: 0.28;
+      stroke-width: 1.3;
+    }
+    circle {
+      fill: #7587b7;
+      cursor: pointer;
+      stroke: #101328;
+      stroke-width: 2;
+    }
+    circle:hover {
+      stroke: white;
+    }
+    .start {
+      fill: #ff9fb9;
+    }
+    .goal {
+      fill: #87fae2;
+    }
+    .active {
+      stroke: #ffdc80;
+      stroke-width: 4;
+    }
+    .route {
+      stroke: #ffdc80;
+      stroke-opacity: 0.92;
+      stroke-width: 3;
+    }
+    figcaption {
+      font-size: 14px;
+      color: #bfc8e5;
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+    figcaption span::before {
+      content: '●';
+      color: var(--ink);
+      margin-right: 6px;
+    }
+    h2 {
+      font-size: 21px;
+      font-weight: 500;
+    }
+    p {
+      color: #bec8e4;
+      max-width: 72ch;
+      margin: 7px 0 20px;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button:hover {
+      background: #ffffff14;
+    }
+    .next {
+      color: #94eede;
+    }
+    @media (max-width: 620px) {
+      figure {
+        padding: 10px;
+      }
+      figcaption {
+        gap: 9px;
+        font-size: 12px;
+      }
+      section {
+        gap: 16px;
+      }
+      b {
+        font-size: 21px;
+      }
+      button {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <header>
+    <h1>Letterdrift · Puzzle graphs</h1>
+    <label>Mixed route<select id="puzzle"></select></label>
+  </header>
+  <section id="metrics"></section>
+  <figure>
+    <svg viewBox="0 0 960 400" aria-label="Positions grouped by moves left to finish"></svg>
+    <figcaption>
+      <span style="--ink: #ff9fb9">Start</span><span style="--ink: #87fae2">Solved</span
+      ><span style="--ink: #ffdc80">Shortest route from selection</span>
+    </figcaption>
+  </figure>
+  <h2 id="selected"></h2>
+  <p>
+    Each dot represents a position. Each line is a legal move. Choose a dot or make a move below. Positions closer to a
+    solution sit farther right. Moving either half of a pair counts as the same choice.
+  </p>
+  <nav></nav>
+  <script id="data" type="application/json">
+    []
+  </script>
+  <script>
+    const games = JSON.parse(document.getElementById('data').textContent)
+    const select = document.querySelector('select')
+    const svg = document.querySelector('svg')
+    const nav = document.querySelector('nav')
+    for (const [i, g] of games.entries()) select.add(new Option(i + 1 + ' · ' + g.family + ' / ' + g.title, i))
+    function chart(active = 0) {
+      const { distance, paths, edges, actions } = games[select.selectedIndex]
+      const depth = Math.max(...distance)
+      const columns = Array.from({ length: depth + 1 }, (_, i) => distance.flatMap((d, n) => (d === i ? [n] : [])))
+      const points = distance.map((d, i) => [
+        48 + ((depth - d) * 864) / depth,
+        (400 * (columns[d].indexOf(i) + 1)) / (columns[d].length + 1),
+      ])
+      const stats = document.getElementById('metrics')
+      stats.replaceChildren()
+      for (const [key, value] of [
+        ['Positions', distance.length],
+        ['Minimum moves', distance[0]],
+        ['First moves', edges[0].length],
+        ['Shortest routes', paths],
+        ['Endings', columns[0].length],
+      ]) {
+        const item = document.createElement('small')
+        const number = document.createElement('b')
+        number.textContent = value
+        item.append(number, key)
+        stats.append(item)
+      }
+      svg.replaceChildren()
+      function draw(type, attrs) {
+        const item = document.createElementNS(svg.namespaceURI, type)
+        for (const [k, v] of Object.entries(attrs)) item.setAttribute(k, v)
+        svg.append(item)
+        return item
+      }
+      function link(i, j, css) {
+        const [x1, y1] = points[i],
+          [x2, y2] = points[j]
+        draw('line', { x1, y1, x2, y2, class: css })
+      }
+      edges.forEach((list, i) =>
+        list.forEach(j => {
+          if (i < j || !edges[j].includes(i)) link(i, j, '')
+        }),
+      )
+      for (let i = active; distance[i] > 0;) {
+        const j = edges[i].find(n => distance[n] < distance[i])
+        link(i, j, 'route')
+        i = j
+      }
+      points.forEach(([cx, cy], i) => {
+        const item = draw('circle', {
+          cx,
+          cy,
+          r: i === active ? 12 : 9,
+          class: (i === 0 ? 'start' : distance[i] === 0 ? 'goal' : '') + (active === i ? ' active' : ''),
+        })
+        item.onclick = () => chart(i)
+      })
+      const left = distance[active]
+      document.getElementById('selected').textContent = left
+        ? left + (left === 1 ? ' move' : ' moves') + ' from a solution'
+        : 'Puzzle solved'
+      nav.replaceChildren()
+      function button(text, i, css = '') {
+        const b = document.createElement('button')
+        b.textContent = text
+        b.className = css
+        b.onclick = () => chart(i)
+        nav.append(b)
+      }
+      if (active) button('Back to start', 0)
+      edges[active].forEach((n, i) => button(actions[active][i], n, distance[n] < left ? 'next' : ''))
+    }
+    select.onchange = () => chart()
+    select.selectedIndex = 7
+    chart()
+  </script>
+</html>
