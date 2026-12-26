@@ -531,3 +531,104 @@ a.journal-toggle {
   vertical-align: middle;
   color: var(--accent);
 }
+
+.library-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.library-actions:empty {
+  display: none;
+}
+.chapter-name.solo {
+  margin-bottom: 1.5dvh;
+}
+.collections {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at top, #292657, #0b0b22 75%);
+  padding: max(78px, calc(var(--top) + 45px)) 0 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.collections h2 {
+  font: 400 clamp(26px, 4dvh, 44px)/1.15 var(--display);
+  letter-spacing: -0.02em;
+  text-transform: none;
+  margin-bottom: 3dvh;
+}
+.collection-list {
+  width: min(90vw, 600px);
+  display: grid;
+  gap: clamp(10px, 1.7dvh, 22px);
+}
+.collection {
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 18px;
+  isolation: isolate;
+  text-decoration: none;
+  color: white;
+  min-height: clamp(94px, 16dvh, 165px);
+  padding: 12px 5%;
+  justify-content: space-between;
+  gap: 8px;
+}
+.collection .panorama {
+  z-index: -2;
+  --panorama: clamp(94px, 16dvh, 165px);
+  left: 21%;
+}
+.collection::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #181738 0%, #191637ed 30%, transparent 70%, #0c0c3266);
+}
+.collection[aria-current]::after,
+.collection:hover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #dadbff77;
+  border-radius: inherit;
+}
+.collection strong,
+.collection small {
+  display: block;
+  font-family: var(--display);
+}
+.collection small {
+  color: #dedcf9;
+  font-size: clamp(12px, 1.7dvh, 16px);
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.collection strong {
+  font-size: clamp(19px, 5.3vw, 28px);
+  font-weight: 460;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.collection > svg {
+  width: 20px;
+  height: 20px;
+}
+.passage {
+  display: block;
+  color: #cbc9eb;
+  font: 430 14px/1.5 var(--display);
+  letter-spacing: 0.02em;
+}
+.journal .passage {
+  margin-top: 4px;
+  font-size: 0.76em;
+}
+.win .passage {
+  margin: -12px 0 24px;
+}

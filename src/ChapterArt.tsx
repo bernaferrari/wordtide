@@ -203,10 +203,43 @@ const suns = [
   [88, 150, 62],
 ]
 
-export function ChapterArt({ chapter }: { chapter: number }) {
+// Additional collections can pair a subject with any of the skies.
+function Dawn() {
+  return (
+    <g fill="currentColor">
+      <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+        <path d="M-112 118q14 -7 26 3q6 -16 25 -17M-79 95q9 -6 18 0q5 -9 17 -10M75 113q8 -5 17 2q7 -13 22 -12" />
+      </g>
+      <path d="M-208 202q53 -25 91 -17q34 5 68 17M56 203q51 -30 94 -26q21 -1 67 24Z" />
+      <path d="M116 189q4 -30 -8 -48q13 11 12 20q6 -17 22 -23q-24 16 -20 51Z" />
+      <g fill="#172151">
+        <circle cx="102" cy="143" r="14" />
+        <circle cx="117" cy="135" r="20" />
+        <circle cx="136" cy="142" r="14" />
+      </g>
+      <path fill="#fffed1" d="M-45 201h90l-52 3 32 4-60 2 45 4-17 3 30 4-40-3 7-5-17-3 7-4z" />
+    </g>
+  )
+}
+function Linen() {
+  return (
+    <g>
+      <path d="M-272 76Q0 161 272 75" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path fill="#fff3cf" d="M-83 112q35 5 78 6l-6 68c-23 -8 -49 4 -86 -8Z" />
+      <path fill="#ffacc4" d="M-83 112l-14 66q6 3 12 3l9 -68z" />
+      <path fill="#86ece8" d="M15 118l21-1q9 14 20-2l21-1 13 27-17 6-4-9-2 39q-30-9-60-2l10-38-8 8-13-13Z" />
+      <path fill="#ffb59c" d="M98 112l15-2-2 27-14 6q-10 0-7-8l9-5Z" />
+      {[-80, -10, 20, 72, 105].map(x => (
+        <rect key={x} x={x} y={112 - (x * x) / 1300} width="4" height="13" rx="1" fill="#713857" />
+      ))}
+    </g>
+  )
+}
+const scenes = { dawn: Dawn, linen: Linen }
+export function ChapterArt({ chapter, subject }: { chapter: number; subject?: keyof typeof scenes }) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
-  const Subject = subjects[chapter]
-  const [sx, sy, radius] = suns[chapter]
+  const Subject = subject ? scenes[subject] : subjects[chapter]
+  const [sx, sy, radius] = subject === 'dawn' ? [0, 185, 57] : suns[chapter]
   return (
     <div aria-hidden="true" className="panorama">
       <svg viewBox="-1200 0 2400 300" width="2400" height="300">
@@ -260,7 +293,7 @@ export function ChapterArt({ chapter }: { chapter: number }) {
           <path d="M-505 96H-165L-294 92H-411ZM89 125H499L350 121H222ZM-365 156H-48L-150 152H-233Z" />
           <path d="M-420 110H-216L-271 108H-342ZM102 134H212L188 132H143ZM119 76H310L231 74Z" />
         </g>
-        {chapter !== 4 && (
+        {chapter !== 4 && !subject && (
           <g
             stroke={ink}
             fill="none"
@@ -321,7 +354,7 @@ export function ChapterArt({ chapter }: { chapter: number }) {
             <path d="M-5 11-135 1V26L-5 14Z" fill={sun} opacity=".28" />
           </g>
         )}
-        {chapter === 4 && (
+        {chapter === 4 && !subject && (
           <g transform="translate(-128,107) rotate(-26)">
             <circle r="26" fill="#d5beff" opacity=".84" />
             <ellipse rx="45" ry="7" stroke="#ffe7ef" strokeWidth="3.5" fill="none" />

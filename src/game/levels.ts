@@ -1,3 +1,4 @@
+import { book, bookLevels } from '../books/index.ts'
 import { week } from './daily.ts'
 import { deal, linkStory } from './deal.ts'
 import { layout, layouts } from './layouts.ts'
@@ -36,8 +37,14 @@ export const directorsCut: Level[] = [
   scene(48),
 ]
 const cutChapters = [0, 2, 5]
-export const chapterArt = (chapter: number) => (cut ? cutChapters[chapter] : chapter)
-export const chapters = daily ? ['The Blue Trail'] : cut ? cutChapters.map(i => storyChapters[i]) : storyChapters
+export const chapterArt = (chapter: number) => book?.chapters[chapter]?.art ?? (cut ? cutChapters[chapter] : chapter)
+export const chapters = book
+  ? book.chapters.map(c => c.title)
+  : daily
+    ? ['The Blue Trail']
+    : cut
+      ? cutChapters.map(i => storyChapters[i])
+      : storyChapters
 
 const openWater = new Set([6, 11, 16, 19, 24, 28, 32, 34, 39, 43, 46])
 const constellations: Record<number, string> = {
@@ -108,7 +115,15 @@ export const variations: Level[] = story.map((base, i) => {
   return level
 })
 
-export const levels = daily ? week.map(d => d.level) : alternate ? variations : cut ? directorsCut : story
+export const levels = book
+  ? bookLevels(book)
+  : daily
+    ? week.map(d => d.level)
+    : alternate
+      ? variations
+      : cut
+        ? directorsCut
+        : story
 
 // The exchanged words occur in the opposite order in the second telling.
 // The choice is made entirely on the board, never in a separate prompt.
@@ -120,7 +135,7 @@ const echoes: Record<string, [string, string, string]> = {
 }
 export const otherReadings = levels.map((level, id) => {
   if (daily) return week[id].reverse
-  if (alternate || !echoes[level.title]) return
+  if (book || alternate || !echoes[level.title]) return
   const [a, b, line] = echoes[level.title]
   const i = level.words.indexOf(a),
     j = level.words.indexOf(b)

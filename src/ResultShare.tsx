@@ -1,3 +1,4 @@
+import { t } from './books/copy'
 import { useEffect, useState } from 'react'
 import { Check, Copy, Download, Share2 } from 'lucide-react'
 import { PreferenceSwitch } from './Dialogs'
@@ -135,7 +136,7 @@ export function ResultShare({ level, board, day }: Props) {
         setPicture({ url, file })
       })
       .catch(() => {
-        if (active) setNotice('Couldn’t prepare the image. Close and try again.')
+        if (active) setNotice(t('Couldn’t prepare the image. Close and try again.'))
       })
     return () => {
       active = false
@@ -148,7 +149,7 @@ export function ResultShare({ level, board, day }: Props) {
     try {
       await navigator.share({ files: [picture.file], title: 'Wordtide' })
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') setNotice('Sharing is unavailable. Save the image instead.')
+      if ((error as Error).name !== 'AbortError') setNotice(t('Sharing is unavailable. Save the image instead.'))
     }
   }
   async function copy() {
@@ -157,30 +158,30 @@ export function ResultShare({ level, board, day }: Props) {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture.file })])
       setCopied(true)
     } catch {
-      setNotice('Couldn’t copy. Save the image instead.')
+      setNotice(t('Couldn’t copy. Save the image instead.'))
     }
   }
   const save = (
     <a className={native ? 'save-picture' : 'primary'} href={picture?.url} download="Wordtide.png">
       <Download size={18} />
-      Save image
+      {t('Save image')}
     </a>
   )
   return (
     <>
-      <h2 id="share-title">Share result</h2>
+      <h2 id="share-title">{t('Share result')}</h2>
       <div className="picture-preview">
         {picture && (
           <img
             src={picture.url}
-            alt={letters ? 'Solved crossword with letters' : 'Wordtide crossword with hidden letters'}
+            alt={letters ? t('Solved crossword with letters') : t('Wordtide crossword with hidden letters')}
           />
         )}
       </div>
       <div className="picture-options">
         <PreferenceSwitch
-          label="Show letters"
-          detail={letters ? 'The solution is visible.' : 'The solution is hidden.'}
+          label={t('Show letters')}
+          detail={letters ? t('The solution is visible.') : t('The solution is hidden.')}
           value={letters}
           onChange={() => {
             setPicture(undefined)
@@ -193,7 +194,7 @@ export function ResultShare({ level, board, day }: Props) {
           (native ? (
             <button className="primary" onClick={share}>
               <Share2 size={18} />
-              Share image
+              {t('Share image')}
             </button>
           ) : (
             save
@@ -205,7 +206,7 @@ export function ResultShare({ level, board, day }: Props) {
               typeof navigator.clipboard?.write === 'function' && (
                 <button className="save-picture" onClick={copy}>
                   {copied ? <Check size={18} /> : <Copy size={18} />}
-                  {copied ? 'Copied' : 'Copy image'}
+                  {copied ? t('Copied') : t('Copy image')}
                 </button>
               ))}
         {notice && <p role="alert">{notice}</p>}

@@ -1,3 +1,5 @@
+import { portuguese } from './books'
+import { t } from './books/copy'
 import { useMemo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { partner, playRows } from './game/pieces'
@@ -136,7 +138,7 @@ export function Board({
 
   function rotate(index: number, pivot: number) {
     const to = turn(level, board, index, pivot)
-    if (!to) return onMessage('Make room to turn this word.')
+    if (!to) return onMessage(t('Make room to turn this word.'))
     const end = cells(level.words[index], to)
     const joint = cells(level.words[index], board[index]).findIndex((p, i) => sameCell(p, end[i]))
     carry(index, joint < 0 ? pivot : joint, 184)
@@ -177,7 +179,11 @@ export function Board({
     }
     if (index < 0) return
     if (level.fixed.includes(index)) {
-      onMessage(level.words[index] + ' is anchored. Move the other words to it.')
+      onMessage(
+        portuguese
+          ? level.words[index] + ' está fixa. Mova as outras palavras.'
+          : level.words[index] + ' is anchored. Move the other words to it.',
+      )
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -260,7 +266,7 @@ export function Board({
       carry(index, active.pivot, 145)
     }
     if (!valid) {
-      onMessage('Cross the words at matching letters.')
+      onMessage(t('Cross the words at matching letters.'))
       playSound('error')
     } else if (!samePlacement(target, board[index])) {
       onMove({ index, to: target })
@@ -330,7 +336,7 @@ export function Board({
           editing
             ? 'Puzzle layout'
             : playRows(level) > 9
-              ? '9 by 9 word puzzle with two extra rows below for loose words'
+              ? t('9 by 9 word puzzle with two extra rows below for loose words')
               : '9 by 9 word puzzle'
         }
         onPointerDown={start}
@@ -367,14 +373,20 @@ export function Board({
             suggested && !drag && 'suggested',
             moving && !drag.valid && 'invalid',
           ]
-          const status =
-            (typeof other === 'number' ? 'linked with ' + level.words[other] + ', ' : '') +
-            (pinned ? 'anchored, ' : '') +
-            (from.vertical ? 'down' : 'across') +
-            ' from row ' +
-            (from.y + 1) +
-            ', column ' +
-            (from.x + 1)
+          const status = portuguese
+            ? (pinned ? 'fixa, ' : '') +
+              (from.vertical ? 'vertical' : 'horizontal') +
+              ' a partir da linha ' +
+              (from.y + 1) +
+              ', coluna ' +
+              (from.x + 1)
+            : (typeof other === 'number' ? 'linked with ' + level.words[other] + ', ' : '') +
+              (pinned ? 'anchored, ' : '') +
+              (from.vertical ? 'down' : 'across') +
+              ' from row ' +
+              (from.y + 1) +
+              ', column ' +
+              (from.x + 1)
           return (
             <button
               key={word + index}
@@ -387,7 +399,7 @@ export function Board({
               onKeyDown={e => key(e, index)}
               onClick={e => {
                 if (blocked || e.detail !== 0 || gesture.current) return
-                if (pinned) onMessage(word + ' is anchored.')
+                if (pinned) onMessage(word + (portuguese ? ' está fixa.' : ' is anchored.'))
                 else rotate(index, Math.floor((word.length - 1) / 2))
               }}>
               <span className="word-body" aria-hidden="true">
@@ -484,7 +496,11 @@ export function Board({
             className={
               'suggestion color-' + outline.index + (outline.to.vertical ? ' vertical' : '') + (drag ? ' in-use' : '')
             }
-            aria-label={'Place ' + level.words[outline.index] + ' here'}
+            aria-label={
+              portuguese
+                ? 'Colocar ' + level.words[outline.index] + ' aqui'
+                : 'Place ' + level.words[outline.index] + ' here'
+            }
             onClick={() => onMove(outline)}
             style={{ ...at(outline.to), '--length': level.words[outline.index].length } as CSSProperties}>
             {cells(level.words[outline.index], outline.to).map((p, i) => {
@@ -504,7 +520,7 @@ export function Board({
         )}
       </div>
       <span id="controls-info" className="sr-only">
-        Drag to move or use the arrow keys. Tap or press Enter to rotate.
+        {t('Drag to move or use the arrow keys. Tap or press Enter to rotate.')}
         {level.stars?.map(p => ` Star at row ${p.y + 1}, column ${p.x + 1}${crossed.has(keyOf(p)) ? ', lit' : ''}.`)}
       </span>
     </div>

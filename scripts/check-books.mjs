@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { books } from '../src/books/catalog.ts'
+import { bookLevels } from '../src/books/index.ts'
+
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+    offline: true,
+  })
+  const errors = []
+  page.on('pageerror', e => {
+    errors.push(e.message)
+    console.error(e.message)
+  })
+  page.setDefaultTimeout(5000)
+  const btn = name => page.getByRole('button', { name, exact: true })
+  const shot = async name => {
+    if (process.argv.includes('--preview'))
+      await page.screenshot({ path: 'test-results/book-' + name + '.jpg', quality: 92 })
+  }
+  const menu = async () => {
+    await page.locator('.brand').tap()
+    await page.locator('.library').waitFor()
+  }
+  const shelf = async () => {
+    await menu()
+    await btn(/^(Collections|Coleções)$/).tap()
+    await page.locator('.collection-list').waitFor()
+  }
+  const url = new URL('../Wordtide.html', import.meta.url)
+  await page.goto(url.href)
+  await btn('Mute sound').tap()
+  await shelf()
+  await shot('shelf')
+  for (const book of books) {
+    const pt = book.language === 'pt-BR'
+    const levels = bookLevels(book)
+    await page.locator('a[href="?book=' + book.id + '"]').tap()
+    await page.waitForURL(url.href + '?book=' + book.id)
+    assert.equal(await page.locator('html').getAttribute('lang'), book.language)
+    await btn(pt ? 'Ativar som' : 'Turn on sound').waitFor()
+    await shot(book.id + '-play')
+    await menu()
+    assert.equal(await page.locator('[data-solved]').count(), 0)
+    await shot(book.id + '-menu')
+    await page.setViewportSize({ width: 320, height: 568 })
+    // The panorama extends beyond the viewport by design. Measure the
+    // interactive content and text, including any clipped level labels.
+    const clipped = await page.locator('.levels button, .levels h2, .level-label').evaluateAll(items =>
+      items
+        .filter(item => {
+          const box = item.getBoundingClientRect()
+          return (
+            box.x < -1 ||
+            box.y < -1 ||
+            box.right > innerWidth + 1 ||
+            box.bottom > innerHeight + 1 ||
+            item.scrollWidth > item.clientWidth + 1
+          )
+        })
+        .map(item => item.textContent),
+    )
+    assert.deepEqual(clipped, [], book.title)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await btn(pt ? 'Fechar' : 'Close').tap()
+    for (const [i, level] of levels.entries()) {
+      await page.getByRole('heading', { name: level.title, exact: true }).waitFor()
+      assert(!/TIDE/.test(await page.locator('.guidance').textContent()))
+      for (let m = 0; m <= level.words.length; m++) {
+        await page.keyboard.press('h')
+        await btn(pt ? /^Colocar .+ aqui$/ : /^Place .+ here$/).waitFor()
+        await page.keyboard.press('h')
+        if (await page.locator('.board-shell.solved').count()) break
+      }
+      const win = page.locator('dialog.win')
+      await win.waitFor()
+      assert.equal(await win.locator('.poem').getAttribute('aria-label'), level.line)
+      assert.deepEqual(
+        (await win.locator('[data-reveal] em').allTextContents()).join('').toUpperCase().split('').sort(),
+        level.words.join('').split('').sort(),
+      )
+      if (level.passage) assert((await win.locator('.passage').textContent()).includes(level.passage))
+      if (i === 1 || i === levels.length - 1) await shot(book.id + '-' + i)
+      if (i + 1 < levels.length) await win.locator('.primary').tap()
+    }
+    await btn(pt ? 'Reler' : 'Read again').tap()
+    await page.locator('.journal').waitFor()
+    assert.equal(await page.locator('.journal p').count(), book.chapters[0].pages.length)
+    await shot(book.id + '-read')
+    await btn(pt ? 'Jogo livre' : 'Free play').tap()
+    await page.reload()
+    await menu()
+    assert.equal(await page.locator('[data-solved]').count(), book.chapters.at(-1).pages.length)
+    await btn(pt ? 'Coleções' : 'Collections').tap()
+    console.log('Completed', book.title)
+  }
+  await page.locator('.collection').first().tap()
+  await page.waitForURL(url.href)
+  await menu()
+  assert.equal(await page.locator('[data-solved]').count(), 0)
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

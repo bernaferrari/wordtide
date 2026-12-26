@@ -1,0 +1,32 @@
+{
+  "genesis": [
+    ["B1H D9H E3V", "D6H B4H E3V"],
+    ["C1H C9H D4H", "C6H F3V D4H"],
+    ["A4V B1H D9H", "B8H C4H D3V"],
+    ["G3V C1H H6V A5V", "G3V D3H D5V C8H"],
+    ["H4V C9H C1H A3V", "H4V E4V D4H B7H"],
+    ["I4V C1V E9H A3V", "C6H D5V E3H F2V"],
+    ["D1H I3V D9H A5V", "E6H G4V B4H C3V"],
+    ["A2V F8H I1V B9H G1V", "B5H F8H C2V H5V E2V"]
+  ],
+  "genesis-pt": [
+    ["G3V C1H C9H", "G3V C4H C6H"],
+    ["B1H E6V I5V", "C6H E6V G2V"],
+    ["A3V C1H C9H", "G4V C6H C3V"],
+    ["A3V G5V E1H I3V", "C8H G5V D2V C3H"],
+    ["D7H D9H G3H C1H", "D7H H5V B6H D3V"],
+    ["I3V B9H A3V E1H", "D2V F5V C7H D5H"],
+    ["I1V C1H C9H A6V", "H4V D6H B4H B3V"],
+    ["A2V G3V E9H D1H I3V", "E4V B6H E9H C1V H4V"]
+  ],
+  "varal": [
+    ["A3V I5V C5H", "D4V G3V C5H"],
+    ["D6H B1H B9H", "D6H B4H F2V"],
+    ["C9H C1H I3V", "G3V C6H D3V"],
+    ["C9H A1H F2V I3V", "B3H D7H F2V H6V"],
+    ["C7H A3V D9H I2V", "C7H D3V F5V D3H"],
+    ["D1H A3V I6V B9H", "D7H C2V G4V C5H"],
+    ["A1V C1H I6V C9H", "E3H H3V B4V B6H"],
+    ["F7H D5H E9H A1H C3H", "A6H D5H H1V B2V D5V"]
+  ]
+}

@@ -3,6 +3,7 @@ export type Placement = Pos & { vertical: boolean }
 export type Level = {
   title: string
   line: string
+  passage?: string
   words: string[]
   start: Placement[]
   solution: Placement[]

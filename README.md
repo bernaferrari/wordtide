@@ -24,6 +24,26 @@ The 48 story puzzles grow from three to eight words. All the outlines on a board
 
 On four puzzles, swapping a pair of words also changes what happens in the story. Choose **Find the other line** to try again, then tap the line in **Journal** to switch between the two versions. Hints respect a valid arrangement you’ve already started.
 
+## Collections
+
+Open **Levels → Collections**. Each collection saves its own puzzles, journal, and free play. Sound, motion, and guided play follow you between collections. The local server and offline file accept the same query strings.
+
+| Collection       | Language             | Link               |
+| ---------------- | -------------------- | ------------------ |
+| In the Beginning | English              | `?book=genesis`    |
+| No princípio     | Brazilian Portuguese | `?book=genesis-pt` |
+| O varal          | Brazilian Portuguese | `?book=varal`      |
+
+The first two are original retellings of [Genesis 1:1–2:3](https://www.biblegateway.com/passage/?search=Genesis+1%3A1-2%3A3&version=KJV). Each reveal and journal entry identifies its passage. **O varal** is an original poem about folding laundry with a grandmother. All three have eight puzzles. Accents count as part of the letter on the board.
+
+### Adding a collection
+
+1. Add a `Book` to [the catalog](src/books/catalog.ts). Give it a stable ID for links and saves. Select `en` or `pt-BR`, a category, a sky from 0 through 5, and an optional illustration. Use the same number of levels per chapter within a collection.
+2. Write each line in its own language and choose the pieces. Each uppercase piece must appear once in the line. The optional fourth field gives a source passage. Keep the order of published pages stable to preserve progress.
+3. Use the shared eight-step introduction or supply a chapter’s `progression`. A number borrows a story level’s move count, opening choices, split, and number of solutions. A custom step can request specific `moves`, `forks`, `solutions`, and `subtle` counts. For instance, `{ moves: 4, forks: 3, solutions: 2 }` asks for four moves, about three words with competing slots, and two ways to finish. The automatic split search uses two pairs. For a larger split, supply `split: true` and an `outline` with one coordinate per word in the same format as [the story layouts](src/game/layouts.ts). The compiler deals the spare pieces.
+4. Run `npm run books` and review the report. The [compiler](scripts/generate-books.mjs) searches the new words for crossings and scores their decision graphs. It checks move and solution counts, allows one fork of variation, and verifies that hints finish the puzzle. Change the word choices if a layout fails. The search runs offline and writes [the deals](src/books/deals.json).
+5. Run `npm test`, then `npm run portable` and `npm run test:books`. Play the results before publishing. A graph cannot measure vocabulary, emotional impact or how quickly a player sees a crossing.
+
 ## A daily pilot
 
 Open `/?daily` for The Blue Trail, a seven-puzzle experiment with a separate save. Opening the page selects the local weekday. During the pilot, the same seven puzzles repeat weekly and the menu makes all seven playable. The daily link pins a weekday (for example `/?daily=sat`) so a friend can try the same puzzle later. Hosting is still needed for cross-device links.

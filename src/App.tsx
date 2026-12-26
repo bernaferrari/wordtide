@@ -1,3 +1,5 @@
+import { book, portuguese } from './books'
+import { t } from './books/copy'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -75,7 +77,7 @@ function App() {
   const { current, music, effects } = progress
   const story = !custom && current !== freeSlot
   const isDaily = daily && story
-  const ending = !daily && story && current === freeSlot - 1
+  const ending = !book && !daily && story && current === freeSlot - 1
   const sound = progress.sound && (music > 0 || effects > 0)
   const level = custom?.level ?? puzzleAt(progress)
   const result = analyze(level, board)
@@ -308,7 +310,7 @@ function App() {
     }
     message()
     const next = getHint(level, board)
-    if (!next) message('Try resetting this puzzle for a fresh start.')
+    if (!next) message(t('Try resetting this puzzle for a fresh start.'))
     setHint(next)
     playSound('hint')
   }
@@ -335,6 +337,7 @@ function App() {
       const word = level.words[hint.index]
       if (level.openWater || level.stars) return 'Move ' + word + ' to the highlighted spot, or tap Place.'
       if (!slotsFor(level, hint.index).some(p => samePlacement(p, hint.to))) {
+        if (portuguese) return 'Afaste ' + word + ' para abrir espaço.'
         const displaced = level.solution.findIndex(
           (p, i) => level.words[i].length === word.length && samePlacement(p, board[hint.index]),
         )
@@ -346,7 +349,7 @@ function App() {
       return explainFit(level, board, hint)
     }
     if (guide) {
-      if (progress.guide) return guide.text
+      if (progress.guide || book) return guide.text
       if (atStart && current === 0) return 'Drag TIDE to match the D’s.'
       if (atStart && current === 1) return guide.text
       return ''
@@ -386,12 +389,14 @@ function App() {
       const placed = board.filter((p, i) => slotsFor(level, i).some(q => samePlacement(p, q))).length
       if (placed < board.length - 1) return 'Fill the visible outline to clear the fog.'
     }
-    if (result.groups.length === 1) return 'Fit every word inside the outline.'
+    if (result.groups.length === 1) return t('Fit every word inside the outline.')
     if (atStart && custom) return 'Fit the words into the outline.'
-    if (atStart && current === 0) return 'Drag matching letters together.'
-    if (atStart && current === 1) return 'Tap a word to turn it.'
+    if (atStart && current === 0) return t('Drag matching letters together.')
+    if (atStart && current === 1) return t('Tap a word to turn it.')
     if (atStart && level.fixed.length && current === levels.findIndex(l => l.fixed.length))
-      return 'The anchor holds ' + level.words[level.fixed[0]] + ' in place.'
+      return portuguese
+        ? 'A âncora mantém ' + level.words[level.fixed[0]] + ' no lugar.'
+        : 'The anchor holds ' + level.words[level.fixed[0]] + ' in place.'
     return ''
   }
 
@@ -399,14 +404,14 @@ function App() {
 
   const prompt = instructions()
   const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
-  const menuLabel = preview ? 'Editor' : daily ? 'This week' : 'Levels'
-  const undoLabel = hint ? 'Cancel' : 'Undo'
+  const menuLabel = preview ? 'Editor' : daily ? 'This week' : t('Levels')
+  const undoLabel = hint ? t('Cancel') : t('Undo')
   function shareResult() {
     if (dialog.current?.dataset.leaving) return
     playSound('tap')
     setSharing(true)
   }
-  const hintLabel = won ? 'Share result' : hint ? 'Place' : 'Hint'
+  const hintLabel = won ? t('Share result') : hint ? t('Place') : t('Hint')
 
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
@@ -423,19 +428,19 @@ function App() {
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal || revealing}>
-        <button className="brand" aria-label="Wordtide menu" aria-haspopup="dialog" onClick={() => open('levels')}>
+        <button className="brand" aria-label={t('Wordtide menu')} aria-haspopup="dialog" onClick={() => open('levels')}>
           <img src="./wordtide.svg" alt="" draggable={false} />
           <span className={story && !daily && current > 0 ? 'sr-only' : undefined}>Wordtide</span>
         </button>
         <div className="options">
           <button
             className="round"
-            aria-label={sound ? 'Mute sound' : 'Turn on sound'}
-            title={sound ? 'Mute sound' : 'Turn on sound'}
+            aria-label={sound ? t('Mute sound') : t('Turn on sound')}
+            title={sound ? t('Mute sound') : t('Turn on sound')}
             onClick={toggleSound}>
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
-          <button className="round" aria-label="How to play" title="How to play" onClick={() => open('help')}>
+          <button className="round" aria-label={t('How to play')} title={t('How to play')} onClick={() => open('help')}>
             <CircleHelp />
           </button>
         </div>
@@ -451,8 +456,8 @@ function App() {
                   : custom
                     ? 'Custom'
                     : current === freeSlot
-                      ? 'Free play'
-                      : 'Level ' + number(current)}
+                      ? t('Free play')
+                      : t('Level') + ' ' + number(current)}
             </span>
             {level.linked && (
               <span className="extra-name">
@@ -499,11 +504,11 @@ function App() {
               <button
                 className="continue"
                 onClick={() => (custom || isDaily ? open('win') : visit(nextPuzzle(progress).next))}>
-                {custom ? 'View message' : isDaily ? 'View result' : 'Next'} <ArrowRight size={19} />
+                {custom ? 'View message' : isDaily ? 'View result' : t('Next')} <ArrowRight size={19} />
               </button>
             ) : (
               <span key={prompt}>
-                {prompt.split(/(\b[A-Z]{2,}\b)/g).map((part, i) => {
+                {prompt.split(/(\p{Lu}{2,})/gu).map((part, i) => {
                   const idx = level.words.indexOf(part)
                   const group = result.groups.find(g => g.includes(idx))
                   return group ? (
@@ -517,7 +522,7 @@ function App() {
               </span>
             )}
           </div>
-          <nav className="toolbar" aria-label="Puzzle controls">
+          <nav className="toolbar" aria-label={t('Puzzle controls')}>
             <button
               className="levels-action"
               title={menuLabel}
@@ -535,7 +540,12 @@ function App() {
               <span className="round">{hint ? <X /> : <Undo2 />}</span>
               {hint && <span className="action-label">{undoLabel}</span>}
             </button>
-            <button onClick={reset} className="reset-action" title="Reset" aria-label="Reset" disabled={atStart}>
+            <button
+              onClick={reset}
+              className="reset-action"
+              title={t('Reset')}
+              aria-label={t('Reset')}
+              disabled={atStart}>
               <span className="round">
                 <RotateCcw />
               </span>
@@ -558,9 +568,9 @@ function App() {
           kind={modal === 'journal' ? 'levels' : modal}
           onClose={() => open(modal === 'studio' ? 'levels' : null)}>
           {modal === 'win' && (
-            <button className="share-result" aria-label="Share result" onClick={shareResult}>
+            <button className="share-result" aria-label={t('Share result')} onClick={shareResult}>
               <Share2 size={18} />
-              {isDaily ? 'Share image' : 'Share'}
+              {isDaily ? 'Share image' : t('Share')}
             </button>
           )}
           {modal === 'studio' && <Studio draft={draft} onChange={setDraft} onPlay={playCustom} />}
@@ -570,12 +580,15 @@ function App() {
           {modal === 'help' && (
             <HowTo level={level} close={() => open(null)}>
               <div className="mix">
-                <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} onClick={toggleSound}>
+                <button
+                  className="round"
+                  aria-label={sound ? t('Mute sound') : t('Turn on sound')}
+                  onClick={toggleSound}>
                   {sound ? <Volume2 /> : <VolumeX />}
                 </button>
                 {(['music', 'effects'] as const).map(channel => (
                   <label key={channel}>
-                    {channel === 'music' ? 'Music' : 'Effects'}
+                    {channel === 'music' ? t('Music') : t('Effects')}
                     <input
                       type="range"
                       min="0"
@@ -596,11 +609,11 @@ function App() {
               </div>
               {switchControl}
               <PreferenceSwitch
-                label="Background motion"
+                label={t('Background motion')}
                 detail={
                   window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                    ? 'Paused by Reduced Motion.'
-                    : 'Let light ripple with each match.'
+                    ? t('Paused by Reduced Motion.')
+                    : t('Let light ripple with each match.')
                 }
                 value={!progress.still}
                 onChange={() => dispatch({ type: 'still' })}

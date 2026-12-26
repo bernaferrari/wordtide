@@ -1,3 +1,5 @@
+import { book, portuguese } from './books'
+import { t } from './books/copy'
 import { useLayoutEffect } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
@@ -50,7 +52,7 @@ export function Dialog({
         if (e.target === ref.current) onClose()
       }}>
       <section className="panel">
-        <button className="close" aria-label="Close" onClick={onClose}>
+        <button className="close" aria-label={t('Close')} onClick={onClose}>
           <X size={22} />
         </button>
         {children}
@@ -62,8 +64,8 @@ export function Dialog({
 export function PreferenceSwitch({
   value,
   onChange,
-  label = 'Guided play',
-  detail = 'Highlight the next move.',
+  label = t('Guided play'),
+  detail = t('Highlight the next move.'),
 }: {
   value: boolean
   onChange: () => void
@@ -84,18 +86,17 @@ export function PreferenceSwitch({
 export function HowTo({ level, close, children }: { level: Level; close: () => void; children: ReactNode }) {
   return (
     <>
-      <h2 id="dialog-title">How to play</h2>
+      <h2 id="dialog-title">{t('How to play')}</h2>
       <div aria-hidden="true" className="example">
         <div className="example-down color-1">
-          <span>S</span>
-          <span>E</span>
-          <span>A</span>
+          {[...(portuguese ? 'SOL' : 'SEA')].map(c => (
+            <span key={c}>{c}</span>
+          ))}
         </div>
         <div className="example-across color-0">
-          <span>W</span>
-          <span>A</span>
-          <span>V</span>
-          <span>E</span>
+          {[...(portuguese ? 'FLOR' : 'WAVE')].map(c => (
+            <span key={c}>{c}</span>
+          ))}
         </div>
       </div>
       <p className="goal">
@@ -110,46 +111,55 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
                 : level.custom
                   ? 'Fill the outline to read the message.'
                   : analyze(level, level.solution).groups.length > 1
-                    ? 'Fill every outline to reveal the story.'
-                    : 'Fill the outline to reveal the story.'}
+                    ? t('Fill every outline to reveal the story.')
+                    : t('Fill the outline to reveal the story.')}
       </p>
       <div className="instructions">
         <p>
           <Move />
           <span>
-            <b>Drag</b>{' '}
+            <b>{t('Drag')}</b>{' '}
             {level.openWater
               ? 'matching letters together. Connect every word.'
               : level.stars
                 ? 'words together. Cross matching letters on each star.'
-                : 'a word into place. Match letters where words cross.'}
+                : t('a word into place. Match letters where words cross.')}
           </span>
         </p>
         <p>
           <RotateCw />
           <span>
-            <b>Tap</b> {level.linked ? 'either linked word to turn the whole pair.' : 'any letter to turn the word.'}
+            <b>{t('Tap')}</b>{' '}
+            {level.linked ? 'either linked word to turn the whole pair.' : t('any letter to turn the word.')}
           </span>
         </p>
         <p>
           <Lightbulb />
           <span>
-            <b>Hint</b> previews a move. <b>Place</b> makes it.
+            {portuguese ? (
+              <>
+                <b>Dica</b> mostra uma jogada. <b>Colocar</b> move a palavra.
+              </>
+            ) : (
+              <>
+                <b>Hint</b> previews a move. <b>Place</b> makes it.
+              </>
+            )}
           </span>
         </p>
         {level.fixed.length > 0 && (
           <p>
             <Anchor />
-            <span>Anchored words stay put.</span>
+            <span>{t('Anchored words stay put.')}</span>
           </p>
         )}
       </div>
       <p className="keyboard-info">
-        Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.
+        {t('Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.')}
       </p>
       {children}
       <button className="primary" onClick={close}>
-        Got it
+        {t('Got it')}
       </button>
     </>
   )
@@ -159,7 +169,7 @@ function Poem({ level }: { level: Level }) {
   return (
     <p className={level.custom ? 'poem custom-poem' : 'poem'} aria-label={level.line}>
       {level.line.split(' ').map((word, i) => {
-        const [, prefix, letters, suffix] = word.match(/^([^a-z]*)([a-z]+)(.*)$/i) ?? ['', '', '', '']
+        const [, prefix, letters, suffix] = word.match(/^([^\p{L}]*)(\p{L}+)(.*)$/u) ?? ['', '', '', '']
         const wordId = level.words.indexOf(letters.toUpperCase())
         const delay = 230 + i * 35 + 'ms'
         return (
@@ -227,7 +237,7 @@ export function Victory({
         <div className="end-options">
           <button onClick={another ? onMenu : onReplay}>
             {another ? <LayoutGrid size={17} /> : <RotateCw size={17} />}
-            {another ? 'This week' : 'Replay'}
+            {another ? 'This week' : t('Replay')}
           </button>
           <ShareLink
             suffix={'?daily=' + dayKey(id)}
@@ -250,47 +260,54 @@ export function Victory({
   return (
     <>
       {(custom || free || finished) && (
-        <span className="eyebrow">{custom ? 'Message revealed' : free ? 'Free play' : 'Story complete'}</span>
+        <span className="eyebrow">
+          {custom ? 'Message revealed' : free ? t('Free play') : book ? t('Collection complete') : 'Story complete'}
+        </span>
       )}
       <h2 id="dialog-title" className={custom || free || milestone ? undefined : 'sr-only'}>
         {finished
-          ? 'The letters come home'
+          ? (book?.title ?? 'The letters come home')
           : endChapter && allInChapter
-            ? chapters[chapter] + ' complete'
+            ? chapters[chapter] + (portuguese ? ' · Fim' : ' complete')
             : level.title}
       </h2>
       <Poem level={level} />
+      {level.passage && (
+        <p className="passage">
+          {t('Inspired by')} {level.passage}
+        </p>
+      )}
       <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
         {custom
           ? shared
             ? 'Make your own'
             : 'Back to editor'
           : finished
-            ? 'Keep playing'
+            ? t('Keep playing')
             : free
-              ? 'Another puzzle'
+              ? t('Another puzzle')
               : endChapter
-                ? 'Next chapter'
+                ? t('Next chapter')
                 : id === levels.length - 1
-                  ? 'Find missing lines'
-                  : 'Next level'}{' '}
+                  ? t('Find missing lines')
+                  : t('Next level')}{' '}
         <ArrowRight size={21} />
       </button>
       <div className="end-options">
         {endChapter || finished ? (
           <button onClick={onRead}>
             <BookOpen size={17} />
-            {finished ? 'Read the story' : 'Read chapter'}
+            {finished ? (book ? t('Read again') : 'Read the story') : t('Read chapter')}
           </button>
         ) : (
           <button onClick={onMenu}>
             <LayoutGrid size={17} />
-            Levels
+            {t('Levels')}
           </button>
         )}
         <button onClick={onReplay}>
           <RotateCw size={17} />
-          {another ? 'Find the other line' : 'Replay'}
+          {another ? 'Find the other line' : t('Replay')}
         </button>
       </div>
     </>

@@ -15,7 +15,9 @@ function random(seed: number) {
 // Deal the long boards as one climb and descent between ordinary
 // four-move games. Crossing the deck boundary never jumps from 8 to 3.
 function sequence() {
-  const shuffled = levels.map((_, i) => levels[(i * 13) % levels.length])
+  // A stride coprime to the collection size visits every level once.
+  const stride = levels.length % 13 === 0 ? levels.length - 1 : 13
+  const shuffled = levels.map((_, i) => levels[(i * stride) % levels.length])
   const order = shuffled.filter(l => l.words.length <= 5)
   const longer = shuffled.filter(l => l.words.length > 5).sort((a, b) => a.words.length - b.words.length)
   const middle = order.findIndex(
@@ -32,7 +34,7 @@ function sequence() {
 const order = sequence()
 
 function source(round: number) {
-  // A stride coprime to 48 interleaves the chapters. Keep those word counts
+  // The order interleaves the chapters. Keep those word counts
   // but reshuffle the titles in each size class for every pass through the book.
   const rand = random(Math.floor(round / levels.length))
   const index = round % levels.length

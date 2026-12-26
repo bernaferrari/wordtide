@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import {
   ArrowUpRight,
+  Library,
   ArrowLeftRight,
   PenLine,
   CloudFog,
@@ -14,6 +15,9 @@ import {
   Infinity as InfinityIcon,
 } from 'lucide-react'
 import { ChapterArt, chapterInks } from './ChapterArt'
+import { book, portuguese } from './books'
+import { Collections } from './Collections'
+import { t } from './books/copy'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
 import { weekdays, dayIndex } from './game/daily'
@@ -121,7 +125,7 @@ function Verse({ id, readings }: { id: number; readings?: number[] }) {
   const [swap, setSwap] = useState(false)
   const alternate = readings?.[swap ? 1 : 0] === 1
   const { words, line } = alternate ? otherReadings[id]! : levels[id]
-  const text = line.split(/([A-Za-z]+)/).map((part, i) => {
+  const text = line.split(/(\p{L}+)/u).map((part, i) => {
     const index = words.indexOf(part.toUpperCase())
     return index === -1 ? (
       part
@@ -155,6 +159,7 @@ export function LevelMenu({
     if (read && complete) return 0
     return Math.min(chapters.length - 1, Math.floor(progress.current / chapterSize))
   })
+  const [browsing, setBrowsing] = useState(false)
   const [reading, setReading] = useState(read)
   const art = chapterArt(chapter)
   const first = chapter * chapterSize
@@ -174,6 +179,7 @@ export function LevelMenu({
     [chapter],
   )
   useEffect(() => {
+    if (browsing) return
     function navigate(e: KeyboardEvent) {
       if (e.key === 'ArrowRight') change(chapter + 1)
       if (e.key === 'ArrowLeft') change(chapter - 1)
@@ -203,7 +209,7 @@ export function LevelMenu({
       window.removeEventListener('keydown', navigate)
       el.removeEventListener('wheel', glide)
     }
-  }, [change, chapter])
+  }, [change, chapter, browsing])
 
   function endSwipe(e: PointerEvent<HTMLDivElement>) {
     const start = swipe.current
@@ -218,6 +224,7 @@ export function LevelMenu({
     }
   }
 
+  if (browsing) return <Collections back={() => setBrowsing(false)} />
   return (
     <div
       ref={menu}
@@ -249,7 +256,7 @@ export function LevelMenu({
           e.preventDefault()
         }
       }}>
-      <ChapterArt key={'art' + chapter} chapter={art} />
+      <ChapterArt key={'art' + chapter} chapter={art} subject={book?.chapters[chapter].subject} />
       <button
         className="journal-toggle"
         onClick={() => {
@@ -259,12 +266,12 @@ export function LevelMenu({
         {reading ? (
           <>
             <LayoutGrid />
-            {daily ? 'This week' : 'Levels'}
+            {daily ? 'This week' : t('Levels')}
           </>
         ) : (
           <>
             <BookOpen />
-            Journal
+            {t('Journal')}
           </>
         )}
       </button>
@@ -273,6 +280,11 @@ export function LevelMenu({
           Full story
           <ArrowUpRight />
         </a>
+      ) : book ? (
+        <button className="journal-toggle create-toggle" onClick={() => setBrowsing(true)}>
+          <Library />
+          {t('Collections')}
+        </button>
       ) : (
         <button className="journal-toggle create-toggle" onClick={onCreate}>
           <PenLine />
@@ -284,19 +296,24 @@ export function LevelMenu({
           <span className="eyebrow">{reading ? 'Journal' : 'A week of Wordtide'}</span>
           <h2 id="dialog-title">{chapters[0]}</h2>
         </div>
+      ) : book && chapters.length === 1 ? (
+        <div className="chapter-name solo">
+          <span className="eyebrow">{reading ? t('Journal') : book.category}</span>
+          <h2 id="dialog-title">{book.title}</h2>
+        </div>
       ) : (
         <>
           <div className="chapter-navigation">
             <button
               className="round"
-              aria-label="Previous chapter"
+              aria-label={t('Previous chapter')}
               disabled={!chapter}
               onClick={() => change(chapter - 1)}>
               <ChevronLeft />
             </button>
             <div key={chapter} className="chapter-name">
               <span className="eyebrow">
-                {reading ? 'Journal' : 'Chapter'} {number(chapter)}
+                {reading ? t('Journal') : t('Chapter')} {number(chapter)}
               </span>
               <h2 id="dialog-title" aria-live="polite">
                 {chapters[chapter]}
@@ -304,7 +321,7 @@ export function LevelMenu({
             </div>
             <button
               className="round"
-              aria-label="Next chapter"
+              aria-label={t('Next chapter')}
               disabled={chapter === chapters.length - 1}
               onClick={() => change(chapter + 1)}>
               <ChevronRight />
@@ -320,11 +337,20 @@ export function LevelMenu({
       {reading ? (
         <div className="journal" key={'poem' + chapter}>
           {entries.length === 0 ? (
-            <p>Solve a puzzle in {chapters[chapter]} to collect its first line.</p>
+            <p>
+              {portuguese
+                ? 'Resolva uma fase de ' + chapters[chapter] + ' para ler o primeiro trecho.'
+                : 'Solve a puzzle in ' + chapters[chapter] + ' to collect its first line.'}
+            </p>
           ) : (
             entries.map(id => (
               <p key={id}>
                 <Verse id={id} readings={progress.readings?.[id]} />
+                {levels[id].passage && (
+                  <small className="passage">
+                    {t('Inspired by')} {levels[id].passage}
+                  </small>
+                )}
               </p>
             ))
           )}
@@ -351,7 +377,7 @@ export function LevelMenu({
                     {daily ? (id === dayIndex(null) ? 'Today' : weekdays[id].slice(0, 3)) : number(id)}
                     {level.linked && <Link2 aria-label="Linked Words" />}
                     {level.fog && <CloudFog aria-label="Fog" />}
-                    {cleared && <Check aria-label="Solved" strokeWidth={2.25} />}
+                    {cleared && <Check aria-label={t('Solved')} strokeWidth={2.25} />}
                   </span>
                   <span>{level.title}</span>
                 </span>
@@ -360,12 +386,20 @@ export function LevelMenu({
           })}
         </div>
       )}
-      {complete && !daily && (
-        <button className="free-play" onClick={() => onOpen(freeSlot)}>
-          <InfinityIcon aria-hidden="true" />
-          Free play
-        </button>
-      )}
+      <div className="library-actions">
+        {!daily && !book && (
+          <button className="free-play" onClick={() => setBrowsing(true)}>
+            <Library />
+            {t('Collections')}
+          </button>
+        )}
+        {complete && !daily && (
+          <button className="free-play" onClick={() => onOpen(freeSlot)}>
+            <InfinityIcon aria-hidden="true" />
+            {t('Free play')}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

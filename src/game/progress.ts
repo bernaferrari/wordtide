@@ -1,3 +1,4 @@
+import { book } from '../books/index.ts'
 import { dayIndex } from './daily.ts'
 import { intact } from './pieces.ts'
 import { freePlay } from './freeplay.ts'
@@ -6,15 +7,17 @@ import { analyze, canPlace } from './rules.ts'
 import type { Level, Placement } from './types.ts'
 
 // Keep the original key so returning players retain their games and preferences.
-const storageKey = daily
-  ? 'wordtide.blue-trail.1'
-  : cut
-    ? 'wordtide.cut.1'
-    : alternate
-      ? 'letterdrift.variations.1'
-      : 'wordtide.progress.1'
+const storageKey = book
+  ? 'wordtide.book.' + book.id + '.1'
+  : daily
+    ? 'wordtide.blue-trail.1'
+    : cut
+      ? 'wordtide.cut.1'
+      : alternate
+        ? 'letterdrift.variations.1'
+        : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
-const edition = 'crossings'
+const edition = book ? book.id : 'crossings'
 const newOutlines = new Set([7, 14, 22, 32, 39, 41, 46])
 const redesigned = new Set([10, 13, 14, 18, 20, 24, 26, 28, 29, 35, 37, 39, 40, 41, 45, 46, 47, 48])
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
@@ -57,7 +60,7 @@ function validBoard(level: Level, board: Placement[]) {
   )
 }
 
-export function loadProgress(): Progress {
+function loadGame(): Progress {
   const initial: Progress = {
     current: daily ? dayIndex(new URLSearchParams(window.location.search).get('daily')) : 0,
     freeRound: 0,
@@ -122,9 +125,37 @@ export function loadProgress(): Progress {
   }
 }
 
+// A change of language should never turn music or motion back on.
+const sharedSettings = !daily && !cut && !alternate
+const settingsKey = 'wordtide.settings.1'
+export function loadProgress(): Progress {
+  const state = loadGame()
+  if (!sharedSettings) return state
+  try {
+    const settings = JSON.parse(localStorage.getItem(settingsKey) ?? 'null') as Partial<Progress> | null
+    if (settings) {
+      for (const key of ['music', 'effects'] as const) {
+        const value = settings[key]
+        if (typeof value === 'number' && value >= 0 && value <= 100) state[key] = value
+      }
+      for (const key of ['sound', 'still', 'guide'] as const) {
+        const value = settings[key]
+        if (typeof value === 'boolean') state[key] = value
+      }
+    }
+  } catch {
+    /* Fall back to the settings stored with this collection. */
+  }
+  return state
+}
+
 export function saveProgress(state: Progress) {
   try {
     localStorage.setItem(storageKey, JSON.stringify({ ...state, edition }))
+    if (sharedSettings) {
+      const { sound, music, effects, still, guide } = state
+      localStorage.setItem(settingsKey, JSON.stringify({ sound, music, effects, still, guide }))
+    }
   } catch {
     // Private browsing and storage limits should never interrupt a puzzle.
   }
