@@ -100,7 +100,13 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
           ? 'Open Water · Build a crossword anywhere.'
           : level.stars
             ? 'Star Map · Light every gold star.'
-            : 'Fill the outline to reveal the story.'}
+            : level.linked
+              ? 'Linked Words · Move the joined pair as one.'
+              : level.fog
+                ? 'Fog · Fill a slot to uncover the next one.'
+                : level.custom
+                  ? 'Fill the outline to read the message.'
+                  : 'Fill the outline to reveal the story.'}
       </p>
       <div className="instructions">
         <p>
@@ -117,7 +123,10 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
         <p>
           <RotateCw />
           <span>
-            <b>Tap</b> a word to rotate it. Cross at matching letters.
+            <b>Tap</b>{' '}
+            {level.linked
+              ? 'either linked word to turn the whole pair.'
+              : 'a word to rotate it. Cross at matching letters.'}
           </span>
         </p>
         <p>
@@ -148,28 +157,39 @@ export function Victory({
   onMenu,
   onRead,
   onReplay,
+  custom,
+  onEdit,
 }: {
   progress: Progress
   onNext: (id: number) => void
   onMenu: () => void
   onRead: () => void
   onReplay: () => void
+  custom?: Level
+  onEdit: () => void
 }) {
   const id = progress.current
-  const level = puzzleAt(progress)
-  const free = id === freeSlot
+  const level = custom ?? puzzleAt(progress)
+  const free = !custom && id === freeSlot
   const firstUnsolved = levels.findIndex((_, i) => !progress.solved.includes(i))
-  const finished = !free && firstUnsolved === -1 && (id === levels.length - 1 || id === progress.solved.at(-1))
+  const finished =
+    !custom && !free && firstUnsolved === -1 && (id === levels.length - 1 || id === progress.solved.at(-1))
   const next = free || finished ? freeSlot : id === levels.length - 1 ? firstUnsolved : id + 1
   const chapter = Math.floor(id / chapterSize)
-  const endChapter = !free && !finished && (id + 1) % chapterSize === 0 && next === id + 1
+  const endChapter = !custom && !free && !finished && (id + 1) % chapterSize === 0 && next === id + 1
   const allInChapter = levels
     .slice(chapter * chapterSize, (chapter + 1) * chapterSize)
     .every((_, i) => progress.solved.includes(chapter * chapterSize + i))
   return (
     <>
       <span className="eyebrow">
-        {free ? 'Free play' : finished ? 'Story complete' : 'Level ' + number(id) + ' complete'}
+        {custom
+          ? 'Message revealed'
+          : free
+            ? 'Free play'
+            : finished
+              ? 'Story complete'
+              : 'Level ' + number(id) + ' complete'}
       </span>
       <h2 id="dialog-title">
         {finished
@@ -178,9 +198,9 @@ export function Victory({
             ? chapters[chapter] + ' complete'
             : level.title}
       </h2>
-      <p className="poem" aria-label={level.line}>
+      <p className={custom ? 'poem custom-poem' : 'poem'} aria-label={level.line}>
         {level.line.split(' ').map((word, i) => {
-          const [, prefix, letters, suffix] = word.match(/^([^a-z]*)([a-z]+)(.*)$/i)!
+          const [, prefix, letters, suffix] = word.match(/^([^a-z]*)([a-z]+)(.*)$/i) ?? ['', '', '', '']
           const wordId = level.words.indexOf(letters.toUpperCase())
           const delay = 230 + i * 35 + 'ms'
           return (
@@ -205,16 +225,18 @@ export function Victory({
           )
         })}
       </p>
-      <button className="primary" onClick={() => onNext(next)}>
-        {finished
-          ? 'Keep playing'
-          : free
-            ? 'Another puzzle'
-            : endChapter
-              ? 'Next chapter'
-              : id === levels.length - 1
-                ? 'Find missing lines'
-                : 'Next level'}{' '}
+      <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
+        {custom
+          ? 'Back to editor'
+          : finished
+            ? 'Keep playing'
+            : free
+              ? 'Another puzzle'
+              : endChapter
+                ? 'Next chapter'
+                : id === levels.length - 1
+                  ? 'Find missing lines'
+                  : 'Next level'}{' '}
         <ArrowRight size={21} />
       </button>
       <div className="end-options">

@@ -1,3 +1,4 @@
+import { partner } from './pieces.ts'
 import { waterHint } from './water.ts'
 import { analyze, canPlace, cells, conflicts, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { shapeFor } from './shapes.ts'
@@ -9,6 +10,7 @@ import type { Level, Placement } from './types.ts'
 const solutions = new WeakMap<Level, Placement[][]>()
 
 function layouts(level: Level) {
+  if (level.linked) return [level.solution]
   const cached = solutions.get(level)
   if (cached) return cached
   const result: Placement[][] = []
@@ -32,7 +34,14 @@ function layouts(level: Level) {
 }
 
 function blocks(level: Level, target: Placement[], index: number, p: Placement) {
-  return target.filter((q, j) => j !== index && conflicts(level.words[index], p, level.words[j], q)).length
+  const pair = partner(level, index, p)
+  return target.filter(
+    (q, j) =>
+      j !== index &&
+      j !== pair?.index &&
+      (conflicts(level.words[index], p, level.words[j], q) ||
+        (pair && conflicts(level.words[pair.index], pair.to, level.words[j], q))),
+  ).length
 }
 
 function distance(a: Placement, b: Placement) {

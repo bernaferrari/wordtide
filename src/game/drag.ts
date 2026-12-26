@@ -1,3 +1,4 @@
+import { clampPair, partner } from './pieces.ts'
 import { canPlace, cells, slotMoves } from './rules.ts'
 import { bounded, keyOf, sameCell } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
@@ -54,11 +55,15 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   const gripY = (y - origin.y) / size - start.y
   const keepOffset = Math.max(Math.abs(gripX), Math.abs(gripY)) <= 0.51
   const letter = { x: pointer.x - (keepOffset ? gripX : 0), y: pointer.y - (keepOffset ? gripY : 0) }
-  const floating = bounded(word, {
-    x: letter.x - (from.vertical ? 0 : pivot),
-    y: letter.y - (from.vertical ? pivot : 0),
-    vertical: from.vertical,
-  })
+  const floating = clampPair(
+    level,
+    index,
+    bounded(word, {
+      x: letter.x - (from.vertical ? 0 : pivot),
+      y: letter.y - (from.vertical ? pivot : 0),
+      vertical: from.vertical,
+    }),
+  )
   let best = Infinity
   let insideSlot = false
   const free = level.openWater || level.stars
@@ -74,10 +79,14 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
     // Accept either a pointer in the outline or a visibly aligned strip.
     // On open water the other word's letter is the visible destination.
     // Don't attract the pointer to an invisible extension of that word.
+    const pair = partner(level, index, to)
     const proximity = (point: Pos) =>
       free
         ? Math.min(...crossings.map(c => Math.hypot(c.x - point.x, c.y - point.y)))
-        : distance(point, to, word.length)
+        : Math.min(
+            distance(point, to, word.length),
+            pair ? distance(point, pair.to, level.words[pair.index].length) : Infinity,
+          )
     const direct = proximity(pointer)
     // Once the pointer is inside a slot, only another slot under that
     // same pointer can compete. A previous snap on a nearby arm must yield.

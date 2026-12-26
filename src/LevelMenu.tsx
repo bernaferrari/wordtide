@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
-import { BookOpen, Check, ChevronLeft, ChevronRight, LayoutGrid, Infinity as InfinityIcon } from 'lucide-react'
+import {
+  PenLine,
+  CloudFog,
+  Link2,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Infinity as InfinityIcon,
+} from 'lucide-react'
 import { ChapterArt, chapterInks } from './ChapterArt'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
 import { chapters, levels } from './game/levels'
+import type { Level } from './game/types'
 import { analyze, cells } from './game/rules'
 import { freeSlot, type Progress } from './game/progress'
 
@@ -13,8 +24,7 @@ const colors = ['#ff7187', '#6adfff', '#ffb05d', '#b096ff', '#6be3b2', '#ff8fb9'
 
 // Reuse the actual word lengths and intersections to make a little glyph.
 // Never include the letters, which would give away the solution.
-function Miniature({ id }: { id: number }) {
-  const level = levels[id]
+export function Miniature({ id = 0, level = levels[id] }: { id?: number; level?: Level }) {
   const { words, solution } = level
   if (level.openWater) {
     return (
@@ -122,10 +132,12 @@ export function LevelMenu({
   read,
   progress,
   onOpen,
+  onCreate,
 }: {
   read: boolean
   progress: Progress
   onOpen: (level: number) => void
+  onCreate: () => void
 }) {
   const complete = progress.solved.length === levels.length
   const [chapter, setChapter] = useState(() => {
@@ -244,6 +256,10 @@ export function LevelMenu({
           </>
         )}
       </button>
+      <button className="journal-toggle create-toggle" onClick={onCreate}>
+        <PenLine />
+        Create
+      </button>
       <div className="chapter-navigation">
         <button className="round" aria-label="Previous chapter" disabled={!chapter} onClick={() => change(chapter - 1)}>
           <ChevronLeft />
@@ -301,6 +317,8 @@ export function LevelMenu({
                 <span className="level-label">
                   <span className="level-no">
                     {number(id)}
+                    {level.linked && <Link2 aria-label="Linked Words" />}
+                    {level.fog && <CloudFog aria-label="Fog" />}
                     {cleared && <Check aria-label="Solved" strokeWidth={2.25} />}
                   </span>
                   <span>{level.title}</span>

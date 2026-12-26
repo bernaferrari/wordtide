@@ -1,3 +1,4 @@
+import { intact, partner } from './pieces.ts'
 import { waterMoves } from './water.ts'
 import { shapeFor } from './shapes.ts'
 import type { Level, Placement, Pos } from './types.ts'
@@ -41,9 +42,15 @@ export function conflicts(a: string, p: Placement, b: string, q: Placement): boo
 }
 
 export function canPlace(level: Level, board: Placement[], index: number, to: Placement): boolean {
-  return (
-    fits(level, index, to) &&
-    board.every((p, i) => i === index || !conflicts(level.words[index], to, level.words[i], p))
+  if (!fits(level, index, to)) return false
+  const pair = partner(level, index, to)
+  if (pair && !fits(level, pair.index, pair.to)) return false
+  return board.every(
+    (p, i) =>
+      i === index ||
+      i === pair?.index ||
+      (!conflicts(level.words[index], to, level.words[i], p) &&
+        (!pair || !conflicts(level.words[pair.index], pair.to, level.words[i], p))),
   )
 }
 
@@ -53,15 +60,39 @@ export function slotsFor(level: Level, index: number) {
   return level.solution.filter((_, i) => level.words[i].length === level.words[index].length)
 }
 
+// Start with a single opening. Reaching a slot exposes its neighbors.
+// A different word of the same length can open a branch too.
+export function visibleSlots(level: Level, board: Placement[]) {
+  const { solution, words } = level
+  if (!level.fog) return solution
+  const cellsBySlot = solution.map((p, i) => cells(words[i], p).map(c => c.x + 9 * c.y))
+  const ready = solution.map((p, i) => board.some((q, j) => samePlacement(p, q) && words[i].length === words[j].length))
+  const first = level.fixed[0] ?? solution.findIndex((p, i) => samePlacement(p, level.start[i]))
+  const longest = words.reduce((i, word, j) => (word.length > words[i].length ? j : i), 0)
+  const visible = new Set([first < 0 ? longest : first])
+  for (const i of visible) {
+    if (!ready[i]) continue
+    cellsBySlot.forEach((tiles, j) => {
+      if (tiles.some(k => cellsBySlot[i].includes(k))) visible.add(j)
+    })
+  }
+  return solution.filter((_, i) => visible.has(i))
+}
+
 export function slotMoves(level: Level, board: Placement[], index: number) {
   if (level.openWater || level.stars) return waterMoves(level, board, index)
+  const visible = visibleSlots(level, board)
   const occupied = new Set<number>()
   board.forEach((p, i) => {
-    if (i === index) return
+    if (i === index || (level.linked?.includes(index) && level.linked.includes(i))) return
     for (const { x, y } of cells(level.words[i], p)) occupied.add(y * 9 + x)
   })
   return slotsFor(level, index)
-    .filter(to => !samePlacement(to, board[index]) && canPlace(level, board, index, to))
+    .filter(to => {
+      if (!visible.includes(to) || samePlacement(to, board[index]) || !canPlace(level, board, index, to)) return false
+      const pair = partner(level, index, to)
+      return !pair || slotsFor(level, pair.index).some(p => samePlacement(p, pair.to))
+    })
     .map(to => ({
       to,
       crossings: cells(level.words[index], to).filter(({ x, y }) => occupied.has(y * 9 + x)),
@@ -72,7 +103,7 @@ export function analyze(level: Level, board: Placement[]) {
   const crossings: Pos[] = []
   const groups = board.map((_, i) => [i])
   const occupied = new Map<number, number>()
-  let valid = board.length === level.words.length
+  let valid = board.length === level.words.length && intact(level, board)
   board.forEach((p, i) => {
     if (!canPlace(level, board, i, p)) valid = false
     for (const cell of cells(level.words[i], p)) {

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
-import { Anchor } from 'lucide-react'
+import { partner } from './game/pieces'
+import { Anchor, Link2 } from 'lucide-react'
 import { Contour } from './Contour'
 import type { Level, Placement, Pos } from './game/types'
 import { analyze, cells, samePlacement } from './game/rules'
@@ -21,6 +22,8 @@ type Props = {
   onMessage: (message: string) => void
   onCancelHint: () => void
   blocked: boolean
+  editing?: boolean
+  design?: Level
 }
 
 function at({ x, y }: Pos): CSSProperties {
@@ -34,7 +37,19 @@ const directions: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 
-export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCancelHint, blocked }: Props) {
+export function Board({
+  ref,
+  level,
+  board,
+  hint,
+  guide,
+  onMove,
+  onMessage,
+  onCancelHint,
+  blocked,
+  editing,
+  design,
+}: Props) {
   const grid = useRef<HTMLDivElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [held, setHeld] = useState<Gesture | null>(null)
@@ -139,20 +154,33 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
   }
 
   const tiles = board.map((p, i) => cells(level.words[i], p))
-  const stars = level.stars && new Set(level.stars.map(keyOf))
+  const starPoints = design?.stars ?? level.stars
+  const stars = starPoints && new Set(starPoints.map(keyOf))
   const occupied = stars && new Set(tiles.flatMap((word, i) => (i === drag?.index ? [] : word.map(keyOf))))
-  const movingCells = drag ? tiles[drag.index] : []
+  const paired = drag && partner(level, drag.index, drag.position)
+  const pairedDrop = drag && partner(level, drag.index, drag.target)
+  const movingCells = drag ? [...tiles[drag.index], ...(paired ? tiles[paired.index] : [])] : []
+  const pair = level.linked ?? design?.linked
+  const pivot = pair && tiles[pair[0]].find(p => tiles[pair[1]].some(c => sameCell(p, c)))
+  const otherPreview = pairedDrop ? cells(level.words[pairedDrop.index], pairedDrop.to) : []
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
   const preview = drag ? cells(level.words[drag.index], drag.target) : []
   const lit = held ? litCells(held.targets) : new Set<number>()
   const snapped = drag?.snapped
   const outline = hint ?? guide?.outline
+  const otherHint = outline && partner(level, outline.index, outline.to)
   const guidance = !held && !outline ? guide : null
 
   return (
     <div
       ref={ref}
-      className={'board-shell' + (won ? ' solved' : '') + (drag ? ' dragging' : '')}
+      style={level.fog ? ({ '--veil': 1 - crossings.length / (level.words.length - 1) } as CSSProperties) : undefined}
+      className={
+        'board-shell' +
+        (level.fog || design?.fog ? ' mist' : '') +
+        (won && !editing ? ' solved' : '') +
+        (drag ? ' dragging' : '')
+      }
       onPointerDown={e => {
         if ((e.target as HTMLElement).closest('button') === null) onCancelHint()
       }}>
@@ -160,22 +188,28 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
         ref={grid}
         className="board"
         role="group"
-        aria-label="9 by 9 word puzzle"
+        aria-label={editing ? 'Puzzle layout' : '9 by 9 word puzzle'}
         onContextMenu={e => e.preventDefault()}>
-        <Contour level={level} held={held} />
+        <Contour level={level} board={board} held={held} />
         {drag &&
-          preview.map((p, i) => (
+          [...preview, ...otherPreview].map((p, i) => (
             <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />
           ))}
         {board.map((from, index) => {
           const word = level.words[index]
           const pinned = level.fixed.includes(index)
-          const moving = drag?.index === index
-          const suggested = outline?.index === index
-          const p = moving ? drag.position : from
+          const moving = drag && (drag.index === index || paired?.index === index)
+          const suggested = outline?.index === index || otherHint?.index === index
+          const p = paired?.index === index ? paired.to : moving ? drag.position : from
+          const linked = level.linked?.includes(index)
+          const other = linked && level.linked?.find(n => n !== index)
           const group = groups.find(g => g.includes(index))!
           const tone =
-            !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index)) ? Math.min(...group) : index
+            !editing && !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index))
+              ? Math.min(...group)
+              : moving && linked
+                ? level.linked![0]
+                : index
           const classes = [
             'word',
             'color-' + tone,
@@ -189,6 +223,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
             moving && !drag.valid && 'invalid',
           ]
           const status =
+            (typeof other === 'number' ? 'linked with ' + level.words[other] + ', ' : '') +
             (pinned ? 'anchored, ' : '') +
             (from.vertical ? 'down' : 'across') +
             ' from row ' +
@@ -223,7 +258,12 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                 <span className="strip">
                   {tiles[index].map((pos, i) => {
                     const id = keyOf(pos)
-                    const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
+                    const hinge = pivot && (!editing || !drag) && sameCell(pos, pivot)
+                    const joint =
+                      hinge ||
+                      (moving
+                        ? drag.valid && lit.has(keyOf((paired?.index === index ? otherPreview : preview)[i]))
+                        : crossed.has(id))
                     const star = !moving && stars?.has(id)
                     const target = !moving && lit.has(id)
                     const focus =
@@ -246,7 +286,10 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                           .filter(Boolean)
                           .join(' ')}
                         style={at({ x: i, y: 0 })}>
-                        <span className="face">{word[i]}</span>
+                        <span className="face">
+                          {word[i]}
+                          {hinge && <Link2 className="hinge" aria-hidden="true" />}
+                        </span>
                       </span>
                     )
                   })}
@@ -255,7 +298,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
             </button>
           )
         })}
-        {level.stars?.map(point => {
+        {starPoints?.map(point => {
           const id = keyOf(point)
           return (
             <span
@@ -282,7 +325,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
           )
         })}
         {crossings
-          .filter(p => crossed.has(keyOf(p)) && (!stars || stars.has(keyOf(p))))
+          .filter(p => crossed.has(keyOf(p)) && (!pivot || !sameCell(p, pivot)) && (!stars || stars.has(keyOf(p))))
           .map(p => (
             <span key={keyOf(p)} className="glint" aria-hidden="true" style={at(p)}>
               <i />
@@ -292,6 +335,14 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
               <b />
             </span>
           ))}
+        {otherHint && !drag && (
+          <button
+            aria-label={'Place linked pair'}
+            onClick={() => onMove(otherHint)}
+            className={'linked-preview' + (otherHint.to.vertical ? ' vertical' : '')}
+            style={{ ...at(otherHint.to), '--length': level.words[otherHint.index].length } as CSSProperties}
+          />
+        )}
         {outline && (!drag || drag.index === outline.index) && (
           <button
             className={

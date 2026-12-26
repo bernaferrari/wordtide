@@ -1,3 +1,4 @@
+import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
 import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
@@ -63,7 +64,7 @@ assert(analyze(alternatives, alternate).won)
 assert.deepEqual(getHint(alternatives, [solution[2], solution[1], start[2]]), { index: 2, to: solution[0] })
 
 function followHints(puzzle: Level, initial: Placement[]) {
-  const board = initial.slice()
+  let board = initial.slice()
   const seen = new Set<string>()
   while (!analyze(puzzle, board).won) {
     const key = JSON.stringify(board)
@@ -77,7 +78,7 @@ function followHints(puzzle: Level, initial: Placement[]) {
     assert(!puzzle.fixed.includes(index), 'Hint moves a fixed word in ' + message)
     assert(!samePlacement(board[index], to), 'Hint failed to move in ' + message)
     assert(canPlace(puzzle, board, index, to), 'Invalid hint in ' + message)
-    board[index] = to
+    board = placed(puzzle, board, index, to)
   }
   return seen.size
 }
@@ -98,7 +99,7 @@ function random(size: number) {
 let tested = 0
 let longest = 0
 for (const puzzle of levels) {
-  const board = puzzle.start.slice()
+  let board = puzzle.start.slice()
   const trials = puzzle.words.length >= 5 ? 40 : 12
   for (let trial = 0; trial < trials; trial++) {
     longest = Math.max(longest, followHints(puzzle, board))
@@ -106,7 +107,7 @@ for (const puzzle of levels) {
     for (let i = 0; i < 100; i++) {
       const index = random(board.length)
       const to = (random(2) ? across : down)(random(9), random(9))
-      if (canPlace(puzzle, board, index, to)) board[index] = to
+      if (canPlace(puzzle, board, index, to)) board = placed(puzzle, board, index, to)
     }
   }
 }

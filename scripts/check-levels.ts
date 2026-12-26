@@ -1,3 +1,4 @@
+import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
 import { chapters, levels } from '../src/game/levels.ts'
 import { layouts } from '../src/game/layouts.ts'
@@ -15,8 +16,7 @@ function reachable(level: Level, board: Placement[]): boolean {
     const from = board[index]
     if (samePlacement(from, target) || !canPlace(level, board, index, target)) return false
     if (target.vertical !== from.vertical && !turn(level, board, index, 0)) return false
-    const next = board.slice()
-    next[index] = target
+    const next = placed(level, board, index, target)
     return reachable(level, next)
   })
 }
@@ -81,20 +81,28 @@ for (const level of levels) {
     title,
   )
   const reveal = level.line.toUpperCase().match(/[A-Z]+/g) ?? []
-  const occupied: Pos[] = []
+  const occupied: (Pos & { index: number })[] = []
   for (const [i, word] of words.entries()) {
     assert.match(word, /^[A-Z]{3,7}$/, title)
     assert.equal(reveal.filter(token => token === word).length, 1, title + ' must highlight ' + word + ' once')
     assert(canPlace(level, start, i, start[i]), title + ' starts with an invalid placement')
     assert(canPlace(level, solution, i, solution[i]), title + ' has an invalid solution')
     const tiles = cells(word, start[i])
+    if (level.linked?.[1] === i) {
+      const other = level.linked[0]
+      const otherTiles = cells(words[other], start[other])
+      assert(tiles.some(c => otherTiles.some(q => keyOf(q) === keyOf(c))))
+    }
     for (const { x, y } of tiles) {
       assert(
-        occupied.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) > 1),
+        occupied.every(
+          p =>
+            (level.linked?.includes(i) && level.linked.includes(p.index)) || Math.abs(x - p.x) + Math.abs(y - p.y) > 1,
+        ),
         title + ' starts with touching words',
       )
     }
-    occupied.push(...tiles)
+    occupied.push(...tiles.map(t => ({ ...t, index: i })))
     if (samePlacement(start[i], solution[i])) continue
     const overlaps = tiles.filter(p => shapeFor(level)[p.y][p.x])
     if (overlaps.length) {

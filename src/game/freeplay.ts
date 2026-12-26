@@ -35,7 +35,9 @@ const keys = (word: string, p: Placement) => cells(word, p).map(({ x, y }) => x 
 const neighbors = (k: number) => [k, k + 1, k - 1, k + 11, k - 11]
 
 function layout(round: number): Level {
-  const base = source(round)
+  // Remix linked stories as loose pieces, since the new deal can anchor either half.
+  const original = source(round)
+  const base = original.linked ? { ...original, linked: undefined } : original
   const rand = random(round)
   const { words } = base
   const flip = rand() < 0.5

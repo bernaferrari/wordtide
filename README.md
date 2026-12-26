@@ -9,6 +9,8 @@ Open **Letterdrift.html** in a browser to play offline. The game saves progress 
 - Fill the outline exactly. Each dot holds one letter. Where two words cross, their letters must match.
 - **Open Water** starts at level 6. Connect all the words anywhere on the board. More than one crossword can work.
 - **Star Map** starts at level 8. Cross matching letters on every gold star and connect all the words. A dark circle shows where a letter is waiting for a match. A filled gold circle marks a lit star.
+- **Fog** starts at level 10. Fit a word in the visible outline to uncover the branches that cross it.
+- **Linked Words** starts at level 13. The chain marks two strips that stay together. Grab either strip to move both, or tap to turn the pair.
 - Grab a word by any letter. The spaces it can fit light up. Drag onto one and release when the word snaps into place. It turns to fit when the crossings match. You can pull away to set a word aside.
 - Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
@@ -19,7 +21,18 @@ Open **Letterdrift.html** in a browser to play offline. The game saves progress 
 - Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device.
 - Turn off background motion under **How to play**. Device-level reduced motion also stops the moving light and disables transitions.
 
-The previous edition's completion marks and preferences carry forward. The first two layouts are compatible. Later in-progress puzzles start fresh because their words and outlines changed.
+Completion marks and preferences carry forward. An unfinished story board can restart if its old positions separate a newly linked pair. Free play reshuffles those pairs into loose words.
+
+## Make a puzzle
+
+1. Open **Levels → Create**. Try the example, or choose **New** to start from scratch.
+2. Give the puzzle an optional title. Write a message of up to 110 characters, then select two to six different words. Puzzle pieces use 2–8 letters from A–Z. Other text stays in the reveal.
+3. Use **Arrange** to cycle through possible solutions. You can also drag the words or tap to turn them. Leave space between parallel words. Use the curved arrow to undo a layout change.
+4. Choose a style. The editor checks that the pieces connect and that there’s room to deal them. **Play** tests a fresh deal without changing your story. Use **Editor** to return.
+5. **Save** stores the puzzle in **My puzzles** on this device and browser. Tap its title to edit it and choose **Update** to save your changes. Drafts and test moves are temporary.
+6. Use the download button to export a `.letterdrift` file. The recipient can choose **Levels → Create → My puzzles → Import & play** to open it directly as a puzzle. Files contain the message and solution in plain text. Nothing is uploaded.
+
+[Watch the editor, Linked Words, and Fog](previews/Studio.mp4)
 
 ## Develop
 
@@ -29,6 +42,7 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 
 - [App.tsx](src/App.tsx) handles the game session, moves, hints and transitions.
 - [Board.tsx](src/Board.tsx) renders the puzzle and handles input. [drag.ts](src/game/drag.ts) controls snapping and automatic turns.
+- [Studio.tsx](src/Studio.tsx) is the editor. [composer.ts](src/game/composer.ts) arranges and validates designs, and [deal.ts](src/game/deal.ts) finds room for the starting pieces.
 - [levels.ts](src/game/levels.ts) picks the puzzle type for each level. [verses.ts](src/game/verses.ts) contains the story.
 - [rules.ts](src/game/rules.ts) checks moves and wins. [water.ts](src/game/water.ts) finds joins and hints for Open Water and Star Map.
 - [Refraction.tsx](src/Refraction.tsx) paints the backgrounds. [refractionGL.ts](src/refractionGL.ts) animates them.
@@ -44,7 +58,8 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 | `npm test`                | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
 | `npm run test:game`       | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
 | `npm run test:drops`      | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
-| `npm run test:variations` | Checks the two new puzzle types with real drags, undo, hints, saves and reloads.                                                     |
+| `npm run test:studio`     | Tests the editor, custom play, file round trips, Fog and Linked Words in offline Chrome.                                             |
+| `npm run test:variations` | Checks Open Water and Star Map with real drags, undo, hints, saves and reloads.                                                      |
 | `npm run test:portable`   | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |
 | `npm run test:motion`     | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes.                      |
 | `npm run test:screens`    | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K.                                       |

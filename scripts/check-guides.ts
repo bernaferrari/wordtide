@@ -1,3 +1,4 @@
+import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
 import { levels } from '../src/game/levels.ts'
 import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
@@ -180,7 +181,7 @@ function checkEdges(level: Level, board: Placement[], index: number, to: Placeme
 }
 
 for (const level of levels) {
-  const board = level.start.slice()
+  let board = level.start.slice()
   for (let step = 0; !analyze(level, board).won; step++) {
     assert(step < 32, level.title)
     const hint = getHint(level, board)!
@@ -210,7 +211,7 @@ for (const level of levels) {
       assert.deepEqual(turn(level, board, index, pivot), to, level.title)
       turns++
     }
-    board[index] = to
+    board = placed(level, board, index, to)
   }
   assert.equal(guideMove(level, board), null)
 }

@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   ArrowRight,
+  CloudFog,
+  Link2,
+  PenLine,
   Check,
   CircleHelp,
   LayoutGrid,
@@ -12,6 +15,10 @@ import {
   Waves,
   Sparkle,
 } from 'lucide-react'
+import { Studio } from './Studio'
+import { type Draft } from './game/composer'
+import { placed as applyMove } from './game/pieces'
+import type { Level, Placement } from './game/types'
 import { Board } from './Board'
 import { arrive, departing, land, leave, returning, type Flight } from './motion'
 import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
@@ -27,14 +34,16 @@ import type { LightPulse } from './refractionGL'
 import { sameCell, type Move } from './game/movement'
 import { currentPlay, freeSlot, loadProgress, puzzleAt, progressReducer, saveProgress } from './game/progress'
 
-type Modal = 'help' | 'levels' | 'journal' | 'win'
+type Modal = 'studio' | 'help' | 'levels' | 'journal' | 'win'
 
 function App() {
   const [progress, dispatch] = useReducer(progressReducer, undefined, loadProgress)
-  const { board, history } = currentPlay(progress)
+  const [draft, setDraft] = useState<Draft>()
+  const [custom, setCustom] = useState<{ level: Level; board: Placement[]; history: Placement[][] }>()
+  const { board, history } = custom ?? currentPlay(progress)
   const { current, music, effects } = progress
   const sound = progress.sound && (music > 0 || effects > 0)
-  const level = puzzleAt(progress)
+  const level = custom?.level ?? puzzleAt(progress)
   const result = analyze(level, board)
   const { won } = result
   const [modal, setModal] = useState<Modal | null>(null)
@@ -51,7 +60,7 @@ function App() {
   const victory = useRef<number | undefined>(undefined)
   const chapter = current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)
   const stage = current === freeSlot ? progress.freeRound : current
-  const showGuide = progress.guide ?? current < 3
+  const showGuide = progress.guide ?? (!custom && current < 3)
   const guide = useMemo(() => (showGuide && !won ? guideMove(level, board) : null), [level, board, showGuide, won])
   const switchControl = (
     <PreferenceSwitch
@@ -108,7 +117,14 @@ function App() {
     clear()
     stopFlight.current?.()
     playSound('tap')
-    leave(dialog.current, undefined, () => setModal(kind))
+    leave(dialog.current, undefined, () => {
+      if (kind === 'levels' && custom) {
+        setCustom(undefined)
+        setDeal(n => n + 1)
+        setPulse(null)
+      }
+      setModal(kind)
+    })
   }
 
   function visit(id: number, replay = false) {
@@ -131,13 +147,31 @@ function App() {
     })
   }
 
+  function playCustom(puzzle: Level) {
+    if (dialog.current?.dataset.leaving) return
+    clear()
+    playSound('next')
+    leave(dialog.current, undefined, () => {
+      setCustom({ level: puzzle, board: puzzle.start, history: [] })
+      setPulse(null)
+      setFlight({ kind: 'intro', from: [] })
+      setDeal(n => n + 1)
+      setModal(null)
+    })
+  }
+
+  function record(next: Placement[]) {
+    if (custom) setCustom({ ...custom, board: next, history: [...history.slice(-59), board] })
+    else dispatch({ type: 'move', board: next })
+  }
+
   function move({ index, to }: Move) {
     if (won || modal || !canPlace(level, board, index, to) || samePlacement(board[index], to)) return
     clear()
     stopFlight.current?.()
-    const next = board.map((p, i) => (i === index ? to : p))
+    const next = applyMove(level, board, index, to)
     const outcome = analyze(level, next)
-    dispatch({ type: 'move', board: next })
+    record(next)
     // A fit rewards the geometry the player can see. Equal-length alternatives
     // get identical feedback even if their later crossings will differ.
     const slots = slotsFor(level, index)
@@ -179,7 +213,8 @@ function App() {
     setPulse(null)
     if (!hint) {
       setFlight(returning(boardArea.current!, 'undo'))
-      dispatch({ type: 'undo' })
+      if (custom) setCustom({ ...custom, board: history[history.length - 1], history: history.slice(0, -1) })
+      else dispatch({ type: 'undo' })
     }
     playSound('undo')
   }
@@ -189,7 +224,7 @@ function App() {
     clear()
     setPulse(null)
     setFlight(returning(boardArea.current!, 'reset'))
-    dispatch({ type: 'move', board: level.start })
+    record(level.start)
     playSound('reset')
   }
 
@@ -239,7 +274,7 @@ function App() {
       return 'Connect all the words into one crossword.'
     }
     if (level.stars) {
-      if (current === 7 && atStart) return 'Drag the R in RING onto the gold R in FIRST.'
+      if (!custom && current === 7 && atStart) return 'Drag the R in RING onto the gold R in FIRST.'
       if (!level.stars.some(star => board.some((p, i) => cells(level.words[i], p).some(c => sameCell(star, c))))) {
         return 'Place a letter on a star. Cross it with a match.'
       }
@@ -253,9 +288,12 @@ function App() {
         : left + ' stars left. Cross matching letters on each.'
     }
     const placed = board.filter((p, i) => slotsFor(level, i).some(q => samePlacement(p, q))).length
+    if (level.linked && atStart)
+      return level.linked.map(i => level.words[i]).join(' and ') + ' move together. Drag either word.'
+    if (level.fog && placed < board.length - 1) return 'Fill the visible outline to clear the fog.'
     if (result.groups.length === 1) return 'You’ve joined the words. Now fill the whole outline.'
     if (placed === board.length - 1) return 'One space left. Check the crossing letters.'
-    if (atStart) {
+    if (atStart && !custom) {
       if (current === 1) return 'Drag a word into the outline. It turns to fit.'
       if (current === 3) return 'Drag matching letters together. The word turns to fit.'
       if (current === 4) return 'Tap a word to turn it. Drag it into the outline.'
@@ -280,7 +318,7 @@ function App() {
           stage={stage}
           pulse={pulse}
           still={progress.still}
-          obscured={modal === 'levels' || modal === 'journal' || modal === 'win'}
+          obscured={modal === 'studio' || modal === 'levels' || modal === 'journal' || modal === 'win'}
         />
         {won && <VictorySky chapter={chapter} stage={stage} />}
         {pulse && <Starburst key={pulse.id} pulse={pulse} />}
@@ -307,7 +345,21 @@ function App() {
       <div className="play" inert={!!modal}>
         <div key={'heading-' + deal} className="heading" aria-live="polite">
           <div className="eyebrow stage-name">
-            <span className="level-title">{current === freeSlot ? 'Free play' : 'Level ' + number(current)}</span>
+            <span className="level-title">
+              {custom ? 'Custom' : current === freeSlot ? 'Free play' : 'Level ' + number(current)}
+            </span>
+            {level.linked && (
+              <span className="extra-name">
+                <Link2 />
+                Linked Words
+              </span>
+            )}
+            {level.fog && (
+              <span className="extra-name">
+                <CloudFog />
+                Fog
+              </span>
+            )}
             {level.openWater && (
               <span className="water-name">
                 <Waves aria-hidden="true" />
@@ -321,7 +373,7 @@ function App() {
               </span>
             )}
           </div>
-          <h1>{level.title}</h1>
+          <h1 className={custom ? 'custom-title' : undefined}>{level.title}</h1>
         </div>
         <Board
           ref={boardArea}
@@ -358,11 +410,9 @@ function App() {
             )}
           </div>
           <nav className="toolbar" aria-label="Puzzle controls">
-            <button className="levels-action" onClick={() => open('levels')}>
-              <span className="round">
-                <LayoutGrid />
-              </span>
-              Levels
+            <button className="levels-action" onClick={() => open(custom ? 'studio' : 'levels')}>
+              <span className="round">{custom ? <PenLine /> : <LayoutGrid />}</span>
+              {custom ? 'Editor' : 'Levels'}
             </button>
             <button onClick={undo} className="undo-action" disabled={!history.length && !hint}>
               <span className="round">
@@ -384,9 +434,14 @@ function App() {
         </div>
       </div>
       {modal && (
-        <Dialog ref={dialog} key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
+        <Dialog
+          ref={dialog}
+          key={modal}
+          kind={modal === 'journal' ? 'levels' : modal}
+          onClose={() => open(modal === 'studio' ? 'levels' : null)}>
+          {modal === 'studio' && <Studio draft={draft} onChange={setDraft} onPlay={playCustom} />}
           {(modal === 'levels' || modal === 'journal') && (
-            <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} />
+            <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} onCreate={() => open('studio')} />
           )}
           {modal === 'help' && (
             <HowTo level={level} close={() => open(null)}>
@@ -434,7 +489,9 @@ function App() {
               onNext={visit}
               onMenu={() => open('levels')}
               onRead={() => open('journal')}
-              onReplay={() => visit(current, true)}
+              custom={custom?.level}
+              onEdit={() => open('studio')}
+              onReplay={() => (custom ? playCustom(level) : visit(current, true))}
             />
           )}
         </Dialog>

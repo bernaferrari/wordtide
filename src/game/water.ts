@@ -65,6 +65,9 @@ const solutions = new WeakMap<Level, Placement[][]>()
 // anchor, or try all positions of a long word. Sparse slots are words that
 // haven't joined yet. Deduplicate partial boards reached in different orders.
 function layouts(level: Level) {
+  // Repeated letters in an authored puzzle can produce millions of
+  // layouts. Its validated arrangement is already a safe hint target.
+  if (level.custom) return [level.solution]
   const cached = solutions.get(level)
   if (cached) return cached
   const result: Placement[][] = []

@@ -1,12 +1,21 @@
 import { memo } from 'react'
 import type { Gesture } from './game/drag'
-import { cells } from './game/rules'
+import { partner } from './game/pieces'
+import { cells, visibleSlots } from './game/rules'
 import { keyOf } from './game/movement'
 import { shapeFor } from './game/shapes'
-import type { Level } from './game/types'
+import type { Level, Placement } from './game/types'
 import { contour } from './game/contour'
 
-export const Contour = memo(function Contour({ level, held }: { level: Level; held: Gesture | null }) {
+export const Contour = memo(function Contour({
+  level,
+  board,
+  held,
+}: {
+  level: Level
+  board: Placement[]
+  held: Gesture | null
+}) {
   if (level.openWater || level.stars) {
     return (
       <svg className={'contour sea-grid' + (level.stars ? ' star-grid' : '')} viewBox="0 0 900 900" aria-hidden="true">
@@ -29,12 +38,22 @@ export const Contour = memo(function Contour({ level, held }: { level: Level; he
       </svg>
     )
   }
-  const mask = shapeFor(level)
+  const visible = visibleSlots(level, board)
+  const mask = level.fog ? Array.from({ length: 9 }, () => Array<boolean>(9).fill(false)) : shapeFor(level)
+  if (level.fog)
+    for (const p of visible) {
+      for (const c of cells(level.words[level.solution.indexOf(p)], p)) mask[c.y][c.x] = true
+    }
   const path = contour(mask)
   // Light exactly the spaces the release logic will accept.
-  const marks = new Set(held?.targets.flatMap(({ to }) => cells(level.words[held.index], to).map(keyOf)))
+  const targets = held?.targets.flatMap(({ to }) => {
+    const other = partner(level, held.index, to)
+    const first = { to, index: held.index }
+    return other ? [first, other] : [first]
+  })
+  const marks = new Set(targets?.flatMap(({ to, index }) => cells(level.words[index], to).map(keyOf)))
   return (
-    <svg className="contour" viewBox="0 0 900 900" aria-hidden="true">
+    <svg key={path} className="contour" data-visible={visible.length} viewBox="0 0 900 900" aria-hidden="true">
       <defs>
         <linearGradient id="perimeter" x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#88fcff" />
@@ -47,8 +66,8 @@ export const Contour = memo(function Contour({ level, held }: { level: Level; he
       <path d={path} className="edge" vectorEffect="non-scaling-stroke" stroke="url(#perimeter)" fill="none" />
       {held && (
         <g className={'slots color-' + held.index}>
-          {held.targets.map(({ to }) => {
-            const length = level.words[held.index].length
+          {targets?.map(({ to, index }) => {
+            const length = level.words[index].length
             return (
               <rect
                 key={keyOf(to) + '-' + to.vertical}

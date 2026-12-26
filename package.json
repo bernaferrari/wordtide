@@ -10,7 +10,7 @@
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt --write",
     "format:check": "oxfmt --check",
-    "test": "node --experimental-strip-types scripts/check-levels.ts && node --experimental-strip-types scripts/check-rules.ts && node --experimental-strip-types scripts/check-guides.ts && node --experimental-strip-types scripts/check-freeplay.ts && node --experimental-strip-types scripts/check-water.ts",
+    "test": "node --experimental-strip-types scripts/check-levels.ts && node --experimental-strip-types scripts/check-rules.ts && node --experimental-strip-types scripts/check-guides.ts && node --experimental-strip-types scripts/check-freeplay.ts && node --experimental-strip-types scripts/check-water.ts && node --experimental-strip-types scripts/check-composer.ts",
     "test:game": "node scripts/check-game.mjs",
     "portable": "npm run build && node scripts/standalone.mjs",
     "test:portable": "node --experimental-strip-types scripts/check-portable.mjs",
@@ -18,7 +18,8 @@
     "test:motion": "node scripts/check-transitions.mjs",
     "test:screens": "node scripts/check-screens.mjs",
     "test:variations": "node scripts/check-variations.mjs",
-    "test:drops": "node scripts/check-drops.mjs"
+    "test:drops": "node scripts/check-drops.mjs",
+    "test:studio": "node scripts/check-studio.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

@@ -6,6 +6,7 @@ import './board.css'
 import './dialogs.css'
 import './library.css'
 import './variations.css'
+import './studio.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,3 +1,4 @@
+import { linkStory } from './deal.ts'
 import { layouts } from './layouts.ts'
 import { analyze } from './rules.ts'
 import type { Level } from './types.ts'
@@ -24,6 +25,8 @@ const constellations: Record<number, string> = {
 
 export const levels: Level[] = verses.map((verse, i) => {
   const level: Level = { ...verse, ...layouts[i] }
+  if ([13, 22, 25, 33, 40, 42].includes(i + 1)) return linkStory(level)
+  if ([10, 14, 20, 26, 31, 36, 45].includes(i + 1)) level.fog = true
   if (openWater.has(i + 1)) level.openWater = true
   const starter = constellations[i + 1]
   if (starter) {

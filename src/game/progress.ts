@@ -1,3 +1,4 @@
+import { intact } from './pieces.ts'
 import { freePlay } from './freeplay.ts'
 import { levels } from './levels.ts'
 import { analyze, canPlace } from './rules.ts'
@@ -33,6 +34,7 @@ function validBoard(level: Level, board: Placement[]) {
     Array.isArray(board) &&
     board.length === level.words.length &&
     board.every(Boolean) &&
+    intact(level, board) &&
     board.every((p, i) => canPlace(level, board, i, p))
   )
 }

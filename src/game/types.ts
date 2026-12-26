@@ -9,4 +9,7 @@ export type Level = {
   fixed: number[]
   openWater?: boolean
   stars?: Pos[]
+  custom?: boolean
+  fog?: boolean
+  linked?: [number, number]
 }
