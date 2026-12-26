@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { ArrowRight, Check, CircleHelp, LayoutGrid, Lightbulb, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { Board } from './Board'
+import { arrive, departing, land, leave, returning, type Flight } from './motion'
 import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
 import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
 import { initAudio, playSound, setAudio } from './audio'
-import { levels } from './game/levels'
+import { chapters } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { guideMove } from './game/guide'
 import { getHint } from './game/hints'
 import type { LightPulse } from './refractionGL'
 import { sameCell, type Move } from './game/movement'
-import { currentPlay, loadProgress, progressReducer, saveProgress } from './game/progress'
+import { currentPlay, freeSlot, loadProgress, puzzleAt, progressReducer, saveProgress } from './game/progress'
 
 type Modal = 'help' | 'levels' | 'journal' | 'win'
 
@@ -19,18 +20,22 @@ function App() {
   const [progress, dispatch] = useReducer(progressReducer, undefined, loadProgress)
   const { board, history } = currentPlay(progress)
   const { current, sound } = progress
-  const level = levels[current]
+  const level = puzzleAt(progress)
   const result = analyze(level, board)
   const { won } = result
   const [modal, setModal] = useState<Modal | null>(null)
   const [pulse, setPulse] = useState<LightPulse | null>(null)
   const boardArea = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [flight, setFlight] = useState<Flight>({ kind: 'intro', from: [] })
+  const [deal, setDeal] = useState(0)
+  const stopFlight = useRef<(() => void) | undefined>(undefined)
   const serial = useRef(0)
   const [hint, setHint] = useState<Move | null>(null)
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
   const victory = useRef<number | undefined>(undefined)
-  const chapter = Math.floor(current / chapterSize)
+  const chapter = current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)
   const showGuide = progress.guide ?? current < 3
   const guide = useMemo(() => showGuide && !won ? guideMove(level, board) : null, [level, board, showGuide, won])
   const switchControl = <PreferenceSwitch value={showGuide} onChange={() => {
@@ -39,6 +44,10 @@ function App() {
   }} />
   const atStart = board.every((p, i) => samePlacement(p, level.start[i]))
 
+  useLayoutEffect(() => {
+    stopFlight.current = arrive(boardArea.current!, flight)
+    return stopFlight.current
+  }, [flight])
   useEffect(() => { saveProgress(progress) }, [progress])
   useEffect(() => { setAudio(sound) }, [sound])
   useEffect(() => () => {
@@ -59,25 +68,37 @@ function App() {
   }
 
   function open(kind: Modal | null) {
+    if (dialog.current?.dataset.leaving) return
     clear()
-    setModal(kind)
+    stopFlight.current?.()
     playSound('tap')
+    leave(dialog.current, undefined, () => setModal(kind))
   }
 
-  function visit(id: number) {
-    setPulse(null)
-    const game = progress.games[id]
-    // A solved level opens as a fresh replay, preserving its completion mark.
-    if (game && analyze(levels[id], game.board).won) {
-      dispatch({ type: 'open', id })
-      dispatch({ type: 'replay' })
-    } else dispatch({ type: 'open', id })
-    open(null)
+  function visit(id: number, replay = false) {
+    if (!dialog.current || dialog.current.dataset.leaving) return
+    clear()
+    const journey = departing(dialog.current, id)
+    playSound(journey.kind === 'next' ? 'next' : 'tap')
+    leave(dialog.current, journey, () => {
+      const game = progress.games[id]
+      const solved = game && analyze(puzzleAt(progress, id), game.board).won
+      if (id === freeSlot && solved && !replay) dispatch({ type: 'another' })
+      else {
+        dispatch({ type: 'open', id })
+        if (solved) dispatch({ type: 'replay' })
+      }
+      setPulse(null)
+      setFlight(journey)
+      setDeal(n => n + 1)
+      setModal(null)
+    })
   }
 
   function move({ index, to }: Move) {
     if (won || modal || !canPlace(level, board, index, to) || samePlacement(board[index], to)) return
     clear()
+    stopFlight.current?.()
     const next = board.map((p, i) => i === index ? to : p)
     const outcome = analyze(level, next)
     dispatch({ type: 'move', board: next })
@@ -87,6 +108,7 @@ function App() {
     const fit = slots.some(p => samePlacement(p, to))
     const joint = outcome.crossings.find(p => !result.crossings.some(q => sameCell(p, q)))
     const match = fit && (!!joint || !slots.some(p => samePlacement(p, board[index])))
+    if (match && boardArea.current) land(boardArea.current, index, to.vertical)
     if ((match || outcome.won) && boardArea.current && !progress.still) {
       const rect = boardArea.current.getBoundingClientRect()
       const places = cells(level.words[index], to)
@@ -113,7 +135,10 @@ function App() {
     if (!history.length && !hint) return
     clear()
     setPulse(null)
-    if (!hint) dispatch({ type: 'undo' })
+    if (!hint) {
+      setFlight(returning(boardArea.current!, 'undo'))
+      dispatch({ type: 'undo' })
+    }
     playSound('undo')
   }
 
@@ -121,8 +146,9 @@ function App() {
     if (atStart) return
     clear()
     setPulse(null)
+    setFlight(returning(boardArea.current!, 'reset'))
     dispatch({ type: 'move', board: level.start })
-    playSound('undo')
+    playSound('reset')
   }
 
   function suggest() {
@@ -203,11 +229,11 @@ function App() {
         </div>
       </header>
       <div className="play" inert={!!modal}>
-        <div className="heading" aria-live="polite">
-          <div className="eyebrow level-title">Level {number(current)} <span>/</span> {levels.length}</div>
+        <div key={'heading-' + deal} className="heading" aria-live="polite">
+          <div className="eyebrow level-title">{current === freeSlot ? 'Free play' : 'Level ' + number(current)}</div>
           <h1>{level.title}</h1>
         </div>
-        <Board ref={boardArea} key={current} level={level} board={board} hint={hint} guide={guide} onMove={move} onCancelHint={clear}
+        <Board ref={boardArea} key={deal} level={level} board={board} hint={hint} guide={guide} onMove={move} onCancelHint={clear}
           onMessage={message} blocked={!!modal || won} />
         <div className="under-board">
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
@@ -219,11 +245,11 @@ function App() {
               })}</span>}
           </div>
           <nav className="toolbar" aria-label="Puzzle controls">
-            <button onClick={() => open('levels')}><span className="round"><LayoutGrid /></span>Levels</button>
-            <button onClick={undo} disabled={!history.length && !hint}>
+            <button className="levels-action" onClick={() => open('levels')}><span className="round"><LayoutGrid /></span>Levels</button>
+            <button onClick={undo} className="undo-action" disabled={!history.length && !hint}>
               <span className="round"><Undo2 /></span>{hint ? 'Cancel' : 'Undo'}
             </button>
-            <button onClick={reset} disabled={atStart}><span className="round"><RotateCcw /></span>Reset</button>
+            <button onClick={reset} className="reset-action" disabled={atStart}><span className="round"><RotateCcw /></span>Reset</button>
             <button onClick={won ? () => open('win') : suggest} className="hint-button">
               <span className="round">{won ? <ArrowRight /> : hint ? <Check /> : <Lightbulb />}</span>
               {won ? 'Next' : hint ? 'Place' : 'Hint'}
@@ -231,7 +257,7 @@ function App() {
           </nav>
         </div>
       </div>
-      {modal && <Dialog key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
+      {modal && <Dialog ref={dialog} key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
         {(modal === 'levels' || modal === 'journal') &&
           <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit}>{switchControl}</LevelMenu>}
         {modal === 'help' && <HowTo close={() => open(null)}>
@@ -241,7 +267,7 @@ function App() {
             value={!progress.still} onChange={() => dispatch({ type: 'still' })} />
         </HowTo>}
         {modal === 'win' && <Victory progress={progress} onNext={visit}
-          onMenu={() => open('levels')} onRead={() => open('journal')} onReplay={() => visit(current)}>
+          onMenu={() => open('levels')} onRead={() => open('journal')} onReplay={() => visit(current, true)}>
             {current === 2 && (
               <div className="guide-offer">
                 <span>Keep the highlights for later puzzles?</span>

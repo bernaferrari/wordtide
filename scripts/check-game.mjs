@@ -44,6 +44,7 @@ async function play(browser, url, mobile) {
   // continuous touch gesture on mobile. Playwright's touchscreen only taps.
   const cdp = mobile && await page.context().newCDPSession(page)
   async function drag(source, destination) {
+    await settle(page.locator('.board'))
     const from = await center(source)
     const to = destination.boundingBox ? await center(destination) : destination
     if (!mobile) {
@@ -72,6 +73,7 @@ async function play(browser, url, mobile) {
   assert(!(await motion.isChecked()))
   if (mobile) await activate('Got it')
   else await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
 
   const initial = button('TIDE, across from row 1, column 1')
   if (mobile) await initial.tap()
@@ -115,6 +117,12 @@ async function play(browser, url, mobile) {
   await heading('The Letter')
   assert.equal(await dialog.locator('.miniature').count(), 8)
   assert.match(await dialog.locator('[aria-current="step"]').textContent(), /Early Riser/)
+  const completed = dialog.locator('[data-solved]')
+  assert.equal(await completed.count(), 1)
+  assert.equal(await completed.getAttribute('data-level'), '0')
+  assert(await completed.getByLabel('Solved').isVisible())
+  const fill = item => item.evaluate(el => getComputedStyle(el).backgroundColor)
+  assert.notEqual(await fill(completed), await fill(dialog.locator('[data-level="2"]')))
   if (mobile) {
     const swipe = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
     await swipe('touchStart', { x: 520, y: 65 })
@@ -176,6 +184,7 @@ async function play(browser, url, mobile) {
   }
   await page.getByRole('dialog', { name: 'First Light Again' }).waitFor()
   await activate('Replay')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await heading('First Light Again')
   assert(await button('Undo').isDisabled())
   // Simulate a save from the earlier campaign. Its in-progress boards
@@ -193,7 +202,7 @@ async function play(browser, url, mobile) {
   assert(await button('Undo').isDisabled())
   await activate('Levels')
   assert(!(await guide.isChecked()))
-  await page.getByText('3 of 48 puzzles solved').waitFor()
+  await page.getByText('3 puzzles solved').waitFor()
   assert.deepEqual(errors, [])
   await page.close()
   console.log((mobile ? 'Touch' : 'Desktop') + ' playthrough passed.')

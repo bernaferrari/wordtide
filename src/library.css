@@ -3,10 +3,19 @@
   --top: max(16px, env(safe-area-inset-top));
   --gutter: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
   padding: 0;
-  background: #11112f;
+  mask-image: radial-gradient(circle at var(--origin, 50% 85%), #000 calc(var(--reach) - 6%), transparent var(--reach));
+  animation: open-library .32s cubic-bezier(.26,.68,.34,1);
 }
-.levels .panel { width: 100%; animation: library-in .23s ease; }
-@keyframes library-in { from { opacity: .5; } }
+/* A mask leaves the whole surface available for an immediate swipe. */
+@property --reach {
+  syntax: '<percentage>';
+  initial-value: 106%;
+  inherits: false;
+}
+@keyframes open-library { from { --reach: 0%; } }
+.dialog.levels::backdrop { background: transparent; }
+.levels .panel { width: 100%; animation: library-in .28s var(--ease); }
+@keyframes library-in { from { opacity: .6; transform: translateY(14px); } }
 .levels .close, .journal-toggle {
   position: absolute;
   top: var(--top);
@@ -35,10 +44,17 @@
   padding: calc(var(--panorama) * .88) 0 max(2.8dvh, env(safe-area-inset-bottom));
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(var(--ink) 0 var(--panorama), #0b0b22);
   touch-action: pan-y pinch-zoom;
   font-variant-numeric: tabular-nums;
 }
+.library::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: linear-gradient(var(--ink) 0 var(--panorama), #0b0b22);
+}
+[data-leaving="preview"] .library::before { opacity: 0; transition: opacity .13s ease; }
 .panorama {
   position: absolute;
   z-index: -1;
@@ -58,7 +74,9 @@
   height: 100%;
   width: max(calc(var(--panorama) * 8), 100vw);
 }
-@keyframes dusk { from { opacity: .54; } }
+@keyframes dusk {
+  from { opacity: .5; transform: translateX(calc(var(--direction) * 28px)) scale(1.05); }
+}
 .library:not(.still) :is(.kite, .float-letter, .plane) { animation: drift 5.8s ease-in-out infinite; }
 @keyframes drift { 50% { transform: translateY(-6px) rotate(1deg); } }
 .library:not(.still) .train { animation: depart 24s ease-in-out infinite alternate; }
@@ -110,12 +128,20 @@
   padding: clamp(10px, 2dvh, 22px) 0;
   border-radius: 22px;
   color: #efedff;
-  animation: unveil .36s var(--ease) backwards;
+  animation: unveil .34s var(--ease) backwards;
   transition: transform .17s var(--ease), background-color .16s;
 }
-@keyframes unveil { from { opacity: 0; transform: translateY(8px); } }
-.level-list [aria-current] {
+@keyframes unveil {
+  from { opacity: 0; transform: translate(calc(var(--direction) * 12px), 6px) scale(.96); }
+}
+.level-list [data-solved] {
+  background-color: #68e7c116;
+}
+.level-list [data-solved]:not([aria-current]) .level-no { color: #a1c7c1; }
+.level-list [aria-current]:not([data-solved]) {
   background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, transparent), #fffffc03);
+}
+.level-list [aria-current] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 62%, transparent);
 }
 .miniature {
@@ -138,12 +164,17 @@
   display: inline-flex;
   align-items: center;
   gap: .4em;
-  color: #bbb9d8;
-  font: 450 .83em/1 var(--display);
-  letter-spacing: .075em;
+  position: relative;
+  color: #9995b7;
+  font: 420 max(11px, .75em)/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
 }
-.level-no svg { width: 1em; height: 1em; color: #80f7cf; }
-.level-no svg.lucide-play, [aria-current] .level-no { color: var(--accent); }
+.level-no svg { width: 1em; height: 1em; color: #9ac4c6; }
+@media (min-width: 761px), (orientation: landscape) {
+  .level-no svg { position: absolute; right: calc(100% + .3em); }
+}
+[aria-current] .level-no { color: var(--accent); }
 .library-footer {
   display: flex;
   width: var(--content);
@@ -157,6 +188,8 @@
   font-size: 15px;
   color: #c3c0db;
 }
+.free-play { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 520; color: var(--accent); }
+.free-play svg { width: 23px; height: 23px; }
 .library-footer .guide-switch { border: 0; margin: 0; padding: 0; width: auto; min-height: 44px; gap: 14px; }
 .library-footer .guide-switch b { font-size: 15px; color: #f5f2ff; font-weight: 450; }
 .library-footer .guide-switch small { display: none; }
@@ -176,6 +209,7 @@
 .journal p:only-child { font-size: 1.15em; }
 @media (hover: hover) and (pointer: fine) {
   .level-list button:hover { background-color: #ffffff0d; }
+  .level-list button[data-solved]:hover { background-color: #68e7c126; }
   .level-list button:hover .miniature { transform: translateY(-3px) scale(1.07); }
   .journal-toggle:hover { color: var(--accent); }
   .chapter-dots button:hover::before { background: white; }
@@ -200,7 +234,6 @@
   }
   .miniature { width: min(13.8vw, 7dvh, 70px); }
   .level-label { flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; font-size: clamp(13px, 3.75vw, 17px); }
-  .level-no { font-size: .8em; }
   .library-footer, .library-footer .guide-switch b { font-size: clamp(13px, 3.65vw, 15px); }
   .library-footer .guide-switch { gap: 8px; }
   .journal { font-size: 16px; gap: .8em; }

@@ -165,7 +165,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                 if (pinned) onMessage(word + ' is anchored.')
                 else rotate(index, Math.floor((word.length - 1) / 2))
               }}>
-              <span className="strip" aria-hidden="true">
+              <span className="word-body" aria-hidden="true"><span className="strip">
                 {cells(word, from).map((pos, i) => {
                   const id = keyOf(pos)
                   const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
@@ -181,7 +181,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                     </span>
                   )
                 })}
-              </span>
+              </span></span>
             </button>
           )
         })}
@@ -192,7 +192,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
         ))}
         {crossings.filter(p => crossed.has(keyOf(p))).map(p =>
           <span key={keyOf(p)} className="glint" aria-hidden="true" style={at(p)}>
-            <i /><i />
+            <i /><i /><b /><b /><b />
           </span>
         )}
         {outline && (!drag || drag.index === outline.index) && (

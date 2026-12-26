@@ -1,31 +1,35 @@
-import { useLayoutEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import {
   Anchor, ArrowRight, BookOpen, LayoutGrid,
   Lightbulb, Move, RotateCw, X,
 } from 'lucide-react'
 import { chapters, levels } from './game/levels'
-import type { Progress } from './game/progress'
+import { freeSlot, puzzleAt, type Progress } from './game/progress'
 import { revealLine } from './reveal'
 
 export const chapterSize = levels.length / chapters.length
 export const number = (id: number) => String(id + 1).padStart(2, '0')
 
-export function Dialog({ children, onClose, kind }: {
+export function Dialog({ ref, children, onClose, kind }: {
+  ref: RefObject<HTMLDialogElement | null>
   children: ReactNode
   kind: string
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = ref.current!
+    if (kind === 'levels') {
+      const icon = dialog.parentElement?.querySelector('.levels-action .round')?.getBoundingClientRect()
+      if (icon) dialog.style.setProperty('--origin', (icon.x + icon.width / 2) + 'px ' + (icon.y + icon.height / 2) + 'px')
+    }
     dialog.showModal()
     const cancel = kind === 'win' ? revealLine(dialog) : undefined
     return () => {
       cancel?.()
       dialog.close()
     }
-  }, [kind])
+  }, [kind, ref])
   return (
     <dialog ref={ref} aria-labelledby="dialog-title" className={'dialog ' + kind}
       onCancel={e => { e.preventDefault(); onClose() }}
@@ -76,17 +80,18 @@ export function Victory({ progress, onNext, onMenu, onRead, onReplay, children }
   progress: Progress; onNext: (id: number) => void; onMenu: () => void; onRead: () => void; onReplay: () => void
 }) {
   const id = progress.current
-  const level = levels[id]
+  const level = puzzleAt(progress)
+  const free = id === freeSlot
   const firstUnsolved = levels.findIndex((_, i) => !progress.solved.includes(i))
-  const finished = firstUnsolved === -1 && (id === levels.length - 1 || id === progress.solved.at(-1))
-  const next = id === levels.length - 1 ? firstUnsolved : id + 1
+  const finished = !free && firstUnsolved === -1 && (id === levels.length - 1 || id === progress.solved.at(-1))
+  const next = free || finished ? freeSlot : id === levels.length - 1 ? firstUnsolved : id + 1
   const chapter = Math.floor(id / chapterSize)
-  const endChapter = (id + 1) % chapterSize === 0 && next === id + 1
+  const endChapter = !free && !finished && (id + 1) % chapterSize === 0 && next === id + 1
   const allInChapter = levels.slice(chapter * chapterSize, (chapter + 1) * chapterSize)
     .every((_, i) => progress.solved.includes(chapter * chapterSize + i))
   return (
     <>
-      <span className="eyebrow">{finished ? 'All ' + levels.length + ' puzzles solved' : 'Level ' + number(id) + ' complete'}</span>
+      <span className="eyebrow">{free ? 'Free play' : finished ? 'Story complete' : 'Level ' + number(id) + ' complete'}</span>
       <h2 id="dialog-title">{finished ? 'The letters come home' : endChapter && allInChapter ? chapters[chapter] + ' complete' : level.title}</h2>
       <p className="poem" aria-label={level.line}>
         {level.line.split(' ').map((word, i) => {
@@ -108,12 +113,12 @@ export function Victory({ progress, onNext, onMenu, onRead, onReplay, children }
         })}
       </p>
       {children}
-      <button className="primary" onClick={() => finished ? onRead() : onNext(next)}>
-        {finished ? 'Read the story' : endChapter ? 'Next chapter' : id === levels.length - 1 ? 'Find missing lines' : 'Next level'} <ArrowRight size={21}/>
+      <button className="primary" onClick={() => onNext(next)}>
+        {finished ? 'Keep playing' : free ? 'Another puzzle' : endChapter ? 'Next chapter' : id === levels.length - 1 ? 'Find missing lines' : 'Next level'} <ArrowRight size={21}/>
       </button>
       <div className="end-options">
-        {endChapter && !finished
-          ? <button onClick={onRead}><BookOpen size={17}/>Read chapter</button>
+        {endChapter || finished
+          ? <button onClick={onRead}><BookOpen size={17}/>{finished ? 'Read the story' : 'Read chapter'}</button>
           : <button onClick={onMenu}><LayoutGrid size={17}/>Levels</button>}
         <button onClick={onReplay}><RotateCw size={17}/>Replay</button>
       </div>

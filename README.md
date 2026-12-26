@@ -1,6 +1,6 @@
 # Wordtide
 
-Wordtide is a free React and TypeScript word game. A letter arrives from three summers in the future. Each of the 48 crosswords reveals one line of an original story.
+Wordtide is a free React and TypeScript word game. A letter arrives from three summers in the future. Each crossword reveals one line of an original story. After the last line, you can keep playing for as long as you like.
 
 Open **Wordtide.html** in a browser to play offline. The game saves progress on this device. Switching browsers, moving the offline file, or switching from the local server to the offline file can start a separate save.
 
@@ -10,7 +10,8 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 - Drag a word into place. Hold it to see spaces of the same length. Tap a letter to rotate around it, or drag that letter onto its match to turn automatically. You can set words aside anywhere on the board.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first three puzzles by default. Change it in **Levels** or **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
-- In **Levels**, swipe, use the arrows or select one of six dots to change chapters. The miniatures show the shapes of the actual puzzles. **Journal** collects each line as you solve it.
+- In **Levels**, swipe, use the arrows or select a dot to change chapters. The miniatures show the shapes of the actual puzzles. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
+- Finish the story to unlock **Free play**. Choose **Keep playing** after the last line or **Free play** in Levels. The game reshuffles the story puzzles with new starting positions, orientations and anchors. You can revisit a chapter and pick up your current remix later.
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
 - Turn off background motion under **How to play**. Device-level reduced motion also stops the moving light and disables transitions.
 
@@ -24,9 +25,10 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 | --- | --- |
 | `npm run build` | Type-checks the app and writes the static site to `dist/`. |
 | `npm run portable` | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded. |
-| `npm test` | Checks level geometry, progression, reachability, rules, hint paths, and guided gestures. |
+| `npm test` | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals. |
 | `npm run test:game` | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview. |
-| `npm run test:portable` | Plays the entire offline build in Chrome using hints. Verifies every reveal, saved progress and journal chapter. |
+| `npm run test:portable` | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play. |
+| `npm run test:motion` | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes. |
 | `npm run layouts` | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving. |
 
 ### Puzzle design

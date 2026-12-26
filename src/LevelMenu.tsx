@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { BookOpen, Check, ChevronLeft, ChevronRight, LayoutGrid, Play } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, LayoutGrid, Infinity as InfinityIcon } from 'lucide-react'
 import { ChapterArt, chapterInks } from './ChapterArt'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
 import { chapters, levels } from './game/levels'
 import { analyze, cells } from './game/rules'
-import type { Progress } from './game/progress'
+import { freeSlot, type Progress } from './game/progress'
 
 const accents = ['#ffb19e', '#81f3db', '#ffc286', '#8ddfff', '#d3aaff', '#ffafa3']
 const colors = ['#ff7187', '#6adfff', '#ffb05d', '#b096ff', '#6be3b2', '#ff8fb9', '#6fa2ff', '#fbd079']
@@ -44,14 +44,20 @@ function Verse({ id }: { id: number }) {
 export function LevelMenu({ read, progress, onOpen, children }: {
   read: boolean; progress: Progress; onOpen: (level: number) => void; children: ReactNode
 }) {
-  const [chapter, setChapter] = useState(() => read && progress.solved.length === levels.length ? 0 : Math.floor(progress.current / chapterSize))
+  const complete = progress.solved.length === levels.length
+  const [chapter, setChapter] = useState(() => {
+    if (read && complete) return 0
+    return Math.min(chapters.length - 1, Math.floor(progress.current / chapterSize))
+  })
   const [reading, setReading] = useState(read)
   const first = chapter * chapterSize
   const entries = progress.solved.filter(id => id >= first && id < first + chapterSize).sort((a, b) => a - b)
+  const direction = useRef(1)
   const touch = useRef<{ x: number; y: number } | null>(null)
   function change(i: number) {
     if (i < 0 || i >= chapters.length || i === chapter) return
     playSound('tap')
+    direction.current = Math.sign(i - chapter)
     setChapter(i)
   }
   useEffect(() => {
@@ -64,7 +70,7 @@ export function LevelMenu({ read, progress, onOpen, children }: {
   }, [chapter])
 
   return (
-    <div className={'library' + (progress.still ? ' still' : '')} style={{ '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
+    <div className={'library' + (progress.still ? ' still' : '')} style={{ '--direction': direction.current, '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
       onTouchStart={e => {
         const finger = e.touches[0]
         touch.current = e.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null
@@ -77,7 +83,7 @@ export function LevelMenu({ read, progress, onOpen, children }: {
         if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) change(chapter - Math.sign(dx))
         touch.current = null
       }}>
-      <ChapterArt key={chapter} chapter={chapter}/>
+      <ChapterArt key={'art' + chapter} chapter={chapter}/>
       <button className="journal-toggle" onClick={() => { playSound('tap'); setReading(!reading) }}>
         {reading ? <><LayoutGrid />Levels</> : <><BookOpen />Journal</>}
       </button>
@@ -105,13 +111,13 @@ export function LevelMenu({ read, progress, onOpen, children }: {
             const cleared = progress.solved.includes(id)
             const active = id === progress.current
             return (
-              <button key={id} onClick={() => onOpen(id)} aria-current={active ? 'step' : undefined}
+              <button key={id} data-level={id} data-solved={cleared || undefined} onClick={() => onOpen(id)} aria-current={active ? 'step' : undefined}
                 style={{ animationDelay: i * 22 + 'ms' }}>
                 <Miniature id={id}/>
                 <span className="level-label">
                   <span className="level-no">
-                    {cleared ? <Check aria-label="Solved" strokeWidth={3}/> : active && <Play fill="currentColor" aria-hidden="true" />}
                     {number(id)}
+                    {cleared && <Check aria-label="Solved" strokeWidth={2.25}/>}
                   </span>
                   <span>{level.title}</span>
                 </span>
@@ -121,8 +127,11 @@ export function LevelMenu({ read, progress, onOpen, children }: {
         </div>
       )}
       <footer className="library-footer">
-        <span>{progress.solved.length} of {levels.length} puzzles solved</span>
-        {reading ? <span>{entries.length} of {chapterSize} lines</span> : children}
+        {complete
+          ? <button className="free-play" onClick={() => onOpen(freeSlot)}><InfinityIcon aria-hidden="true" />Free play</button>
+          : <span>{progress.solved.length === 0 ? 'Choose any puzzle' :
+              progress.solved.length === 1 ? '1 puzzle solved' : progress.solved.length + ' puzzles solved'}</span>}
+        {reading ? <span>{entries.length === 1 ? '1 line collected' : entries.length + ' lines collected'}</span> : children}
       </footer>
     </div>
   )

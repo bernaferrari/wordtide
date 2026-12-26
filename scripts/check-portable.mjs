@@ -21,6 +21,7 @@ try {
   await click('Mute sound')
   for (const [id, level] of levels.entries()) {
     assert.equal(await page.locator('h1').textContent(), level.title)
+    assert.equal(await page.locator('.level-title').textContent(), 'Level ' + String(id + 1).padStart(2, '0'))
     const box = await page.locator('.toolbar').boundingBox()
     assert(box && box.y + box.height <= 844, 'Controls below viewport in ' + level.title)
     for (let i = 0; i < 8; i++) {
@@ -40,12 +41,31 @@ try {
     if ((id + 1) % 8 === 0) console.log('Finished', level.title, 'at level', id + 1)
     if (id + 1 < levels.length) await click((id + 1) % 8 ? 'Next level' : 'Next chapter')
   }
-  await click('Read the story')
-  await dialog.getByRole('heading', { name: chapters[0] }).waitFor()
+  await button('Read the story').waitFor()
+  await click('Keep playing')
+  await page.locator('.level-title').getByText('Free play').waitFor()
+  const first = await page.locator('h1').textContent()
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('h')
+    await button('Place').waitFor()
+    await page.keyboard.press('h')
+    if (await page.locator('.board-shell.solved').count()) break
+  }
+  await click('Another puzzle')
+  const second = await page.locator('h1').textContent()
+  assert.notEqual(first, second)
+  await click('Hint')
+  await click('Place')
+  const positions = () => page.locator('.word').evaluateAll(els => els.map(el => el.getAttribute('aria-label')))
+  const moved = await positions()
   await page.reload()
+  await button('Undo').waitFor()
+  assert.equal(await page.locator('h1').textContent(), second)
+  assert.deepEqual(await positions(), moved)
   await page.setViewportSize({ width: 320, height: 568 })
   await click('Levels')
-  await page.getByText('48 of 48 puzzles solved').waitFor()
+  await button('Free play').waitFor()
+  assert.equal(await dialog.locator('[data-solved]').count(), 8)
   await click('Journal')
   for (const [i, chapter] of chapters.entries()) {
     await click(chapter)
@@ -53,8 +73,10 @@ try {
       levels.slice(i * 8, i * 8 + 8).map(l => l.line))
     assert(await dialog.evaluate(d => d.scrollWidth === d.clientWidth), 'Horizontal overflow in ' + chapter)
   }
+  await click('Free play')
+  assert.deepEqual(await positions(), moved)
   assert.deepEqual(errors, [])
-  console.log('Offline campaign, all word reveals, save reload and journal passed.')
+  console.log('Offline campaign, all word reveals, journal, free play and save reload passed.')
 } finally {
   await browser.close()
 }

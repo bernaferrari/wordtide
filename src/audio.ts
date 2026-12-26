@@ -1,5 +1,5 @@
 // Delay Web Audio setup until a gesture so an untouched board stays silent.
-type Cue = 'pick' | 'drop' | 'rotate' | 'match' | 'win' | 'undo' | 'tap' | 'error' | 'hint'
+type Cue = 'pick' | 'drop' | 'rotate' | 'match' | 'win' | 'undo' | 'tap' | 'error' | 'hint' | 'next' | 'reset'
 
 type Mixer = { context: AudioContext; output: GainNode }
 let mixer: Mixer | undefined
@@ -92,6 +92,15 @@ export function playSound(event: Cue): void {
     case 'drop': bubble(bus, 450, 230, 0.15, 0.095); break
     case 'undo': bubble(bus, 610, 325, 0.18, 0.074); break
     case 'error': bubble(bus, 245, 142, 0.22, 0.108); break
+    case 'reset':
+      bubble(bus, 630, 290, 0.14, 0.055)
+      bubble(bus, 480, 230, 0.16, 0.045, 0.075)
+      bubble(bus, 270, 510, 0.12, 0.04, 0.25)
+      break
+    case 'next':
+      bubble(bus, 530, 335, 0.15, 0.04)
+      bubble(bus, 285, 710, 0.23, 0.05, 0.135)
+      break
     case 'rotate':
       bubble(bus, 305, 435, 0.11, 0.067)
       bubble(bus, 400, 795, 0.10, 0.049, 0.049)

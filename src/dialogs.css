@@ -1,4 +1,5 @@
-.play, .topbar { transition: opacity .2s ease; }
+.topbar { transition: opacity .2s ease; }
+.scene:has(dialog[open]) .play { transition: opacity .15s ease; }
 .scene:has(dialog[open]) :is(.play, .topbar) {
   opacity: 0;
   pointer-events: none;
@@ -240,3 +241,16 @@
   .guide-switch small { line-height: 1.25; }
   .help .guide-switch { margin-top: 8px; padding-top: 8px; }
 }
+
+/* Let the artwork recede while the chosen word shapes take over. */
+.dialog[data-leaving] { pointer-events: none; }
+.dialog[data-leaving]::backdrop { background: transparent; transition: background-color .13s ease; }
+.dialog[data-leaving="back"] .panel { animation: retreat .135s ease-in both; }
+@keyframes retreat { to { transform: translateY(10px) scale(.975); } }
+.scene:has(dialog[data-leaving="back"]) :is(.play, .topbar) { opacity: 1; }
+[data-leaving="preview"] :is(.library > :not(.level-list), .close, .level-list button:not([data-chosen]), .level-label),
+[data-leaving="next"] :is(.panel > :not(.poem), .connector, .poem small, .poem em) {
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+[data-leaving="preview"] .level-list button { background: none; box-shadow: none; }

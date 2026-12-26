@@ -232,3 +232,39 @@
 .scene[data-chapter="5"] :is(.play, .win) .color-0 { --start: #9866e8; --end: #7255e5; --light: #dcb6ff; }
 .scene[data-chapter="5"] :is(.play, .win) .color-3 { --start: #f5629e; --end: #da5184; --light: #ffa4cb; }
 .scene[data-chapter="6"] :is(.play, .win) .color-0 { --start: #ff785f; --end: #ed496c; --light: #ffb1ab; }
+
+.word-body { position: absolute; inset: 0; pointer-events: none; }
+.heading { animation: title-in .36s var(--ease) both; }
+@keyframes title-in {
+  from { opacity: 0; transform: translateY(-10px) scale(.97); }
+}
+.contour .field, .anchor-marker .pin { animation: ink-in .3s ease .14s backwards; }
+@keyframes ink-in { from { opacity: 0; } }
+.word:active:not(.moving, .fixed) .strip::before { scale: .97; }
+.strip::before { transition: scale .1s var(--ease); }
+.suggestion .ghost { animation: hint-in .23s var(--ease) backwards; }
+@keyframes hint-in {
+  from { opacity: 0; scale: .7; }
+  70% { scale: 1.08; }
+}
+.glint b {
+  position: absolute;
+  width: 23%;
+  aspect-ratio: 1;
+  background: #fffbd9;
+  clip-path: polygon(50% 0, 61% 37%, 100% 50%, 61% 62%, 50% 100%, 38% 62%, 0 50%, 38% 37%);
+  opacity: 0;
+  animation: twinkle .51s cubic-bezier(.12,.55,.25,1) both;
+}
+.glint b:nth-of-type(1) { --dx: -.78; --dy: -.84; }
+.glint b:nth-of-type(2) { --dx: .94; --dy: -.93; animation-delay: .06s; background: #99fcff; }
+.glint b:nth-of-type(3) { --dx: .77; --dy: .63; animation-delay: .035s; background: #ffc7ea; }
+@keyframes twinkle {
+  from { opacity: 0; transform: scale(.25); }
+  32% { opacity: 1; }
+  60% { opacity: .9; }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * var(--cell)), calc(var(--dy) * var(--cell))) rotate(95deg) scale(1.2);
+  }
+}

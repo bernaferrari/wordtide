@@ -1,12 +1,17 @@
+import { freePlay } from './freeplay.ts'
 import { levels } from './levels.ts'
 import { analyze, canPlace } from './rules.ts'
-import type { Placement } from './types.ts'
+import type { Level, Placement } from './types.ts'
 
 const storageKey = 'wordtide.progress.1'
 const edition = 'letters'
+// Free play reuses one save slot. Story positions and journal entries are
+// untouched no matter how many remixes a player chooses to play.
+export const freeSlot = levels.length
 type Play = { board: Placement[]; history: Placement[][] }
 export type Progress = {
   current: number
+  freeRound: number
   sound: boolean
   still: boolean
   guide: boolean | null
@@ -14,30 +19,36 @@ export type Progress = {
   solved: number[]
 }
 
-function validBoard(id: number, board: Placement[]) {
-  const level = levels[id]
+export function puzzleAt(state: Progress, id = state.current): Level {
+  return id === freeSlot ? freePlay(state.freeRound) : levels[id]
+}
+
+function validBoard(level: Level, board: Placement[]) {
   return level && Array.isArray(board) && board.length === level.words.length &&
     board.every(Boolean) && board.every((p, i) => canPlace(level, board, i, p))
 }
 
 export function loadProgress(): Progress {
-  const initial: Progress = { current: 0, sound: true, still: false, guide: null, games: {}, solved: [] }
+  const initial: Progress = { current: 0, freeRound: 0, sound: true, still: false, guide: null, games: {}, solved: [] }
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as (Progress & { edition?: string }) | null
-    if (!data || !Number.isInteger(data.current) || !levels[data.current]) return initial
+    if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
+    if (!Number.isSafeInteger(data.freeRound) || data.freeRound < 0) data.freeRound = 0
     const games: Progress['games'] = {}
     for (const [key, value] of Object.entries(data.games)) {
       const id = Number(key)
       // The original campaign shared only its first two boards with this edition.
       // Keep completion marks and preferences, and discard incompatible moves.
       if (data.edition !== edition && id >= 2) continue
-      if (!levels[id] || !Array.isArray(value?.history)) continue
-      const history = value.history.filter(board => validBoard(id, board))
-      const board = validBoard(id, value.board) ? value.board : history.pop()
+      const level = puzzleAt(data, id)
+      if (!level || !Array.isArray(value?.history)) continue
+      const history = value.history.filter(board => validBoard(level, board))
+      const board = validBoard(level, value.board) ? value.board : history.pop()
       if (board) games[id] = { board, history }
     }
     return {
       current: data.current,
+      freeRound: data.freeRound,
       sound: data.sound !== false,
       still: data.still === true,
       guide: typeof data.guide === 'boolean' ? data.guide : null,
@@ -58,11 +69,11 @@ export function saveProgress(state: Progress) {
 }
 
 export function currentPlay(state: Progress): Play {
-  return state.games[state.current] ?? { board: levels[state.current].start, history: [] }
+  return state.games[state.current] ?? { board: puzzleAt(state).start, history: [] }
 }
 
 type Action = { type: 'guide'; enabled: boolean } | { type: 'open'; id: number } | { type: 'move'; board: Placement[] }
-  | { type: 'undo' | 'sound' | 'still' | 'replay' }
+  | { type: 'undo' | 'sound' | 'still' | 'replay' | 'another' }
 
 export function progressReducer(state: Progress, action: Action): Progress {
   const id = state.current
@@ -79,10 +90,13 @@ export function progressReducer(state: Progress, action: Action): Progress {
       return { ...state, current: action.id }
     case 'move': {
       games[id] = { board: action.board, history: [...history.slice(-59), board] }
-      const cleared = analyze(levels[id], action.board).won
+      const cleared = id !== freeSlot && analyze(levels[id], action.board).won
       const solved = cleared && !state.solved.includes(id) ? [...state.solved, id] : state.solved
       return { ...state, games, solved }
     }
+    case 'another':
+      delete games[freeSlot]
+      return { ...state, current: freeSlot, freeRound: state.freeRound + 1, games }
     case 'replay':
       delete games[id]
       return { ...state, games }
