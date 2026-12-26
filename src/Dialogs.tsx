@@ -110,7 +110,7 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
                 : level.custom
                   ? 'Fill the outline to read the message.'
                   : analyze(level, level.solution).groups.length > 1
-                    ? 'Fill both outlines to reveal the story.'
+                    ? 'Fill every outline to reveal the story.'
                     : 'Fill the outline to reveal the story.'}
       </p>
       <div className="instructions">

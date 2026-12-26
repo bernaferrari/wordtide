@@ -7,7 +7,7 @@ import { discoveries, storyGraph } from './story-graph.ts'
 function report(name: string, levels: Level[]) {
   const seen = new Map<string, number>()
   const rows = levels.map((level, i) => {
-    const { solutions, park, falseStarts, forks, subtle, positions } = storyGraph(level)
+    const { solutions, park, falseStarts, forks, shared, subtle, positions } = storyGraph(level)
     const { signature, single, safe, keep, deadEnds, doubleChecks } = discoveries(level)
     const previous = seen.get(signature)
     seen.set(signature, i + 1)
@@ -17,6 +17,7 @@ function report(name: string, levels: Level[]) {
       pieces: level.words.length,
       outlines: analyze(level, level.solution).groups.length,
       forks,
+      shared,
       subtle,
       positions,
       single,

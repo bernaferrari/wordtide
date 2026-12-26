@@ -57,7 +57,7 @@ try {
       await touch('touchStart', 0, 0)
       if (id === 0) await page.locator('.slots rect').waitFor()
       else assert.equal(await page.locator('.slots rect').count(), 0)
-      await touch('touchMove', id === 0 ? 2 : 3, id === 0 ? 2 : 3)
+      await touch('touchMove', 2, id === 0 ? 2 : 3)
       await page.locator('.word.moving.snapped').waitFor()
       assert.equal(await page.locator('.slots rect').count(), 1)
       await touch('touchEnd')

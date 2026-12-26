@@ -8,16 +8,17 @@ import { cells } from '../src/game/rules.ts'
 const routes = [
   [5, ['RED', 'TWELVE']],
   [5, ['TWELVE', 'RED']],
+  [7, [3, 1, 2]],
   [10, [2, 0, 1]],
   [11, [2, 0, 1]],
   [13, [0, 1, 2, 3]],
-  [14, [1, 3, 2]],
+  [14, [3, 4, 1, 2]],
   [16, [1, 3, 0]],
   [18, [1, 2, 3, 0]],
   [19, ['SIX', 'TIN', 2]],
   [20, [0, 2, 3, 1]],
   [21, [1, 0, 3]],
-  [22, [3, 2, 1, 0]],
+  [22, [3, 2, 1, 5], [0, 3, 2, 1, 4, 5]],
   [23, ['FIGHT', 0, 1, 2]],
   [24, [2, 1, 4, 3]],
   [25, [0, 1, 2]],
@@ -25,20 +26,22 @@ const routes = [
   [28, [0, 1, 2, 3]],
   [29, [1, 3, 4, 2]],
   [31, [2, 3, 0, 1]],
+  [32, [4, 5, 0, 1], [0, 1, 2, 3, 5, 4]],
   [33, ['KITE', 'FEET', 2]],
   [34, [3, 0, 1, 2]],
   [35, [4, 3, 1, 0, 2]],
   [36, [1, 2, 0, 3]],
   [37, [{ index: 0, x: 2, y: 9 }, 4, 0, 1, 2, 3]],
   [38, [1, 'PAPER', 2, 0, 3]],
-  [39, [0, 2, 3, 4, 1]],
+  [39, [3, 2, 0, 4, 1], [0, 1, 3, 4, 2, 5]],
+  [39, [2, 4, 1, 3, 0], [0, 1, 4, 3, 2, 5]],
   [40, [2, 4, 5, 1, 3]],
-  [41, [1, 4, 5, 3, 6]],
+  [41, [5, 4, 2, 3, 6], [0, 1, 2, 3, 5, 4, 6]],
   [42, [1, 3, 2, 0]],
   [43, [3, 4, 1, 0, 2]],
   [44, [1, 2, 4, 0]],
   [45, [{ index: 0, x: 1, y: 10 }, 1, 2, 0, 3, 4]],
-  [46, [2, 3, 0, 1, 4, 5]],
+  [46, [2, 3, 0, 1, 4, 5], [2, 1, 0, 3, 4, 5]],
   [47, [1, 4, 6, 2, 3, 5, 7]],
   [48, [1, 0, 2, 5, 3, 4, 6]],
 ]
@@ -64,8 +67,9 @@ try {
   await page.goto(new URL('../Wordtide.html', import.meta.url).href)
   await btn('Mute sound').tap()
   let chapter = 0
-  for (const [number, route] of routes) {
-    const level = levels[number - 1]
+  for (const [number, route, slots] of routes) {
+    const original = levels[number - 1]
+    const level = slots ? { ...original, solution: slots.map(i => original.solution[i]) } : original
     await btn('Levels').tap()
     while (chapter < Math.floor((number - 1) / 8)) {
       await btn('Next chapter').tap()
@@ -118,6 +122,26 @@ try {
     await capture(number + '-won')
     console.log('Solved', number, level.title)
     await btn('Close').tap()
+  }
+  // Upgrading the immediately preceding edition keeps the player's
+  // progress and unrelated positions, even if they last played a new board.
+  const before = await page.evaluate(() => {
+    const key = 'wordtide.progress.1'
+    const save = JSON.parse(localStorage.getItem(key))
+    save.edition = 'two-letters'
+    save.current = 38
+    localStorage.setItem(key, JSON.stringify(save))
+    return save
+  })
+  await page.reload()
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('wordtide.progress.1')).edition !== 'two-letters')
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  assert.deepEqual(after.solved, before.solved)
+  assert.deepEqual(after.readings, before.readings)
+  assert.deepEqual(after.games[46], before.games[46])
+  for (const n of [7, 14, 22, 32, 39, 41, 46]) {
+    assert(before.games[n - 1])
+    assert(!after.games[n - 1])
   }
   // Keep Dawn even though its opening changed. Breakfast has new words.
   const previous = await page.evaluate(() => {

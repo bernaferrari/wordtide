@@ -51,12 +51,15 @@ const composed = {
   2: board('D5H F2H A9H', 'D5H F2V D5V'),
   // Both words turn in place. Either order works.
   5: board('D3V G4H B3V', 'B5H G4V B3V'),
+  // One end of the call is already in place. YEARS fits either outline
+  // until FIRST claims the long vertical slot.
+  7: board('G2V A1V C1H I5V', 'G2V C4V C8H E3H'),
   // Give the first empty board a single long spine. On the platform,
   // even the order of the two long pieces is an open question.
   10: board('A1H I3V B9H', 'F2V D3V B5H'),
   13: board('I3V A4V G1V C9H', 'F4V C5H D3V B3H'),
-  // Two halves of a pear. HALF and PEAR must share the smaller cross.
-  14: board('C8H I2V A4V E1H', 'C8H G3V D2V B3H', 0),
+  // PEAR, HALF and MINE all fit on either side until PIECE lands.
+  14: board('C7H A2H A6V I4V E9H', 'C7H E3H G2V C4V B5H', 0),
   // STILL and SMALL look alike. COAT needs the A, not the I.
   11: board('C1H C9H I3V D5H', 'B7H B3H F3V D5H'),
   // The key starts in the pot's place. The E in BENEATH gives it away.
@@ -67,10 +70,12 @@ const composed = {
   // Three closed loops, ending with a window.
   20: board('C1H A3V I3V D9H', 'D4H F3V D3V C7H'),
   31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
-  46: board('I2V D3H B9H A4V C1H I7V', 'F6H F4V B4H B7H C2V A2H'),
-  // Lift the map to uncover RED. The next puzzle begins with a bare outline.
+  // After the three-way exchange, TIP and TAP can stay either way round.
+  46: board('I7V A3H E7H A5V B9H B1H', 'D5V B5V B7H G3H H3V B5H'),
+  // Lift the map to uncover RED.
   21: board('D1H C4H C6H I3V', 'E2V G5V C6H C4H'),
-  22: board('A3V I3V E9H C1V', 'F1V D5H C7H D5V'),
+  // The little corner can take TORN and TAIL in either order.
+  22: board('D3H C1H D9H A1V G2V D7H', 'D3H B5H H5V B5V G2V G5H'),
   // Revisit the key's discovery. FIGHT can turn on its F, PAPER on its E.
   23: board('E9H F1H A2V D3H', 'D3H H3V B7H D3V'),
   38: board('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H'),
@@ -81,12 +86,14 @@ const composed = {
   25: board('A3V I5V C1H F4H', 'F4V C6H C4V F4H'),
   // PAIR gives the A and TIE gives the E. Either clue alone fits two words.
   26: board('C1H D9H A3H I5V E4V', 'B6H G3V E4H C5V E4V', 4),
-  // Both halves now begin empty. The next puzzle brings them together.
+  // Two similar crosses have different offsets. The next puzzle joins the halves.
   28: board('C1H A4V I4V E9H', 'D3H G3V C7H D5V'),
   // STUCK is the only bridge between the two sides of the hug.
   29: board('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'),
   // REACH and BEACH cross perfectly at C, but the R belongs at the top.
   30: board('C6H F3V I7V A1V', 'F3V C6H D5V C3H'),
+  // Three steps into the air. Either long word can end at the shared S.
+  32: board('C1H A1V E3H A5H A7H I4V', 'G1V C3V E3H A5H C9H G5V'),
   // The kite takes off with the same turn that unfolded the instructions.
   33: board('E2V B4V I3V G4V', 'E2V B4H E2H D7H'),
   34: board('A3V E1H I4V D2V', 'D2V F5V D3H C6H'),
@@ -96,11 +103,11 @@ const composed = {
   37: board('A6H B1H F5V H5V B5V', 'B5V D4H D3V I3V A6H'),
   // Both versions of the kitchen work. ONE and SEE each end in E.
   36: board('A5V I5V B1H E9H', 'G2V B8H B4H D4V'),
-  39: board('F3H C9H E1H A4V C4V', 'I6V E6H A2H E2V D4H'),
+  // LOOKS, GIVES and SMALL can change places in three valid arrangements.
+  39: board('A3V D6H I5V A1H A9H H1V', 'E4H F2V C8H B2H C4V H1V'),
   40: board('A4H A1H I4V G6V A9H B7H', 'A4H G1V A8H C3V A4V F2H', 0),
-  // A left sock in each half. The three spare four-letter pieces can
-  // travel between the two outlines.
-  41: board('B3V A1H F2V I6V G6V A8H I1V', 'B3V B6H F2V E2H E6V B9H E4H', 0),
+  // Four words vie for the smaller outline. BOTH and EACH share a final H.
+  41: board('C2H F2V I7V B6V I1V D4V D9H', 'C2H F2V A3H A2V E8H H5V C2V', 0),
   // GONE has to leave before HERE can arrive.
   42: board('H6V D3H A3V I2V', 'D5H C7H F2V D3H'),
   // The E of BITE and the T of LAST together identify SWEET.

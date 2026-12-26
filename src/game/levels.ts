@@ -59,11 +59,18 @@ const constellations: Record<number, string> = {
 const variantBoards: Record<number, Partial<Level>> = {
   10: layout('D9H E3V A1H', 'G2V E3V C5H'),
   13: layout('B1H I4V D3V A8H', 'F4V C5H D3V B3H'),
-  14: layout('A9H B7H I2V B1V', 'G3V B7H D4H E2V'),
+  14: {
+    ...layout('A9H B7H I2V B1V', 'G3V B7H D4H E2V'),
+    words: ['OFFERS', 'BIGGER', 'HALF', 'PEAR'],
+    line: 'He offers me the bigger half of a pear.',
+  },
   20: layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
+  22: { ...layout('A3V I3V E9H C1V', 'F1V D5H C7H D5V'), words: story[21].words.slice(0, 4) },
   24: { ...layout('G1V B9H A2H I2V', 'G1V D6H D4V B4H', 0), words: ['THOUGHT', 'MIGHT', 'COME', 'BACK'] },
   28: layout('E1H A5V G3H D9H', 'E4V E7H C4H C3V'),
+  32: { ...layout('D9H A3V I5V A1H C5H', 'F5V D3V D7H G1V C5H', 4), words: ['RUN', 'WET', 'SAND', 'GIVES', 'STARS'] },
   37: layout('I6V A1V C4V C1H D9H', 'F3H C5H C4V B7H H2V', 2),
+  39: { ...layout('F3H C9H E1H A4V C4V', 'I6V E6H A2H E2V D4H'), words: story[38].words.slice(1) },
   40: { ...layout('C3H C9H A3V A1H I5V', 'C3H G1V C7H E2V C3V', 0), words: story[39].words.slice(0, 5) },
   41: {
     ...layout('D9H A4V A2H I6V D1H', 'C4V C7H F3V E3H C5H'),
@@ -74,6 +81,11 @@ const variantBoards: Record<number, Partial<Level>> = {
     ...layout('D9H A2V I5V C3V B1H', 'H1V C3H B5H C3V B7H', 3),
     words: ['THREE', 'SUMMERS', 'PASS', 'SHAVES', 'BEARD'],
     line: 'Three summers pass. He shaves off his beard.',
+  },
+  46: {
+    ...layout('I2V D3H B9H A4V C1H I7V', 'F6H F4V B4H B7H C2V A2H'),
+    words: ['TAIL', 'KITE', 'KNOCKS', 'TWICE', 'WINDOW', 'NOW'],
+    line: 'Now the tail of a red kite knocks twice on the kitchen window.',
   },
   47: { ...layout('B9H G8H B1H I3V B5H A2V', 'B7H D5V F2V C3H B5H F2H', 4), words: story[46].words.slice(0, 6) },
 }

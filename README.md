@@ -20,7 +20,9 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 
 Open `/?cut` on the local server for a 12-puzzle director’s cut with its own save. It tells the story in three short chapters. Return to `/` for the full game.
 
-The 48 story puzzles grow from three to eight words. On four puzzles, swapping a pair of words changes what happens in the story. Choose **Find the other line** to try again, then tap the line in **Journal** to switch between the two versions. Hints respect a valid arrangement you’ve already started.
+The 48 story puzzles grow from three to eight words. All the outlines on a board share the same pool of words. Ten puzzles accept more than one arrangement, including three ways to finish **Look Up**. Any valid arrangement completes the puzzle.
+
+On four puzzles, swapping a pair of words also changes what happens in the story. Choose **Find the other line** to try again, then tap the line in **Journal** to switch between the two versions. Hints respect a valid arrangement you’ve already started.
 
 ## A daily pilot
 
@@ -90,7 +92,7 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 
 Edit `src/game/verses.ts` for the story and word choices. The generator searches for clean crossings, then arranges the loose words outside the outline. It writes `src/game/layouts.ts` using spreadsheet coordinates from A1 to I9. C3H starts at C3 and runs across. The `composed` entries in [generate-layouts.mjs](scripts/generate-layouts.mjs) pin down specific turns, crossings and story images. The same geometry checks apply to these and generated boards.
 
-[story-graph.ts](scripts/story-graph.ts) looks at each puzzle in two ways. First it assigns pieces to slots, allowing each word to move once. If no route works, it lets a fitted word move aside. Tests check that the real board has room for the move. A turn and a drag to the same slot count as one decision. The report counts loose words with multiple opening destinations under `forks`. The `subtle` column counts wrong openings that leave every remaining loose word at least one legal destination.
+[story-graph.ts](scripts/story-graph.ts) looks at each puzzle in two ways. First it assigns pieces to slots, allowing each word to move once. If no route works, it lets a fitted word move aside. Tests check that the real board has room for the move. A turn and a drag to the same slot count as one decision. The report counts loose words with multiple opening destinations under `forks`. The `shared` column counts how many of those words can start on different outlines. The `subtle` column counts wrong openings that leave every remaining loose word at least one legal destination.
 
 The second pass tries every legal move from a loose word into a slot and leaves fitted words untouched. In `npm run story:report`, `single` means there is a solution using only words with one legal destination. `safe` means every sequence of these loose-word placements succeeds, including choices between several slots. `revisit` means a fitted word has to move. `deadEnds` counts distinct positions with no further loose-word moves. `similar` names the last puzzle with the same tree of choices after ignoring word names and slot locations. Human playtesting is still needed to judge difficulty.
 

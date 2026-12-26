@@ -72,7 +72,7 @@ assert.equal(levels.length, chapters.length * 8)
 assert.equal(layouts.length, levels.length)
 assert.equal(new Set(levels.map(level => level.title)).size, levels.length)
 const exchanges = ['Eleven Fifty', 'Older', 'Three Summers']
-const split = ['Peace Offering', 'The Wait', 'Take Two', 'Landing', 'Our Turn']
+const split = ['Long Silence', 'Peace Offering', 'The Wreck', 'The Wait', 'Take Two', 'Look Up', 'Landing', 'Our Turn']
 const paths = new Set<string>()
 for (const level of levels) {
   const { title, words, start, solution, fixed } = level
@@ -117,7 +117,7 @@ for (const level of levels) {
   assert(!analyze(level, start).won, title + ' starts solved')
   const result = analyze(level, solution)
   assert(result.won, title + ' has no valid solution')
-  assert.equal(result.groups.length, split.includes(title) ? 2 : 1, title)
+  assert.equal(result.groups.length, title === 'The Run' ? 3 : split.includes(title) ? 2 : 1, title)
   assert(
     result.groups.every(group => group.length >= 2),
     title + ' has an isolated word',
@@ -224,7 +224,40 @@ assert(decisions[31].safe && decisions[32].safe)
 assert.deepEqual(decisions[25].doubleChecks, ['MAKE'])
 assert.deepEqual(decisions[34].doubleChecks, ['SEE'])
 assert.deepEqual(decisions[42].doubleChecks, ['SWEET'])
-assert(graphs.filter(graph => graph.solutions > 1).length >= 5)
+assert(graphs.filter(graph => graph.solutions > 1).length >= 10)
+assert.equal(graphs[6].shared, 1)
+assert.equal(graphs[13].shared, 3)
+assert.equal(graphs[46].shared, 5)
+assert.equal(graphs[38].solutions, 3)
+for (const number of [22, 32, 39, 41, 46]) {
+  const puzzle = levels[number - 1]
+  const { finishes, forks } = graphs[number - 1]
+  assert(finishes.length >= 2 && forks >= 2, puzzle.title)
+  // Try every partial filling of every valid ending. Once a player picks
+  // a route, hints must finish it without undoing any of their choices.
+  for (const target of finishes) {
+    assert(analyze(puzzle, target).won, puzzle.title)
+    const loose = target.flatMap((p, i) => (samePlacement(p, puzzle.start[i]) ? [] : [i]))
+    assert.equal(loose.length, graphs[number - 1].loose, puzzle.title)
+    for (let mask = 0; mask < 2 ** loose.length; mask++) {
+      const board = puzzle.start.slice()
+      for (const [bit, i] of loose.entries()) {
+        if (!(mask & (1 << bit))) continue
+        assert(canPlace(puzzle, board, i, target[i]), puzzle.title)
+        board[i] = target[i]
+      }
+      if (analyze(puzzle, board).won) continue
+      const hint = getHint(puzzle, board)
+      assert(hint && canPlace(puzzle, board, hint.index, hint.to), puzzle.title)
+      assert(samePlacement(board[hint.index], puzzle.start[hint.index]), puzzle.title)
+      board[hint.index] = hint.to
+      assert(
+        finishes.some(goal => board.every((p, i) => samePlacement(p, puzzle.start[i]) || samePlacement(p, goal[i]))),
+        puzzle.title,
+      )
+    }
+  }
+}
 assert(new Set(decisions.map(result => result.signature)).size >= 36)
 assert.equal(otherReadings.filter(Boolean).length, 4)
 for (const [i, other] of otherReadings.entries()) {

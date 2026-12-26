@@ -22,7 +22,7 @@ export const verses = [
   verse('Old Habits', 'He still keeps a small ball of it in his coat.', 'STILL KEEPS SMALL COAT'),
   verse('Same Train', 'We take seats at opposite ends of the same train.', 'TAKE SAME TRAIN ENDS'),
   verse('Platform Four', 'He’s grown a beard. I have one too.', 'GROWN BEARD ONE TOO'),
-  verse('Peace Offering', 'He offers me the bigger half of a pear.', 'OFFERS BIGGER HALF PEAR'),
+  verse('Peace Offering', 'He cuts a pear in half. The bigger piece is mine.', 'CUTS PEAR HALF PIECE MINE'),
   verse('Shortcut', 'Our shortcut home is a street now. It even has a name.', 'HOME STREET EVEN NAME'),
   verse('Still There', 'The spare key is still beneath the wrong pot.', 'SPARE KEY BENEATH POT'),
 
@@ -32,7 +32,7 @@ export const verses = [
   verse('Inventory', 'Six odd socks. A tooth in a tin.', 'SIX SOCKS TOOTH TIN'),
   verse('The Map', 'On a map of the moon, a small blue dot marks our house.', 'MOON HOUSE SMALL BLUE'),
   verse('Under Cover', 'Under the map, a streak of red.', 'UNDER MAP STREAK RED'),
-  verse('The Wreck', 'A torn paper wing. Two sticks. No tail.', 'PAPER TORN WING TAIL'),
+  verse('The Wreck', 'A torn paper wing. Two bent sticks. No tail.', 'PAPER TORN WING TAIL BENT TWO'),
   verse('The Secret', '“I found it the day after our fight.”', 'FOUND DAY AFTER FIGHT'),
   verse('The Wait', '“I kept it. I thought you might come back.”', 'THOUGHT MIGHT COME BACK KEPT'),
 
@@ -44,7 +44,7 @@ export const verses = [
   verse('An Answer', 'He pulls me close. Now we’re both stuck together with glue.', 'PULLS CLOSE STUCK GLUE BOTH'),
   verse('Eleven Fifty', 'We reach the beach with ten minutes to spare.', 'REACH BEACH TEN SPARE'),
   verse('Dead Calm', 'No wind. The sea is as still as the sand.', 'WIND STILL SEA SAND'),
-  verse('The Run', 'We run until the wet sand gives way to stars.', 'RUN WET SAND GIVES STARS'),
+  verse('The Run', 'We run until the wet sand gives way to stars.', 'RUN WET SAND UNTIL GIVES STARS'),
 
   // The Other End
   verse('Liftoff', 'At twelve, the kite tugs us both off our feet.', 'TWELVE KITE TUGS FEET'),
@@ -53,7 +53,7 @@ export const verses = [
   verse('A Kitchen', 'Through one, I see us at a kitchen table.', 'ONE SEE KITCHEN TABLE'),
   verse('Older', 'We look a little older. His beard is gone.', 'LOOK LITTLE OLDER BEARD GONE'),
   verse('The Table', 'Two cups of tea, a pen, a sheet of blue paper.', 'CUPS PEN SHEET BLUE PAPER'),
-  verse('Look Up', 'My older self looks up and gives a small wave.', 'SELF LOOKS GIVES SMALL WAVE'),
+  verse('Look Up', 'My older self looks up and gives a small wave.', 'OLDER SELF LOOKS GIVES SMALL WAVE'),
   verse('The Drop', 'A hundred yards of string fall into my hands.', 'HUNDRED YARDS STRING INTO HANDS FALL'),
 
   // Return Post
@@ -72,8 +72,8 @@ export const verses = [
   verse('Three Summers', 'Three summers later, he shaves off his beard.', 'THREE LATER BEARD SHAVES SUMMERS'),
   verse(
     'Upstairs',
-    'Now the tail of a red kite knocks twice on the kitchen window.',
-    'TAIL KITE KNOCKS TWICE WINDOW NOW',
+    'One tap. Then two. The tip of a red kite at the kitchen window.',
+    'TIP KITE TAP TWO WINDOW KITCHEN',
   ),
   verse(
     'Our Turn',

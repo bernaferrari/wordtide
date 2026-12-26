@@ -7,7 +7,8 @@ import type { Level, Placement } from '../src/game/types.ts'
 // word can move once, even if it begins inside the outline. A path that
 // stops short means an earlier choice must be revisited. Only allow a
 // temporary move off the outline when no direct solution exists.
-export function storyGraph({ words, start, solution, fixed }: Level) {
+export function storyGraph(level: Level) {
+  const { words, start, solution, fixed } = level
   const slots = words.map(word => solution.flatMap((_, j) => (words[j].length === word.length ? [j] : [])))
   const initial = start.map((p, i) => slots[i].find(j => samePlacement(p, solution[j])) ?? -1)
   function moves(state: number[], parking: boolean) {
@@ -48,6 +49,13 @@ export function storyGraph({ words, start, solution, fixed }: Level) {
   // still appears to have somewhere to go after making that placement.
   const looseWords = initial.flatMap((slot, i) => (slot === -1 ? [i] : []))
   const forks = looseWords.filter(i => graph.edges[0].filter(id => graph.states[id][i] >= 0).length > 1).length
+  // Split outlines only create a shared decision when a word could
+  // actually be placed on more than one of them from the opening deal.
+  const groups = analyze(level, solution).groups
+  const shared = looseWords.filter(i => {
+    const destinations = graph.edges[0].map(id => graph.states[id][i]).filter(slot => slot >= 0)
+    return new Set(destinations.map(slot => groups.findIndex(group => group.includes(slot)))).size > 1
+  }).length
   const subtle = wrong.filter(id =>
     looseWords.every(i => graph.states[id][i] >= 0 || graph.edges[id].some(next => graph.states[next][i] >= 0)),
   ).length
@@ -61,11 +69,13 @@ export function storyGraph({ words, start, solution, fixed }: Level) {
     park,
     choices,
     forks,
+    shared,
     subtle,
     falseStarts,
     pattern,
     positions: graph.states.length,
     solutions: graph.goals.length,
+    finishes: graph.goals.map(id => graph.states[id].map(slot => solution[slot])),
   }
 }
 

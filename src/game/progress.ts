@@ -14,7 +14,8 @@ const storageKey = daily
       ? 'letterdrift.variations.1'
       : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
-const edition = 'two-letters'
+const edition = 'crossings'
+const newOutlines = new Set([7, 14, 22, 32, 39, 41, 46])
 const redesigned = new Set([10, 13, 14, 18, 20, 24, 26, 28, 29, 35, 37, 39, 40, 41, 45, 46, 47, 48])
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
 const revisedBoards = new Set([5, 16, 20, 31, 33, 46, 48])
@@ -88,12 +89,16 @@ export function loadProgress(): Progress {
         // The free play order has changed. Director’s cut IDs refer to a
         // shorter list, so compare the source scene rather than its index.
         if (id === freeSlot) continue
-        if (redesigned.has(story.findIndex(l => l.title === levels[id]?.title) + 1)) continue
+        const scene = story.findIndex(l => l.title === levels[id]?.title) + 1
+        // The variations keep the earlier connected arrangements except Long Silence.
+        if (newOutlines.has(scene) && (!alternate || scene === 7)) continue
+        if (data.edition !== 'two-letters' && redesigned.has(scene)) continue
       }
       if (data.edition === 'letters' || data.edition === 'paper-boats') {
         const number = id === freeSlot ? levels.findIndex(l => l.title === puzzleAt(data, id).title) + 1 : id + 1
         if (newLayouts.has(number) || (data.edition === 'letters' && revisedBoards.has(number))) continue
-      } else if (data.edition !== edition && data.edition !== 'last-bite' && id >= 2) continue
+      } else if (data.edition !== edition && data.edition !== 'two-letters' && data.edition !== 'last-bite' && id >= 2)
+        continue
       const level = puzzleAt(data, id)
       if (!level || !Array.isArray(value?.history)) continue
       const history = value.history.filter(board => validBoard(level, board))
