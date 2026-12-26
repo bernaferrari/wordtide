@@ -1,3 +1,4 @@
+import { Passage } from './Passage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import {
@@ -344,14 +345,12 @@ export function LevelMenu({
             </p>
           ) : (
             entries.map(id => (
-              <p key={id}>
-                <Verse id={id} readings={progress.readings?.[id]} />
-                {levels[id].passage && (
-                  <small className="passage">
-                    {t('Inspired by')} {levels[id].passage}
-                  </small>
-                )}
-              </p>
+              <div key={id}>
+                <p>
+                  <Verse id={id} readings={progress.readings?.[id]} />
+                </p>
+                <Passage level={levels[id]} />
+              </div>
             ))
           )}
         </div>

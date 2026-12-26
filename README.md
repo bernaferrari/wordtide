@@ -34,7 +34,13 @@ Open **Levels → Collections**. Each collection saves its own puzzles, journal,
 | No princípio     | Brazilian Portuguese | `?book=genesis-pt` |
 | O varal          | Brazilian Portuguese | `?book=varal`      |
 
-The first two are original retellings of [Genesis 1:1–2:3](https://www.biblegateway.com/passage/?search=Genesis+1%3A1-2%3A3&version=KJV). Each reveal and journal entry identifies its passage. **O varal** is an original poem about folding laundry with a grandmother. All three have eight puzzles. Accents count as part of the letter on the board.
+**In the Beginning** and **No princípio** each have 48 puzzles across six chapters. Follow Creation, Noah’s ark, the crossing of the sea, Psalm 23, the storm on the lake and the road to Emmaus. Tap a reference on a reveal or in the journal to read the full verse offline. “Inspired by” and “Inspirado em” mark retellings. Unprefixed references identify verbatim verses or excerpts.
+
+[Scripture](src/books/scripture.json) comes from the public-domain [World English Bible Updated](https://ebible.org/engwebp/) and [Bíblia Portuguesa Mundial](https://ebible.org/details.php?id=porbrbsl), a Brazilian Portuguese translation under revision. The source files are the eBible.org plain-text verse downloads [engwebp](https://ebible.org/Scriptures/engwebp_vpl.zip) and [porbrbsl](https://ebible.org/Scriptures/porbrbsl_vpl.zip). Each entry stores one verse in English and Portuguese, in that order.
+
+The two [journeys](src/books/bible.ts) use different words and layouts. Their [staged boards](scripts/bible-boards.mjs) share a shortest-path curve, including pauses after harder puzzles. Several levels let a word fit on either of two outlines. Level 32 has three outlines and six finishes. Levels 30, 37 and 45 require temporarily setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions.
+
+**O varal** is an original eight-puzzle poem about folding laundry with a grandmother. Accents count as part of the letter on the board.
 
 ### Adding a collection
 

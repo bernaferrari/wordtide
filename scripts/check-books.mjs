@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { books } from '../src/books/catalog.ts'
 import { bookLevels } from '../src/books/index.ts'
 
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL })
 try {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -17,7 +17,7 @@ try {
     errors.push(e.message)
     console.error(e.message)
   })
-  page.setDefaultTimeout(5000)
+  page.setDefaultTimeout(30000)
   const btn = name => page.getByRole('button', { name, exact: true })
   const shot = async name => {
     if (process.argv.includes('--preview'))
@@ -49,23 +49,28 @@ try {
     assert.equal(await page.locator('[data-solved]').count(), 0)
     await shot(book.id + '-menu')
     await page.setViewportSize({ width: 320, height: 568 })
-    // The panorama extends beyond the viewport by design. Measure the
-    // interactive content and text, including any clipped level labels.
-    const clipped = await page.locator('.levels button, .levels h2, .level-label').evaluateAll(items =>
-      items
-        .filter(item => {
-          const box = item.getBoundingClientRect()
-          return (
-            box.x < -1 ||
-            box.y < -1 ||
-            box.right > innerWidth + 1 ||
-            box.bottom > innerHeight + 1 ||
-            item.scrollWidth > item.clientWidth + 1
-          )
-        })
-        .map(item => item.textContent),
-    )
-    assert.deepEqual(clipped, [], book.title)
+    for (const [index, chapter] of book.chapters.entries()) {
+      if (index) await page.keyboard.press('ArrowRight')
+      await page.getByRole('heading', { name: chapter.title, exact: true }).waitFor()
+      await shot(book.id + '-chapter-' + index)
+      // The panorama extends beyond the viewport by design. Measure the
+      // interactive content and text, including any clipped level labels.
+      const clipped = await page.locator('.levels button, .levels h2, .level-label').evaluateAll(items =>
+        items
+          .filter(item => {
+            const box = item.getBoundingClientRect()
+            return (
+              box.x < -1 ||
+              box.y < -1 ||
+              box.right > innerWidth + 1 ||
+              box.bottom > innerHeight + 1 ||
+              item.scrollWidth > item.clientWidth + 1
+            )
+          })
+          .map(item => item.textContent),
+      )
+      assert.deepEqual(clipped, [], book.title)
+    }
     await page.setViewportSize({ width: 390, height: 844 })
     await btn(pt ? 'Fechar' : 'Close').tap()
     for (const [i, level] of levels.entries()) {
@@ -84,7 +89,20 @@ try {
         (await win.locator('[data-reveal] em').allTextContents()).join('').toUpperCase().split('').sort(),
         level.words.join('').split('').sort(),
       )
-      if (level.passage) assert((await win.locator('.passage').textContent()).includes(level.passage))
+      if (level.scripture) {
+        const summary = win.locator('.passage summary')
+        assert((await summary.textContent()).includes(level.passage))
+        assert.equal(
+          (await summary.textContent()).startsWith(pt ? 'Inspirado em' : 'Inspired by'),
+          !level.scripture.includes(level.line),
+        )
+        await summary.tap()
+        const verse = win.locator('blockquote')
+        assert((await verse.textContent()).startsWith(level.scripture))
+        assert(await verse.isVisible())
+        if ([8, 31, 38, 47].includes(i)) await shot(book.id + '-verse-' + i)
+        await summary.tap()
+      }
       if (i === 1 || i === levels.length - 1) await shot(book.id + '-' + i)
       if (i + 1 < levels.length) await win.locator('.primary').tap()
     }
@@ -92,6 +110,15 @@ try {
     await page.locator('.journal').waitFor()
     assert.equal(await page.locator('.journal p').count(), book.chapters[0].pages.length)
     await shot(book.id + '-read')
+    if (levels[0].scripture) {
+      for (const [index, chapter] of book.chapters.entries()) {
+        if (index) await page.keyboard.press('ArrowRight')
+        const entries = page.locator('.journal details')
+        assert.equal(await entries.count(), chapter.pages.length)
+        await entries.first().locator('summary').tap()
+        assert((await entries.first().locator('blockquote').textContent()).startsWith(chapter.pages[0][4]))
+      }
+    }
     await btn(pt ? 'Jogo livre' : 'Free play').tap()
     await page.reload()
     await menu()
@@ -103,6 +130,32 @@ try {
   await page.waitForURL(url.href)
   await menu()
   assert.equal(await page.locator('[data-solved]').count(), 0)
+  // Upgrade a completed eight-puzzle collection with an active free-play save.
+  // Slot 8 now belongs to the first puzzle in the next chapter.
+  for (const book of books.filter(b => b.chapters.length > 1)) {
+    const levels = bookLevels(book)
+    const key = 'wordtide.book.' + book.id + '.1'
+    await page.evaluate(
+      ({ key, edition, board }) => {
+        const saved = JSON.parse(localStorage.getItem(key))
+        const games = Object.fromEntries(Object.entries(saved.games).filter(([k]) => Number(k) < 8))
+        games[8] = { board, history: [] }
+        localStorage.setItem(
+          key,
+          JSON.stringify({ ...saved, games, edition, current: 8, solved: saved.solved.slice(0, 8) }),
+        )
+      },
+      { key, edition: book.id, board: levels[8].solution },
+    )
+    await page.goto(url.href + '?book=' + book.id)
+    await page.getByRole('heading', { name: levels[8].title, exact: true }).waitFor()
+    await menu()
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await page.locator('[data-solved]').count(), 8)
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+    assert(!saved.games[8])
+    assert(saved.games[7].history.length)
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

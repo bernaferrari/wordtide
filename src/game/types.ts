@@ -4,6 +4,7 @@ export type Level = {
   title: string
   line: string
   passage?: string
+  scripture?: string
   words: string[]
   start: Placement[]
   solution: Placement[]

@@ -1,3 +1,4 @@
+import { Passage } from './Passage'
 import { book, portuguese } from './books'
 import { t } from './books/copy'
 import { useLayoutEffect } from 'react'
@@ -272,11 +273,7 @@ export function Victory({
             : level.title}
       </h2>
       <Poem level={level} />
-      {level.passage && (
-        <p className="passage">
-          {t('Inspired by')} {level.passage}
-        </p>
-      )}
+      <Passage level={level} />
       <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
         {custom
           ? shared

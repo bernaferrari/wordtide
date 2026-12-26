@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
+import { bibleBoards, verifyJourney } from './bible-boards.mjs'
 import { books } from '../src/books/catalog.ts'
 import { layouts, layout } from '../src/game/layouts.ts'
 import { verses } from '../src/game/verses.ts'
@@ -7,7 +8,7 @@ import { deal } from '../src/game/deal.ts'
 import { storyGraph } from './story-graph.ts'
 import { code, crosswords, designs, validate } from './generate-layouts.mjs'
 import { getHint } from '../src/game/hints.ts'
-import { analyze, canPlace, cells, slotMoves } from '../src/game/rules.ts'
+import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/rules.ts'
 
 // Same sequence of decisions across translations, with room for the
 // geometry to vary. A shared outline is introduced before an empty pair.
@@ -65,8 +66,7 @@ function pairs(words) {
   return shapes
 }
 
-function compile(page, index, used, step) {
-  const goal = profile(step)
+function compile(page, index, used, step, positions) {
   const [title, line, pieces] = page
   const words = pieces.split(' ')
   assert.equal(line, line.normalize('NFC'), title)
@@ -76,6 +76,15 @@ function compile(page, index, used, step) {
     assert.match(word, /^[A-ZÀ-ÖØ-Þ]{2,8}$/, title)
     assert.equal(tokens.filter(t => t === word).length, 1, title + ' must contain ' + word + ' once')
   }
+  if (positions) {
+    const level = { title, line, words, ...layout(...positions) }
+    const g = storyGraph(level)
+    const bits = level.solution
+      .flatMap((p, i) => cells(words[i], p))
+      .reduce((m, c) => m | (1n << BigInt(c.x + 9 * c.y)), 0n)
+    return verify({ level, g, bits }, used)
+  }
+  const goal = profile(step)
   assert(!goal.split || words.length === 4 || goal.outline, title + ' needs an authored outline for larger splits')
   assert(goal.moves >= 1 && goal.moves <= words.length, title + ' has too few pieces')
   const starters = subsets(
@@ -121,21 +130,48 @@ function compile(page, index, used, step) {
     }
   }
   assert(best, 'No playable layout for ' + title)
-  const { level, g, bits } = best
-  used.add(bits)
-  validate(level, level)
+  const { g } = best
   assert.equal(g.solutions, goal.solutions ?? 1, title + ' has the wrong number of solutions')
   assert(Math.abs(g.forks - goal.forks) <= 1, title + ' needs different opening choices')
-  for (const finish of g.finishes) assert(analyze(level, finish).won, title)
+  return verify(best, used)
+}
+
+function verify({ level, g, bits }, used) {
+  const { title } = level
+  assert(!used.has(bits), title + ' repeats an outline')
+  used.add(bits)
+  validate(level, level)
+  assert(
+    level.start.every((p, i) => canPlace(level, level.start, i, p)),
+    title,
+  )
+  assert(g.finishes.length > 0, title)
+  assert(
+    analyze(level, level.solution).groups.every(group => group.length >= 2),
+    title,
+  )
+  for (const finish of g.finishes) {
+    assert(analyze(level, finish).won, title)
+    // Check the alternate finishes against real occupied cells. A loose
+    // strip in the way could make a graph solution physically unreachable.
+    if (g.solutions === 1) continue
+    let board = level.start
+    for (let i = 0; i < g.loose; i++) {
+      const k = finish.findIndex((p, j) => !samePlacement(board[j], p) && canPlace(level, board, j, p))
+      assert(k >= 0, title + ' has a blocked alternative')
+      board = board.with(k, finish[k])
+    }
+    assert(analyze(level, board).won, title)
+  }
   let board = level.start
-  for (let i = 0; i < goal.moves; i++) {
+  for (let i = 0; i < g.loose; i++) {
     const move = getHint(level, board)
     assert(move && canPlace(level, board, move.index, move.to), title)
     board = board.with(move.index, move.to)
   }
   assert(analyze(level, board).won, title)
   console.log(title, g.loose, g.forks, g.shared, g.subtle, g.solutions)
-  return [level.start.map(code).join(' '), level.solution.map(code).join(' ')]
+  return { g, deal: [level.start.map(code).join(' '), level.solution.map(code).join(' ')] }
 }
 
 const output = {}
@@ -149,11 +185,18 @@ for (const book of books) {
     assert(chapter.pages.length >= 2 && chapter.pages.length === book.chapters[0].pages.length)
     assert.equal(chapter.pages.length, (chapter.progression ?? introduction).length, chapter.title)
   }
-  output[book.id] = book.chapters.flatMap(chapter =>
+  const staged = bibleBoards.get(book.id)
+  const compiled = book.chapters.flatMap((chapter, c) =>
     chapter.pages.map((page, i) => {
-      return compile(page, i, used, (chapter.progression ?? introduction)[i])
+      return compile(page, i, used, (chapter.progression ?? introduction)[i], staged?.[c]?.[i])
     }),
   )
+  if (staged)
+    verifyJourney(
+      book,
+      compiled.map(x => x.g),
+    )
+  output[book.id] = compiled.map(x => x.deal)
 }
 const file = 'src/books/deals.json'
 if (process.argv.includes('--check'))

@@ -235,11 +235,140 @@ function Linen() {
     </g>
   )
 }
-const scenes = { dawn: Dawn, linen: Linen }
+function Ark() {
+  return (
+    <g fill="currentColor">
+      <path d="M-117 147Q-4 168 117 147Q93 191 59 198H-64Q-97 188-117 147M-75 155V129L-56 113H51L74 129V155Z" />
+      <path d="M-84 131L-58 110H54L84 131H-84Z" />
+      <path fill="#ffcb82" d="M-65 134H64V146H-65Z" />
+      {[-51, -32, -13, 6, 25, 44].map(x => (
+        <path key={x} d={`M${x} 133v16`} stroke="currentColor" strokeWidth="5" />
+      ))}
+      <path fill="none" stroke="#965277" strokeWidth="2" d="M-104 158Q0 176 104 158M-89 175Q0 188 89 175" />
+      <g transform="translate(0 10)">
+        <path
+          fill="#fff5dc"
+          d="M21 98Q42 98 46 88Q44 77 25 64Q48 66 57 84Q59 71 78 66L65 87Q73 84 74 88L81 90L72 92Q56 109 39 100L24 105Z"
+        />
+        <path fill="#94ecc1" d="M79 90q5 7 16 9q-6 4-10-1q-7 3-6-8M88 96q1-8 10-7q-2 7-10 7" />
+      </g>
+    </g>
+  )
+}
+
+function Crossing() {
+  return (
+    <g>
+      {[-1, 1].map(side => (
+        <g key={side} transform={`scale(${side} 1)`}>
+          <path fill="#74eee3" d="M21 202C106 165 46 95 23 135Q51 49 141 122L244 201Z" />
+          <path fill="#188cb0" d="M22 206C118 152 31 93 25 135Q55 68 136 126L244 204Z" />
+          <path fill="currentColor" d="M27 208Q96 178 74 120Q136 131 211 210Z" />
+          <path
+            fill="none"
+            stroke="#b5fffa"
+            strokeWidth="3"
+            strokeLinecap="round"
+            d="M37 190Q80 153 52 125M63 192Q88 172 84 146"
+          />
+          <circle cx="18" cy="118" r="3" fill="#cffff5" />
+          <circle cx="27" cy="105" r="2" fill="#cffff5" />
+        </g>
+      ))}
+      <path fill="#ffc780" d="M-76 228L-7 196H8L77 228Z" />
+      <path
+        fill="currentColor"
+        d="M-8 201L-5 178Q0 172 6 179L11 201ZM-3 178L-19 166V170L-5 185ZM5 178L18 170V174L6 186Z"
+      />
+      <circle cy="171" r="5" fill="currentColor" />
+      <path d="M-21 155L-15 202" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </g>
+  )
+}
+
+function Shepherd() {
+  return (
+    <g fill="currentColor">
+      <path d="M-425 235Q-104 141 57 193Q115 151 425 235Z" />
+      <path
+        d="M-65 185L-54 101a13 13 0 1 1 23 10"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="7"
+      />
+      {[
+        [-8, 164, 1],
+        [48, 178, 0.75],
+        [97, 161, 0.67],
+      ].map(([x, y, k]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path
+            fill="#fff0cd"
+            d="M-18 7Q-30 1-23-9Q-23-19-13-18Q-7-26 2-21Q13-24 17-13Q27-6 18 6Q11 14 0 11Q-11 15-18 7"
+          />
+          <path d="M-18-7Q-24-15-33-9L-27-6Q-29 7-21 6Q-15 5-15-6L-8-10Q-12-14-18-7M-14 5H-9V23H-14ZM9 5H14V23H9Z" />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+function Storm() {
+  return (
+    <g>
+      <path fill="#ffefba" d="M95 89L62 124L81 121L60 158L106 110L87 113L116 89Z" />
+      <g transform="rotate(-12 0 178)">
+        <path fill="currentColor" d="M-93 165Q-9 176 82 163L49 199H-62ZM-18 79H-13V177H-18Z" />
+        <path fill="#fff1cd" d="M-22 87Q-67 110-79 155L-22 160Z" />
+        <path fill="#ffad86" d="M-8 94Q32 111 58 155L-8 161Q10 130-8 94" />
+      </g>
+      <path fill="#92d9ff" d="M-186 207Q-110 169-48 190T48 190Q117 163 197 210Z" />
+      <path fill="currentColor" d="M-330 221Q-115 173-52 195T54 194Q158 161 330 221Z" />
+    </g>
+  )
+}
+
+function Emmaus() {
+  return (
+    <g fill="currentColor">
+      <path d="M-159 185H158L146 197H-149ZM-103 195H-91V226H-103ZM91 195H103V226H91Z" />
+      <path
+        fill="#ffda92"
+        d="M-96 174Q-90 135-40 133L-28 146L-41 156L-34 176ZM-26 134Q25 135 30 174L-23 176L-30 159L-17 148Z"
+      />
+      <path fill="#e78352" d="M-77 159Q-76 143-63 139ZM-57 155Q-56 140-45 137ZM1 138Q14 145 15 160Z" />
+      <path d="M-115 172Q-29 179 46 172L28 185H-96ZM44 111H102Q98 149 77 152V176L96 184H50L69 176V152Q47 147 44 111Z" />
+      <ellipse fill="#ffce9d" cx="73" cy="111" rx="29" ry="4" />
+      <ellipse fill="#992e53" cx="73" cy="112" rx="25" ry="2.5" />
+      <g fill="none" stroke="#fff3b6" strokeWidth="3" strokeLinecap="round">
+        <path d="M-35 109V79M-56 114L-71 86M-71 123L-97 107M-13 114L2 86M3 123L23 109" />
+      </g>
+    </g>
+  )
+}
+
+const scenes = {
+  dawn: Dawn,
+  linen: Linen,
+  ark: Ark,
+  crossing: Crossing,
+  shepherd: Shepherd,
+  storm: Storm,
+  emmaus: Emmaus,
+}
+
 export function ChapterArt({ chapter, subject }: { chapter: number; subject?: keyof typeof scenes }) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
   const Subject = subject ? scenes[subject] : subjects[chapter]
-  const [sx, sy, radius] = subject === 'dawn' ? [0, 185, 57] : suns[chapter]
+  const [sx, sy, radius] =
+    subject === 'dawn'
+      ? [0, 185, 57]
+      : subject === 'crossing'
+        ? [0, 155, 45]
+        : subject === 'shepherd'
+          ? [84, 138, 42]
+          : suns[chapter]
   return (
     <div aria-hidden="true" className="panorama">
       <svg viewBox="-1200 0 2400 300" width="2400" height="300">
@@ -333,7 +462,7 @@ export function ChapterArt({ chapter, subject }: { chapter: number; subject?: ke
           fill={ink}
           opacity=".87"
         />
-        {chapter === 1 && (
+        {chapter === 1 && !subject && (
           <g fill={ink}>
             {[
               -387, -355, -336, -314, -301, -274, -249, -215, -193, 205, 224, 236, 265, 274, 297, 312, 320, 342, 360,
@@ -347,7 +476,7 @@ export function ChapterArt({ chapter, subject }: { chapter: number; subject?: ke
             ))}
           </g>
         )}
-        {chapter === 3 && (
+        {chapter === 3 && !subject && (
           <g transform="translate(-183, 127)">
             <path d="M-9 67-4 7H4L10 69Z M-9 6H9L0-2Z" fill={ink} />
             <path d="M-5 9H5V15H-5Z" fill={sun} />
@@ -361,7 +490,7 @@ export function ChapterArt({ chapter, subject }: { chapter: number; subject?: ke
             <path d="M-24-4A24 24 0 0 1 23-4Z" fill="#d5beff" />
           </g>
         )}
-        <g color={ink}>
+        <g color={ink} className={subject ? 'book-art' : undefined}>
           <Subject />
         </g>
         <path d="M-3200 189H3200V300H-3200Z" fill={'url(#chapter-shade-' + chapter + ')'} />

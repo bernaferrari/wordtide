@@ -314,7 +314,7 @@
   color: var(--light);
   font-weight: 530;
 }
-.journal p:only-child {
+.journal > p:only-child {
   font-size: 1.15em;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -380,6 +380,10 @@
   }
 }
 @media (max-height: 740px) {
+  .library .book-art {
+    transform-origin: 0 198px;
+    transform: scale(0.83);
+  }
   .library {
     --panorama: 28dvh;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
@@ -630,5 +634,66 @@ a.journal-toggle {
   font-size: 0.76em;
 }
 .win .passage {
-  margin: -12px 0 24px;
+  grid-column: 1 / -1;
+  margin: -1.3em auto 1.3em;
+}
+.passage summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  cursor: pointer;
+  color: #e3dcff;
+}
+.passage summary::-webkit-details-marker {
+  display: none;
+}
+.passage[open] summary svg {
+  transform: rotate(180deg);
+}
+.passage blockquote {
+  margin: 0 auto 1em;
+  max-width: 32em;
+  font: 400 clamp(16px, 2vh, 21px)/1.55 var(--display);
+  color: #fffbf2;
+  text-wrap: pretty;
+}
+.passage cite {
+  display: block;
+  margin-top: 0.5em;
+  color: #cbc9eb;
+  font: 400 0.8em/1.4 var(--display);
+}
+@media (max-height: 540px) and (min-width: 510px) {
+  .win .passage {
+    grid-row: 5;
+    margin: 0.5em auto;
+  }
+}
+
+@media (max-height: 550px) and (orientation: landscape) {
+  .library .book-art {
+    transform: scale(0.68);
+  }
+}
+.win .panel:has(.passage) .poem {
+  margin-block: clamp(22px, 5svh, 54px);
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .win .panel:has(.passage) .poem {
+    font-size: clamp(15px, 4.6vw, 19px);
+    line-height: 2.35;
+    letter-spacing: 0.18em;
+  }
+  .win .panel:has(.passage) {
+    padding-bottom: 0;
+  }
+}
+.win:has(.passage) .end-options button {
+  color: #fff;
+  text-shadow: 0 1px 5px #10092d;
+}
+.win:has(.passage[open])::backdrop {
+  background: linear-gradient(transparent, #09062240 24%, #09062255 66%, #09062288);
 }

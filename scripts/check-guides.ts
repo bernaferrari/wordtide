@@ -1,5 +1,7 @@
 import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
+import { books } from '../src/books/catalog.ts'
+import { bookLevels } from '../src/books/index.ts'
 import { levels } from '../src/game/levels.ts'
 import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
@@ -205,7 +207,7 @@ function checkEdges(level: Level, board: Placement[], index: number, to: Placeme
   }
 }
 
-for (const level of levels) {
+for (const level of [...levels, ...books.flatMap(bookLevels)]) {
   let board = level.start.slice()
   for (let step = 0; !analyze(level, board).won; step++) {
     assert(step < 32, level.title)

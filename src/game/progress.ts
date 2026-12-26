@@ -17,7 +17,7 @@ const storageKey = book
         ? 'letterdrift.variations.1'
         : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
-const edition = book ? book.id : 'crossings'
+const edition = book ? book.id + '.' + levels.length : 'crossings'
 const newOutlines = new Set([7, 14, 22, 32, 39, 41, 46])
 const redesigned = new Set([10, 13, 14, 18, 20, 24, 26, 28, 29, 35, 37, 39, 40, 41, 45, 46, 47, 48])
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
@@ -74,6 +74,12 @@ function loadGame(): Progress {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as (Progress & { edition?: string }) | null
     if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
+    // The original single-chapter books saved their remix in slot 8.
+    // Keep every story board and resume at the new chapter if the book grew.
+    if (book && data.edition === book.id) {
+      if (levels.length > 8) delete data.games[8]
+      data.edition = edition
+    }
     if (!Number.isSafeInteger(data.freeRound) || data.freeRound < 0) data.freeRound = 0
     const games: Progress['games'] = {}
     const readings: number[][] = []

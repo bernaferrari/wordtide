@@ -9,9 +9,9 @@ export function bookLevels(book: Book): Level[] {
   const positions: Record<string, string[][]> = deals
   return book.chapters
     .flatMap(c => c.pages)
-    .map(([title, line, pieces, passage], i) => {
+    .map(([title, line, pieces, passage, scripture], i) => {
       const [start, answer] = positions[book.id][i]
-      return { title, line, words: pieces.split(' '), passage, ...layout(start, answer) }
+      return { title, line, words: pieces.split(' '), passage, scripture, ...layout(start, answer) }
     })
 }
 

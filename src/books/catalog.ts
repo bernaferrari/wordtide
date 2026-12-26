@@ -1,3 +1,5 @@
+import { bibleChapters } from './bible.ts'
+
 // The offline compiler chooses positions independently for each language.
 // Chapters can override the shared progression without changing the rules.
 // A number borrows the decision profile of that story level.
@@ -5,8 +7,14 @@ export type Step =
   | number
   | { moves: number; forks: number; split?: boolean; solutions?: number; subtle?: number; outline?: string }
 
-export type Page = [title: string, text: string, pieces: string, passage?: string]
-export type Chapter = { title: string; art: number; subject?: 'dawn' | 'linen'; pages: Page[]; progression?: Step[] }
+export type Page = [title: string, text: string, pieces: string, passage?: string, scripture?: string]
+export type Chapter = {
+  title: string
+  art: number
+  subject?: 'dawn' | 'linen' | 'ark' | 'crossing' | 'shepherd' | 'storm' | 'emmaus'
+  pages: Page[]
+  progression?: Step[]
+}
 export type Book = {
   id: string
   language: 'en' | 'pt-BR'
@@ -15,7 +23,6 @@ export type Book = {
   chapters: Chapter[]
 }
 
-const passages = ['1:1–2', '1:3–5', '1:6–8', '1:9–13', '1:14–19', '1:20–23', '1:24–31', '2:1–3']
 function creation(language: Book['language'], title: string, pages: Page[]): Book {
   const pt = language === 'pt-BR'
   return {
@@ -23,19 +30,7 @@ function creation(language: Book['language'], title: string, pages: Page[]): Boo
     language,
     title,
     category: pt ? 'Bíblia' : 'Bible',
-    chapters: [
-      {
-        title,
-        art: pt ? 4 : 2,
-        subject: 'dawn',
-        pages: pages.map(([name, line, pieces], i) => [
-          name,
-          line,
-          pieces,
-          (pt ? 'Gênesis ' : 'Genesis ') + passages[i],
-        ]),
-      },
-    ],
+    chapters: bibleChapters(pt, title, pages),
   }
 }
 
