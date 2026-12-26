@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "semi": false,
+  "singleQuote": true,
+  "arrowParens": "avoid",
+  "bracketSameLine": true,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "dist/",
+    "test-results/",
+    "previews/",
+    "public/",
+    "Wordtide.html",
+    "package-lock.json",
+    "src/game/layouts.ts"
+  ]
+}

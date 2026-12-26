@@ -46,9 +46,16 @@ for (let round = 0; round < rounds; round++) {
     assert(canPlace(level, start, i, start[i]), label)
     const tiles = cells(word, start[i])
     if (fixed.includes(i)) assert.deepEqual(start[i], solution[i], label)
-    else assert(tiles.every(({ x, y }) => !mask[y][x]), label)
+    else
+      assert(
+        tiles.every(({ x, y }) => !mask[y][x]),
+        label,
+      )
     for (const { x, y } of tiles) {
-      assert(occupied.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) > 1), label)
+      assert(
+        occupied.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) > 1),
+        label,
+      )
     }
     occupied.push(...tiles)
   }
@@ -68,6 +75,6 @@ for (let round = 0; round < rounds; round++) {
 }
 
 assert.deepEqual(freePlay(0), first)
-assert(unique.size > rounds * .9)
-assert(transposed > rounds * .4 && transposed < rounds * .6)
+assert(unique.size > rounds * 0.9)
+assert(transposed > rounds * 0.4 && transposed < rounds * 0.6)
 console.log(`Checked ${rounds} free play rounds, including ${unique.size} distinct deals.`)

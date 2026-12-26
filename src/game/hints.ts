@@ -31,9 +31,7 @@ function layouts(level: Level) {
 }
 
 function blocks(level: Level, target: Placement[], index: number, p: Placement) {
-  return target.filter((q, j) =>
-    j !== index && conflicts(level.words[index], p, level.words[j], q),
-  ).length
+  return target.filter((q, j) => j !== index && conflicts(level.words[index], p, level.words[j], q)).length
 }
 
 function distance(a: Placement, b: Placement) {

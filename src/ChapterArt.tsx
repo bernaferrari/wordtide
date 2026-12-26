@@ -10,13 +10,19 @@ export const skies = [
 ]
 
 const stars = Array.from({ length: 145 }, (_, i) => ({
-  x: (i * 173.2) % 1680 - 840, y: 5 + (i * i * 15.511) % 144,
-  r: .5 + (i * 7 % 11) * .095,
+  x: ((i * 173.2) % 1680) - 840,
+  y: 5 + ((i * i * 15.511) % 144),
+  r: 0.5 + ((i * 7) % 11) * 0.095,
 }))
 
 function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
-  return <path transform={`translate(${x},${y}) scale(${size})`} fill="#fffcef"
-    d="M0-9Q.55-.7 6 0Q.55.6 0 9Q-.55.6-6 0Q-.55-.7 0-9" />
+  return (
+    <path
+      transform={`translate(${x},${y}) scale(${size})`}
+      fill="#fffcef"
+      d="M0-9Q.55-.7 6 0Q.55.6 0 9Q-.55.6-6 0Q-.55-.7 0-9"
+    />
+  )
 }
 
 function SealedLetter() {
@@ -31,10 +37,11 @@ function SealedLetter() {
           <path d="M-56-34Q-56-36-52-36H52Q56-36 56-34L5 9Q0 13-5 9Z" fill="#fff4d8" />
           <circle cy="9" r="11.6" fill="#e93e69" />
           <circle cy="9" r="8.2" stroke="#ffab8d" fill="none" />
-          <Spark x={0} y={9} size={.65} />
+          <Spark x={0} y={9} size={0.65} />
         </g>
       </g>
-      <Spark x={-78} y={7} /><Spark x={71} y={-40} size={1.3} />
+      <Spark x={-78} y={7} />
+      <Spark x={71} y={-40} size={1.3} />
     </g>
   )
 }
@@ -42,15 +49,23 @@ function SealedLetter() {
 function Train() {
   return (
     <g>
-      <path fill="currentColor" fillRule="evenodd" d="M-600 153H600V300H-600Z M-114 165Q-55 165-55 228V300H-173V228Q-173 165-114 165 M20 165Q79 165 79 228V300H-39V228Q-39 165 20 165 M154 165Q213 165 213 228V300H95V228Q95 165 154 165" />
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M-600 153H600V300H-600Z M-114 165Q-55 165-55 228V300H-173V228Q-173 165-114 165 M20 165Q79 165 79 228V300H-39V228Q-39 165 20 165 M154 165Q213 165 213 228V300H95V228Q95 165 154 165"
+      />
       <g className="train">
-        {[-166, -100, -34, 32].map(x => <g key={x} transform={`translate(${x},125)`}>
-          <rect width="63" height="26" rx="4" fill="#193563" />
-          <path d="M0 3Q0 0 4 0H59Q63 0 63 3" fill="#daeff2" />
-          <path d="M0 18H63V22H0Z" fill="#ff7b64" />
-          {[6,18,30,42,54].map(k => <rect key={k} x={k - 2} y="6" rx="1" width="8" height="9" fill="#ffe79c" />)}
-          <path d="M0 26H66V28H0" fill="#0d214c" />
-        </g>)}
+        {[-166, -100, -34, 32].map(x => (
+          <g key={x} transform={`translate(${x},125)`}>
+            <rect width="63" height="26" rx="4" fill="#193563" />
+            <path d="M0 3Q0 0 4 0H59Q63 0 63 3" fill="#daeff2" />
+            <path d="M0 18H63V22H0Z" fill="#ff7b64" />
+            {[6, 18, 30, 42, 54].map(k => (
+              <rect key={k} x={k - 2} y="6" rx="1" width="8" height="9" fill="#ffe79c" />
+            ))}
+            <path d="M0 26H66V28H0" fill="#0d214c" />
+          </g>
+        ))}
         <path d="M97 153V125H118Q124 125 139 142L141 151Z" fill="#14305a" />
         <path d="M113 130H124L133 140H113Z" fill="#fff3a1" />
         <path d="M97 143H140V147H97Z" fill="#ff715e" />
@@ -64,92 +79,129 @@ function Attic() {
   return (
     <g>
       <path d="M-325 192-256 145-197 185-156 152-98 194 122 165 184 132 280 195V302H-325Z" fill="#351940" />
-      <path d="M-94 168V92H-73V137M-99 91H-68V100H-99" fill="#281439"/>
+      <path d="M-94 168V92H-73V137M-99 91H-68V100H-99" fill="#281439" />
       <path d="M-166 189 -14 64 139 189H200V300H-200V189" fill="currentColor" />
       <path d="M-155 178-14 59 136 180 126 181-14 75-148 183Z" fill="#55224d" />
-      <path d="M-153 174-14 59 135 178-14 65" fill="#ffb571"/>
+      <path d="M-153 174-14 59 135 178-14 65" fill="#ffb571" />
       <circle cx="-14" cy="147" r="56" fill="url(#warm-light)" opacity=".58" />
       <path d="M-42 177V140A28 28 0 0 1 14 140V177Z" fill="#ffb65b" stroke="#793746" strokeWidth="5" />
-      <path d="M-40 173-15 114 9 173" fill="#fff5ab" opacity=".65"/>
+      <path d="M-40 173-15 114 9 173" fill="#fff5ab" opacity=".65" />
       <path d="M-14 109V178M-43 143H15M-49 178H21" stroke="#321432" strokeWidth="5" />
-      <path d="M-7 179Q-10 169-6 163L-8 151-3 155Q1 153 5 155L10 151 9 160Q11 165 8 167Q13 170 12 179Z" fill="#35132d"/>
+      <path
+        d="M-7 179Q-10 169-6 163L-8 151-3 155Q1 153 5 155L10 151 9 160Q11 165 8 167Q13 170 12 179Z"
+        fill="#35132d"
+      />
     </g>
   )
 }
 
 function Kite() {
-  return <g className="kite">
-    <path d="M-135 238Q-34 221 12 124" stroke="#fffbd6" strokeWidth="1.4" fill="none" />
-    <path d="M-1 165C40 194 82 144 114 185S193 217 244 195" fill="none" stroke="#ffcb90" strokeWidth="2"/>
-    <path d="M28 165 42 180 49 164 30 177M78 157 86 177 95 162 72 172M118 183 111 203 133 197 117 182" fill="#ff8760" />
-    <path d="M36 40-31 76-1 166 81 99Z" fill="#ff735e" />
-    <path d="M36 40 13 86-31 76Z" fill="#ffdf89"/>
-    <path d="M-1 166 13 86 81 99Z" fill="#df345e" />
-    <path d="M36 40 13 86 81 99Z" fill="#ffb048"/>
-    <path d="M36 40 13 86-1 166M-31 76 13 86 81 99" stroke="#fff5c6" strokeWidth="1.6" fill="none" />
-  </g>
+  return (
+    <g className="kite">
+      <path d="M-135 238Q-34 221 12 124" stroke="#fffbd6" strokeWidth="1.4" fill="none" />
+      <path d="M-1 165C40 194 82 144 114 185S193 217 244 195" fill="none" stroke="#ffcb90" strokeWidth="2" />
+      <path
+        d="M28 165 42 180 49 164 30 177M78 157 86 177 95 162 72 172M118 183 111 203 133 197 117 182"
+        fill="#ff8760"
+      />
+      <path d="M36 40-31 76-1 166 81 99Z" fill="#ff735e" />
+      <path d="M36 40 13 86-31 76Z" fill="#ffdf89" />
+      <path d="M-1 166 13 86 81 99Z" fill="#df345e" />
+      <path d="M36 40 13 86 81 99Z" fill="#ffb048" />
+      <path d="M36 40 13 86-1 166M-31 76 13 86 81 99" stroke="#fff5c6" strokeWidth="1.6" fill="none" />
+    </g>
+  )
 }
 
 function SkyWindow() {
-  return <g>
-    <ellipse cx="1" cy="120" rx="112" ry="107" fill="url(#warm-light)" opacity=".6"/>
-    <path d="M-47 184V102A47 47 0 0 1 47 102V184Z" fill="url(#window-sky)" stroke="#ffeedc" strokeWidth="6"/>
-    <path d="M-58 184V102A58 58 0 0 1 58 102V184" stroke="#fff6dd" fill="none" opacity=".5" />
-    <path d="M-42 157Q-19 156-8 143T22 143Q41 144 45 140V181H-42Z" fill="#fff" opacity=".6" />
-    <path d="M0 54V182M-45 115H45M-56 184H56" stroke="#fff6d6" strokeWidth="5" />
-    <Spark x={-77} y={79} /><Spark x={68} y={153} size={1.4} />
-    <Spark x={90} y={61} size={.6} />
-  </g>
+  return (
+    <g>
+      <ellipse cx="1" cy="120" rx="112" ry="107" fill="url(#warm-light)" opacity=".6" />
+      <path d="M-47 184V102A47 47 0 0 1 47 102V184Z" fill="url(#window-sky)" stroke="#ffeedc" strokeWidth="6" />
+      <path d="M-58 184V102A58 58 0 0 1 58 102V184" stroke="#fff6dd" fill="none" opacity=".5" />
+      <path d="M-42 157Q-19 156-8 143T22 143Q41 144 45 140V181H-42Z" fill="#fff" opacity=".6" />
+      <path d="M0 54V182M-45 115H45M-56 184H56" stroke="#fff6d6" strokeWidth="5" />
+      <Spark x={-77} y={79} />
+      <Spark x={68} y={153} size={1.4} />
+      <Spark x={90} y={61} size={0.6} />
+    </g>
+  )
 }
 
 // Return Post brings us back to the water in the opening illustration.
 // The two little envelopes drift away from the lighthouse at first light.
 function ReturnPost() {
-  return <g>
-    <defs>
-      <linearGradient id="beacon" x2="1" y2="0">
-        <stop stopColor="#fff5ab" stopOpacity=".72"/><stop offset="1" stopColor="#ffeeba" stopOpacity="0"/>
-      </linearGradient>
-      <linearGradient id="tower" x2="1" y2="0">
-        <stop stopColor="#985474"/><stop offset=".58" stopColor="#ffc297"/><stop offset="1" stopColor="#fff4ba"/>
-      </linearGradient>
-    </defs>
-    <path fill="#ffb882" opacity=".5" d="M-84 171Q-11 161 27 172T180 157L200 186H-85Z" />
-    <path fill="#653263" d="M-480 196L-265 153-195 163-145 133-109 144-88 169-51 163-13 196ZM172 185L228 152 268 161 364 131 409 157 520 192Z" />
-    <g transform="translate(-48 0)">
-      <path d="M4 83 250 21V91L4 87Z" fill="url(#beacon)" />
-      <path d="M-13 93H13L23 181H-24Z" fill="url(#tower)" />
-      <path d="M-15 110H15L17 126H-17ZM-20 145H19L21 162H-22Z" fill="#e95152" />
-      <path d="M-13 94H-4L-8 180H-24Z" fill="#51234d" opacity=".41" />
-      <path d="M-13 94H13L14 101-14 106Z" fill="#502553" opacity=".47"/>
-      <path d="M-1 129H4V139H-1ZM-4 181V170A5 5 0 0 1 6 170V181Z" fill="#5e2753" />
-      <path d="M-18 92H18V97H-18ZM-11 74H11V92H-11ZM-16 75L0 62 16 75ZM-1 64V56H1V64Z" fill="currentColor"/>
-      <path d="M-18 92V86H18V92M-14 86V92M14 86V92" fill="none" stroke="currentColor" strokeWidth="1.6"/>
-      <path d="M-8 77H8V90H-8Z" fill="#ffdd7e"/>
-      <circle r="36" cy="83" fill="url(#warm-light)" className="beacon-light"/>
-      <circle r="5.2" cy="83" fill="#fffde0"/>
-      <path d="M-67 158H-27V180H-67Z" fill="#a9526b"/>
-      <path d="M-51 158L-39 145-27 158V180H-51Z" fill="#ffbc87"/>
-      <path d="M-73 159L-60 145H-39L-51 159ZM-61 154V138H-55V148Z" fill="currentColor"/>
-      <path d="M-41 145L-25 160" stroke="#62234e" strokeWidth="4" />
-      <path d="M-61 163H-55V171H-61ZM-42 160H-36V168H-42Z" fill="#ffef9e" />
-    </g>
-    <path d="M-1200 219L-365 184-208 194-152 169-99 173-55 169-17 180 10 197-31 203-73 201-122 216-178 212-250 225Z" fill="currentColor"/>
-    <path d="M-73 173L-54 169-17 180 10 197-17 192-20 185Z" fill="#af4a6b"/>
-    <path d="M-83 211H-8M-47 217H23M-130 223H-90M108 211H163M92 220H131" stroke="#ffaf95" strokeWidth="1.6" opacity=".7"/>
-    {[0, 1].map(i => <g key={i} transform={i ? 'translate(86 199) rotate(9) scale(.72)' : 'translate(38 210) rotate(-10)'}>
-      <g className="sea-letter" style={{ animationDelay: i ? '-1.8s' : '0s' }}>
-        <rect x="-16" y="-10" width="32" height="20" rx="1.5" fill={i ? '#ffe5a6' : '#abdffc'}/>
-        <path d="M-16-9 0 5 16-9" fill={i ? '#fff7db' : '#e2f8ff'} stroke="#b96b8a" strokeWidth="1.5"/>
-        <circle cy="4" r="3" fill="#ea4269"/>
+  return (
+    <g>
+      <defs>
+        <linearGradient id="beacon" x2="1" y2="0">
+          <stop stopColor="#fff5ab" stopOpacity=".72" />
+          <stop offset="1" stopColor="#ffeeba" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="tower" x2="1" y2="0">
+          <stop stopColor="#985474" />
+          <stop offset=".58" stopColor="#ffc297" />
+          <stop offset="1" stopColor="#fff4ba" />
+        </linearGradient>
+      </defs>
+      <path fill="#ffb882" opacity=".5" d="M-84 171Q-11 161 27 172T180 157L200 186H-85Z" />
+      <path
+        fill="#653263"
+        d="M-480 196L-265 153-195 163-145 133-109 144-88 169-51 163-13 196ZM172 185L228 152 268 161 364 131 409 157 520 192Z"
+      />
+      <g transform="translate(-48 0)">
+        <path d="M4 83 250 21V91L4 87Z" fill="url(#beacon)" />
+        <path d="M-13 93H13L23 181H-24Z" fill="url(#tower)" />
+        <path d="M-15 110H15L17 126H-17ZM-20 145H19L21 162H-22Z" fill="#e95152" />
+        <path d="M-13 94H-4L-8 180H-24Z" fill="#51234d" opacity=".41" />
+        <path d="M-13 94H13L14 101-14 106Z" fill="#502553" opacity=".47" />
+        <path d="M-1 129H4V139H-1ZM-4 181V170A5 5 0 0 1 6 170V181Z" fill="#5e2753" />
+        <path d="M-18 92H18V97H-18ZM-11 74H11V92H-11ZM-16 75L0 62 16 75ZM-1 64V56H1V64Z" fill="currentColor" />
+        <path d="M-18 92V86H18V92M-14 86V92M14 86V92" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M-8 77H8V90H-8Z" fill="#ffdd7e" />
+        <circle r="36" cy="83" fill="url(#warm-light)" className="beacon-light" />
+        <circle r="5.2" cy="83" fill="#fffde0" />
+        <path d="M-67 158H-27V180H-67Z" fill="#a9526b" />
+        <path d="M-51 158L-39 145-27 158V180H-51Z" fill="#ffbc87" />
+        <path d="M-73 159L-60 145H-39L-51 159ZM-61 154V138H-55V148Z" fill="currentColor" />
+        <path d="M-41 145L-25 160" stroke="#62234e" strokeWidth="4" />
+        <path d="M-61 163H-55V171H-61ZM-42 160H-36V168H-42Z" fill="#ffef9e" />
       </g>
-    </g>)}
-    <Spark x={-7} y={129} size={.7}/><Spark x={109} y={198} size={.76}/>
-  </g>
+      <path
+        d="M-1200 219L-365 184-208 194-152 169-99 173-55 169-17 180 10 197-31 203-73 201-122 216-178 212-250 225Z"
+        fill="currentColor"
+      />
+      <path d="M-73 173L-54 169-17 180 10 197-17 192-20 185Z" fill="#af4a6b" />
+      <path
+        d="M-83 211H-8M-47 217H23M-130 223H-90M108 211H163M92 220H131"
+        stroke="#ffaf95"
+        strokeWidth="1.6"
+        opacity=".7"
+      />
+      {[0, 1].map(i => (
+        <g key={i} transform={i ? 'translate(86 199) rotate(9) scale(.72)' : 'translate(38 210) rotate(-10)'}>
+          <g className="sea-letter" style={{ animationDelay: i ? '-1.8s' : '0s' }}>
+            <rect x="-16" y="-10" width="32" height="20" rx="1.5" fill={i ? '#ffe5a6' : '#abdffc'} />
+            <path d="M-16-9 0 5 16-9" fill={i ? '#fff7db' : '#e2f8ff'} stroke="#b96b8a" strokeWidth="1.5" />
+            <circle cy="4" r="3" fill="#ea4269" />
+          </g>
+        </g>
+      ))}
+      <Spark x={-7} y={129} size={0.7} />
+      <Spark x={109} y={198} size={0.76} />
+    </g>
+  )
 }
 
 const subjects = [SealedLetter, Train, Attic, Kite, SkyWindow, ReturnPost]
-const suns = [[-126, 135, 33], [71, 128, 78], [84, 118, 55], [-133, 126, 24], [0, 119, 0], [88, 150, 62]]
+const suns = [
+  [-126, 135, 33],
+  [71, 128, 78],
+  [84, 118, 55],
+  [-133, 126, 24],
+  [0, 119, 0],
+  [88, 150, 62],
+]
 
 export function ChapterArt({ chapter }: { chapter: number }) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
@@ -159,60 +211,127 @@ export function ChapterArt({ chapter }: { chapter: number }) {
     <div aria-hidden="true" className="panorama">
       <svg viewBox="-1200 0 2400 300" width="2400" height="300">
         <defs>
-          <linearGradient id={"chapter-sky-" + chapter} x2="0" y2="1">
-            <stop stopColor={top}/><stop offset=".52" stopColor={mid}/><stop offset=".88" stopColor={sunset}/><stop offset="1" stopColor={edge}/>
+          <linearGradient id={'chapter-sky-' + chapter} x2="0" y2="1">
+            <stop stopColor={top} />
+            <stop offset=".52" stopColor={mid} />
+            <stop offset=".88" stopColor={sunset} />
+            <stop offset="1" stopColor={edge} />
           </linearGradient>
-          <linearGradient id={"chapter-sea-" + chapter} x2="0" y2="1"><stop stopColor={sea}/><stop offset=".86" stopColor={ink}/></linearGradient>
+          <linearGradient id={'chapter-sea-' + chapter} x2="0" y2="1">
+            <stop stopColor={sea} />
+            <stop offset=".86" stopColor={ink} />
+          </linearGradient>
 
-          <linearGradient id="paper" x2=".2" y2="1"><stop stopColor="#fff9c5"/><stop offset="1" stopColor="#ffc99c"/></linearGradient>
-          <linearGradient id="window-sky" x2="0" y2="1"><stop stopColor="#191c85"/><stop offset=".45" stopColor="#40cfff"/><stop offset="1" stopColor="#ff9ed5"/></linearGradient>
-          <radialGradient id="warm-light"><stop stopColor="#fff9db"/><stop offset="1" stopColor="#ffc488" stopOpacity="0"/></radialGradient>
-          <radialGradient id={"chapter-halo-" + chapter}><stop stopColor={sun}/><stop offset="1" stopColor={sun} stopOpacity="0"/></radialGradient>
-          <linearGradient id={"chapter-shade-" + chapter} x2="0" y2="1"><stop stopColor={ink} stopOpacity="0"/><stop offset="1" stopColor={ink}/></linearGradient>
+          <linearGradient id="paper" x2=".2" y2="1">
+            <stop stopColor="#fff9c5" />
+            <stop offset="1" stopColor="#ffc99c" />
+          </linearGradient>
+          <linearGradient id="window-sky" x2="0" y2="1">
+            <stop stopColor="#191c85" />
+            <stop offset=".45" stopColor="#40cfff" />
+            <stop offset="1" stopColor="#ff9ed5" />
+          </linearGradient>
+          <radialGradient id="warm-light">
+            <stop stopColor="#fff9db" />
+            <stop offset="1" stopColor="#ffc488" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={'chapter-halo-' + chapter}>
+            <stop stopColor={sun} />
+            <stop offset="1" stopColor={sun} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={'chapter-shade-' + chapter} x2="0" y2="1">
+            <stop stopColor={ink} stopOpacity="0" />
+            <stop offset="1" stopColor={ink} />
+          </linearGradient>
         </defs>
-        <path d="M-3200 0H3200V201H-3200Z" fill={"url(#chapter-sky-" + chapter + ")"} />
+        <path d="M-3200 0H3200V201H-3200Z" fill={'url(#chapter-sky-' + chapter + ')'} />
         <g fill="#fff">
-          {stars.map(({x,y,r}, i) => <circle cx={x} cy={y} key={i} r={r} opacity={.94 - y / 200} />)}
-          <Spark x={-285} y={59}/><Spark x={-57} y={58} size={.65}/><Spark x={135} y={94} /><Spark x={327} y={103} size={1.4}/>
+          {stars.map(({ x, y, r }, i) => (
+            <circle cx={x} cy={y} key={i} r={r} opacity={0.94 - y / 200} />
+          ))}
+          <Spark x={-285} y={59} />
+          <Spark x={-57} y={58} size={0.65} />
+          <Spark x={135} y={94} />
+          <Spark x={327} y={103} size={1.4} />
         </g>
-        <circle cx={sx} cy={sy} r={radius * 2.4} fill={"url(#chapter-halo-" + chapter + ")"} opacity=".45"/>
+        <circle cx={sx} cy={sy} r={radius * 2.4} fill={'url(#chapter-halo-' + chapter + ')'} opacity=".45" />
         <circle cx={sx} cy={sy} r={radius} fill={sun} />
         <g fill={sun} opacity=".27">
-          <path d="M-505 96H-165L-294 92H-411ZM89 125H499L350 121H222ZM-365 156H-48L-150 152H-233Z"/>
-          <path d="M-420 110H-216L-271 108H-342ZM102 134H212L188 132H143ZM119 76H310L231 74Z"/>
+          <path d="M-505 96H-165L-294 92H-411ZM89 125H499L350 121H222ZM-365 156H-48L-150 152H-233Z" />
+          <path d="M-420 110H-216L-271 108H-342ZM102 134H212L188 132H143ZM119 76H310L231 74Z" />
         </g>
-        {chapter !== 4 && <g stroke={ink} fill="none" strokeLinecap="round" strokeWidth="2.3" transform={chapter === 3 ? "translate(49 4)" : undefined}>
-          <path d="M78 104q7-3 13 2 3-8 13-9M117 112q6-1 10 3 3-6 9-6M-219 116q7-1 12 4 6-7 14-5"/>
-        </g>}
-        <path d="M-3200 200V118L-700 94-534 146-433 97-382 132-272 85-193 160-156 139-51 190 102 175 186 119 256 139 416 64 590 137 990 87 3200 117V200Z" fill={mid} opacity=".9"/>
-        <path d="M-3200 200V104L-544 149-423 122-360 153-289 126-176 174-97 182-50 201 140 195 256 143 292 167 406 106 507 159 707 110 3200 174V201Z" fill={sea} />
-        <path d="M-3200 198V300H3200V198Z" fill={"url(#chapter-sea-" + chapter + ")"}/>
+        {chapter !== 4 && (
+          <g
+            stroke={ink}
+            fill="none"
+            strokeLinecap="round"
+            strokeWidth="2.3"
+            transform={chapter === 3 ? 'translate(49 4)' : undefined}>
+            <path d="M78 104q7-3 13 2 3-8 13-9M117 112q6-1 10 3 3-6 9-6M-219 116q7-1 12 4 6-7 14-5" />
+          </g>
+        )}
+        <path
+          d="M-3200 200V118L-700 94-534 146-433 97-382 132-272 85-193 160-156 139-51 190 102 175 186 119 256 139 416 64 590 137 990 87 3200 117V200Z"
+          fill={mid}
+          opacity=".9"
+        />
+        <path
+          d="M-3200 200V104L-544 149-423 122-360 153-289 126-176 174-97 182-50 201 140 195 256 143 292 167 406 106 507 159 707 110 3200 174V201Z"
+          fill={sea}
+        />
+        <path d="M-3200 198V300H3200V198Z" fill={'url(#chapter-sea-' + chapter + ')'} />
         <g fill={edge}>
-          {Array.from({length: 50}, (_, i) => {
+          {Array.from({ length: 50 }, (_, i) => {
             const k = i / 50
-            return <rect key={i} x={sx + Math.sin(i * 13.5) * (radius + 2) * (1 - k) - (i % 9) * 5}
-              y={198 + k * 68} height={1 + i % 3 * .6} width={2 + i % 9 * 10} opacity={.72 - k * .69}/>
+            return (
+              <rect
+                key={i}
+                x={sx + Math.sin(i * 13.5) * (radius + 2) * (1 - k) - (i % 9) * 5}
+                y={198 + k * 68}
+                height={1 + (i % 3) * 0.6}
+                width={2 + (i % 9) * 10}
+                opacity={0.72 - k * 0.69}
+              />
+            )
           })}
         </g>
-        <path d="M-3200 142-648 178-520 161-392 176-283 151-123 200-340 213-3200 249ZM3200 102 711 159 460 130 275 165 145 199 436 215 3200 246Z" fill={ink} opacity=".87" />
-        {chapter === 1 && <g fill={ink}>
-          {[-387,-355,-336,-314,-301,-274,-249,-215,-193,205,224,236,265,274,297,312,320,342,360,386].map((x, i) => (
-            <path key={x} transform={`translate(${x},176) scale(${.5 + (i * 1235 % 11) * .13})`}
-              d="M0-70 -10-47 -5-48 -15-31 -8-32 -18-12 -12-13 -21 0H21L12-13 18-12 8-32 15-31 5-48 10-47Z" />
-          ))}
-        </g>}
-        {chapter === 3 && <g transform="translate(-183, 127)">
-          <path d="M-9 67-4 7H4L10 69Z M-9 6H9L0-2Z" fill={ink}/>
-          <path d="M-5 9H5V15H-5Z" fill={sun}/>
-          <path d="M-5 11-135 1V26L-5 14Z" fill={sun} opacity=".28"/>
-        </g>}
-        {chapter === 4 && <g transform="translate(-128,107) rotate(-26)">
-          <circle r="26" fill="#d5beff" opacity=".84"/>
-          <ellipse rx="45" ry="7" stroke="#ffe7ef" strokeWidth="3.5" fill="none" />
-          <path d="M-24-4A24 24 0 0 1 23-4Z" fill="#d5beff"/>
-        </g>}
-        <g color={ink}><Subject/></g>
-        <path d="M-3200 189H3200V300H-3200Z" fill={"url(#chapter-shade-" + chapter + ")"} />
+        <path
+          d="M-3200 142-648 178-520 161-392 176-283 151-123 200-340 213-3200 249ZM3200 102 711 159 460 130 275 165 145 199 436 215 3200 246Z"
+          fill={ink}
+          opacity=".87"
+        />
+        {chapter === 1 && (
+          <g fill={ink}>
+            {[
+              -387, -355, -336, -314, -301, -274, -249, -215, -193, 205, 224, 236, 265, 274, 297, 312, 320, 342, 360,
+              386,
+            ].map((x, i) => (
+              <path
+                key={x}
+                transform={`translate(${x},176) scale(${0.5 + ((i * 1235) % 11) * 0.13})`}
+                d="M0-70 -10-47 -5-48 -15-31 -8-32 -18-12 -12-13 -21 0H21L12-13 18-12 8-32 15-31 5-48 10-47Z"
+              />
+            ))}
+          </g>
+        )}
+        {chapter === 3 && (
+          <g transform="translate(-183, 127)">
+            <path d="M-9 67-4 7H4L10 69Z M-9 6H9L0-2Z" fill={ink} />
+            <path d="M-5 9H5V15H-5Z" fill={sun} />
+            <path d="M-5 11-135 1V26L-5 14Z" fill={sun} opacity=".28" />
+          </g>
+        )}
+        {chapter === 4 && (
+          <g transform="translate(-128,107) rotate(-26)">
+            <circle r="26" fill="#d5beff" opacity=".84" />
+            <ellipse rx="45" ry="7" stroke="#ffe7ef" strokeWidth="3.5" fill="none" />
+            <path d="M-24-4A24 24 0 0 1 23-4Z" fill="#d5beff" />
+          </g>
+        )}
+        <g color={ink}>
+          <Subject />
+        </g>
+        <path d="M-3200 189H3200V300H-3200Z" fill={'url(#chapter-shade-' + chapter + ')'} />
       </svg>
     </div>
   )

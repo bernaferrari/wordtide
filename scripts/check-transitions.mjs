@@ -7,19 +7,28 @@ const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 async function play(reduce) {
   const page = await browser.newPage({
     viewport: reduce ? { width: 390, height: 844 } : { width: 1366, height: 850 },
-    isMobile: reduce, hasTouch: reduce, offline: url.startsWith('file:'),
+    isMobile: reduce,
+    hasTouch: reduce,
+    offline: url.startsWith('file:'),
     reducedMotion: reduce ? 'reduce' : 'no-preference',
   })
   page.setDefaultTimeout(20_000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const button = name => page.getByRole('button', { name, exact: true })
-  const activate = name => reduce ? button(name).tap() : button(name).click()
+  const activate = name => (reduce ? button(name).tap() : button(name).click())
   const heading = name => page.getByRole('heading', { name, exact: true }).waitFor()
   const checkReduced = async () => {
-    if (reduce) assert.deepEqual(await page.evaluate(() => document.getAnimations()
-      .filter(a => a.playState === 'running')
-      .map(a => a.animationName || a.transitionProperty || a.effect.target?.className || a.id)), [])
+    if (reduce)
+      assert.deepEqual(
+        await page.evaluate(() =>
+          document
+            .getAnimations()
+            .filter(a => a.playState === 'running')
+            .map(a => a.animationName || a.transitionProperty || a.effect.target?.className || a.id),
+        ),
+        [],
+      )
   }
   const sky = page.locator('.victory-sky')
   const solve = async (still = false) => {
@@ -34,8 +43,11 @@ async function play(reduce) {
     }
     await sky.waitFor()
     if (!still) assert.equal(await page.locator('.starburst.finale').count(), 1)
-    const animated = await sky.evaluate(el => el.getAnimations({ subtree: true }).some(a =>
-      a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity))
+    const animated = await sky.evaluate(el =>
+      el
+        .getAnimations({ subtree: true })
+        .some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity),
+    )
     assert.equal(animated, !reduce && !still)
     await page.getByRole('dialog').waitFor()
     assert(await sky.locator('.inlet').isVisible(), 'The new sky should remain behind the revealed sentence')
@@ -44,9 +56,13 @@ async function play(reduce) {
   // The light and tutorial beacons repeat indefinitely. One-shot animations
   // must finish and leave a single interactive board behind.
   const settled = async () => {
-    await page.waitForFunction(() => !document.querySelector('dialog[open]') &&
-      !document.getAnimations().some(a => a.playState === 'running' &&
-        a.effect.getComputedTiming().iterations !== Infinity))
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('dialog[open]') &&
+        !document
+          .getAnimations()
+          .some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity),
+    )
     assert.equal(await page.getByRole('group', { name: '9 by 9 word puzzle' }).count(), 1)
     assert.equal(await sky.count(), 0)
     await button('Levels').click({ trial: true })

@@ -40,24 +40,38 @@ function App() {
   const chapter = current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)
   const stage = current === freeSlot ? progress.freeRound : current
   const showGuide = progress.guide ?? current < 3
-  const guide = useMemo(() => showGuide && !won ? guideMove(level, board) : null, [level, board, showGuide, won])
-  const switchControl = <PreferenceSwitch value={showGuide} onChange={() => {
-    dispatch({ type: 'guide', enabled: !showGuide })
-    playSound('tap')
-  }} />
+  const guide = useMemo(() => (showGuide && !won ? guideMove(level, board) : null), [level, board, showGuide, won])
+  const switchControl = (
+    <PreferenceSwitch
+      value={showGuide}
+      onChange={() => {
+        dispatch({ type: 'guide', enabled: !showGuide })
+        playSound('tap')
+      }}
+    />
+  )
   const atStart = board.every((p, i) => samePlacement(p, level.start[i]))
 
   useLayoutEffect(() => {
     stopFlight.current = arrive(boardArea.current!, flight)
     return stopFlight.current
   }, [flight])
-  useEffect(() => { saveProgress(progress) }, [progress])
-  useLayoutEffect(() => { setMix(music, effects) }, [music, effects])
-  useLayoutEffect(() => { setAudio(sound) }, [sound])
-  useEffect(() => () => {
-    window.clearTimeout(timeout.current)
-    window.clearTimeout(victory.current)
-  }, [])
+  useEffect(() => {
+    saveProgress(progress)
+  }, [progress])
+  useLayoutEffect(() => {
+    setMix(music, effects)
+  }, [music, effects])
+  useLayoutEffect(() => {
+    setAudio(sound)
+  }, [sound])
+  useEffect(
+    () => () => {
+      window.clearTimeout(timeout.current)
+      window.clearTimeout(victory.current)
+    },
+    [],
+  )
 
   function toggleSound() {
     setAudio(!sound)
@@ -109,7 +123,7 @@ function App() {
     if (won || modal || !canPlace(level, board, index, to) || samePlacement(board[index], to)) return
     clear()
     stopFlight.current?.()
-    const next = board.map((p, i) => i === index ? to : p)
+    const next = board.map((p, i) => (i === index ? to : p))
     const outcome = analyze(level, next)
     dispatch({ type: 'move', board: next })
     // A fit rewards the geometry the player can see. Equal-length alternatives
@@ -125,15 +139,18 @@ function App() {
       const x = joint?.x ?? (to.x + places[places.length - 1].x) / 2
       const y = joint?.y ?? (to.y + places[places.length - 1].y) / 2
       setPulse({
-        id: ++serial.current, win: outcome.won,
-        x: (rect.left + (x + .5) * rect.width / 9) / window.innerWidth,
-        y: (rect.top + (y + .5) * rect.height / 9) / window.innerHeight,
+        id: ++serial.current,
+        win: outcome.won,
+        x: (rect.left + ((x + 0.5) * rect.width) / 9) / window.innerWidth,
+        y: (rect.top + ((y + 0.5) * rect.height) / 9) / window.innerHeight,
       })
     }
     if (outcome.won) {
       playSound('win')
-      victory.current = window.setTimeout(() => setModal('win'),
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760)
+      victory.current = window.setTimeout(
+        () => setModal('win'),
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760,
+      )
     } else if (match) {
       playSound('match')
     } else {
@@ -163,7 +180,10 @@ function App() {
 
   function suggest() {
     if (won) return
-    if (hint) { move(hint); return }
+    if (hint) {
+      move(hint)
+      return
+    }
     message()
     const next = getHint(level, board)
     if (!next) message('Try resetting this puzzle for a fresh start.')
@@ -220,16 +240,27 @@ function App() {
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
       <div className={'art' + (progress.still ? ' still' : '')}>
-        <Refraction chapter={chapter} stage={stage}
-          pulse={pulse} still={progress.still} obscured={modal === 'levels' || modal === 'journal' || modal === 'win'} />
+        <Refraction
+          chapter={chapter}
+          stage={stage}
+          pulse={pulse}
+          still={progress.still}
+          obscured={modal === 'levels' || modal === 'journal' || modal === 'win'}
+        />
         {won && <VictorySky chapter={chapter} stage={stage} />}
         {pulse && <Starburst key={pulse.id} pulse={pulse} />}
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal}>
-        <div className="brand"><img src="./wave.svg" alt="" />Wordtide</div>
+        <div className="brand">
+          <img src="./wave.svg" alt="" />
+          Wordtide
+        </div>
         <div className="options">
-          <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} title={sound ? 'Mute sound' : 'Turn on sound'}
+          <button
+            className="round"
+            aria-label={sound ? 'Mute sound' : 'Turn on sound'}
+            title={sound ? 'Mute sound' : 'Turn on sound'}
             onClick={toggleSound}>
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
@@ -243,23 +274,59 @@ function App() {
           <div className="eyebrow level-title">{current === freeSlot ? 'Free play' : 'Level ' + number(current)}</div>
           <h1>{level.title}</h1>
         </div>
-        <Board ref={boardArea} key={deal} level={level} board={board} hint={hint} guide={guide} onMove={move} onCancelHint={clear}
-          onMessage={message} blocked={!!modal || won} />
+        <Board
+          ref={boardArea}
+          key={deal}
+          level={level}
+          board={board}
+          hint={hint}
+          guide={guide}
+          onMove={move}
+          onCancelHint={clear}
+          onMessage={message}
+          blocked={!!modal || won}
+        />
         <div className="under-board">
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
-            {won ? <button className="continue" onClick={() => open('win')}>Level complete <ArrowRight size={19} /></button>
-              : <span key={prompt}>{prompt.split(/(\b[A-Z]{2,}\b)/g).map((part, i) => {
-                const idx = level.words.indexOf(part)
-                const group = result.groups.find(g => g.includes(idx))
-                return group ? <b className={'color-' + Math.min(...group)} key={i}>{part}</b> : part
-              })}</span>}
+            {won ? (
+              <button className="continue" onClick={() => open('win')}>
+                Level complete <ArrowRight size={19} />
+              </button>
+            ) : (
+              <span key={prompt}>
+                {prompt.split(/(\b[A-Z]{2,}\b)/g).map((part, i) => {
+                  const idx = level.words.indexOf(part)
+                  const group = result.groups.find(g => g.includes(idx))
+                  return group ? (
+                    <b className={'color-' + Math.min(...group)} key={i}>
+                      {part}
+                    </b>
+                  ) : (
+                    part
+                  )
+                })}
+              </span>
+            )}
           </div>
           <nav className="toolbar" aria-label="Puzzle controls">
-            <button className="levels-action" onClick={() => open('levels')}><span className="round"><LayoutGrid /></span>Levels</button>
-            <button onClick={undo} className="undo-action" disabled={!history.length && !hint}>
-              <span className="round"><Undo2 /></span>{hint ? 'Cancel' : 'Undo'}
+            <button className="levels-action" onClick={() => open('levels')}>
+              <span className="round">
+                <LayoutGrid />
+              </span>
+              Levels
             </button>
-            <button onClick={reset} className="reset-action" disabled={atStart}><span className="round"><RotateCcw /></span>Reset</button>
+            <button onClick={undo} className="undo-action" disabled={!history.length && !hint}>
+              <span className="round">
+                <Undo2 />
+              </span>
+              {hint ? 'Cancel' : 'Undo'}
+            </button>
+            <button onClick={reset} className="reset-action" disabled={atStart}>
+              <span className="round">
+                <RotateCcw />
+              </span>
+              Reset
+            </button>
             <button onClick={won ? () => open('win') : suggest} className="hint-button">
               <span className="round">{won ? <ArrowRight /> : hint ? <Check /> : <Lightbulb />}</span>
               {won ? 'Next' : hint ? 'Place' : 'Hint'}
@@ -267,33 +334,62 @@ function App() {
           </nav>
         </div>
       </div>
-      {modal && <Dialog ref={dialog} key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
-        {(modal === 'levels' || modal === 'journal') &&
-          <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} />}
-        {modal === 'help' && <HowTo close={() => open(null)}>
-          <div className="mix">
-            <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} onClick={toggleSound}>
-              {sound ? <Volume2 /> : <VolumeX />}
-            </button>
-            {(['music', 'effects'] as const).map(channel => (
-              <label key={channel}>
-                {channel === 'music' ? 'Music' : 'Effects'}
-                <input type="range" min="0" max="100" value={progress[channel]} aria-valuetext={progress[channel] + '%'}
-                  style={{ backgroundSize: progress[channel] + '% 4px, 100% 4px' }}
-                  onChange={e => dispatch({ type: 'mix', channel, volume: e.currentTarget.valueAsNumber })}
-                  onPointerUp={() => { if (channel === 'effects') playSound('match') }}
-                  onKeyUp={e => { if (channel === 'effects' && /^(Arrow|Page|Home|End)/.test(e.key)) playSound('match') }} />
-              </label>
-            ))}
-          </div>
-          {switchControl}
-          <PreferenceSwitch label="Background motion" detail={window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              ? 'Paused by Reduced Motion.' : 'Let light ripple with each match.'}
-            value={!progress.still} onChange={() => dispatch({ type: 'still' })} />
-        </HowTo>}
-        {modal === 'win' && <Victory progress={progress} onNext={visit}
-          onMenu={() => open('levels')} onRead={() => open('journal')} onReplay={() => visit(current, true)} />}
-      </Dialog>}
+      {modal && (
+        <Dialog ref={dialog} key={modal} kind={modal === 'journal' ? 'levels' : modal} onClose={() => open(null)}>
+          {(modal === 'levels' || modal === 'journal') && (
+            <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} />
+          )}
+          {modal === 'help' && (
+            <HowTo close={() => open(null)}>
+              <div className="mix">
+                <button className="round" aria-label={sound ? 'Mute sound' : 'Turn on sound'} onClick={toggleSound}>
+                  {sound ? <Volume2 /> : <VolumeX />}
+                </button>
+                {(['music', 'effects'] as const).map(channel => (
+                  <label key={channel}>
+                    {channel === 'music' ? 'Music' : 'Effects'}
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={progress[channel]}
+                      aria-valuetext={progress[channel] + '%'}
+                      style={{ backgroundSize: progress[channel] + '% 4px, 100% 4px' }}
+                      onChange={e => dispatch({ type: 'mix', channel, volume: e.currentTarget.valueAsNumber })}
+                      onPointerUp={() => {
+                        if (channel === 'effects') playSound('match')
+                      }}
+                      onKeyUp={e => {
+                        if (channel === 'effects' && /^(Arrow|Page|Home|End)/.test(e.key)) playSound('match')
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+              {switchControl}
+              <PreferenceSwitch
+                label="Background motion"
+                detail={
+                  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'Paused by Reduced Motion.'
+                    : 'Let light ripple with each match.'
+                }
+                value={!progress.still}
+                onChange={() => dispatch({ type: 'still' })}
+              />
+            </HowTo>
+          )}
+          {modal === 'win' && (
+            <Victory
+              progress={progress}
+              onNext={visit}
+              onMenu={() => open('levels')}
+              onRead={() => open('journal')}
+              onReplay={() => visit(current, true)}
+            />
+          )}
+        </Dialog>
+      )}
     </main>
   )
 }

@@ -1,9 +1,6 @@
 import { useLayoutEffect } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import {
-  Anchor, ArrowRight, BookOpen, LayoutGrid,
-  Lightbulb, Move, RotateCw, X,
-} from 'lucide-react'
+import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
 import { chapters, levels } from './game/levels'
 import { freeSlot, puzzleAt, type Progress } from './game/progress'
 import { revealLine } from './reveal'
@@ -11,7 +8,12 @@ import { revealLine } from './reveal'
 export const chapterSize = levels.length / chapters.length
 export const number = (id: number) => String(id + 1).padStart(2, '0')
 
-export function Dialog({ ref, children, onClose, kind }: {
+export function Dialog({
+  ref,
+  children,
+  onClose,
+  kind,
+}: {
   ref: RefObject<HTMLDialogElement | null>
   children: ReactNode
   kind: string
@@ -21,7 +23,8 @@ export function Dialog({ ref, children, onClose, kind }: {
     const dialog = ref.current!
     if (kind === 'levels') {
       const icon = dialog.parentElement?.querySelector('.levels-action .round')?.getBoundingClientRect()
-      if (icon) dialog.style.setProperty('--origin', (icon.x + icon.width / 2) + 'px ' + (icon.y + icon.height / 2) + 'px')
+      if (icon)
+        dialog.style.setProperty('--origin', icon.x + icon.width / 2 + 'px ' + (icon.y + icon.height / 2) + 'px')
     }
     dialog.showModal()
     const cancel = kind === 'win' ? revealLine(dialog) : undefined
@@ -31,11 +34,21 @@ export function Dialog({ ref, children, onClose, kind }: {
     }
   }, [kind, ref])
   return (
-    <dialog ref={ref} aria-labelledby="dialog-title" className={'dialog ' + kind}
-      onCancel={e => { e.preventDefault(); onClose() }}
-      onClick={e => { if (e.target === ref.current) onClose() }}>
+    <dialog
+      ref={ref}
+      aria-labelledby="dialog-title"
+      className={'dialog ' + kind}
+      onCancel={e => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={e => {
+        if (e.target === ref.current) onClose()
+      }}>
       <section className="panel">
-        <button className="close" aria-label="Close" onClick={onClose}><X size={22} /></button>
+        <button className="close" aria-label="Close" onClick={onClose}>
+          <X size={22} />
+        </button>
         {children}
       </section>
     </dialog>
@@ -43,11 +56,22 @@ export function Dialog({ ref, children, onClose, kind }: {
 }
 
 export function PreferenceSwitch({
-  value, onChange, label = 'Guided play', detail = 'Highlight the next move.',
-}: { value: boolean; onChange: () => void; label?: string; detail?: string }) {
+  value,
+  onChange,
+  label = 'Guided play',
+  detail = 'Highlight the next move.',
+}: {
+  value: boolean
+  onChange: () => void
+  label?: string
+  detail?: string
+}) {
   return (
     <button className="guide-switch" role="switch" aria-label={label} aria-checked={value} onClick={onChange}>
-      <span><b>{label}</b><small>{detail}</small></span>
+      <span>
+        <b>{label}</b>
+        <small>{detail}</small>
+      </span>
       <i aria-hidden="true" />
     </button>
   )
@@ -58,25 +82,66 @@ export function HowTo({ close, children }: { close: () => void; children: ReactN
     <>
       <h2 id="dialog-title">How to play</h2>
       <div aria-hidden="true" className="example">
-        <div className="example-down color-1"><span>S</span><span>E</span><span>A</span></div>
-        <div className="example-across color-0"><span>W</span><span>A</span><span>V</span><span>E</span></div>
+        <div className="example-down color-1">
+          <span>S</span>
+          <span>E</span>
+          <span>A</span>
+        </div>
+        <div className="example-across color-0">
+          <span>W</span>
+          <span>A</span>
+          <span>V</span>
+          <span>E</span>
+        </div>
       </div>
       <p className="goal">Fill the outline to reveal the story.</p>
       <div className="instructions">
-        <p><Move /><span><b>Drag</b> a word by any letter. It turns to fit the outline.</span></p>
-        <p><RotateCw /><span><b>Tap</b> a word to rotate it. Cross at matching letters.</span></p>
-        <p><Lightbulb /><span><b>Hint</b> previews a move. <b>Place</b> makes it.</span></p>
-        <p><Anchor /><span>Anchored words stay put.</span></p>
+        <p>
+          <Move />
+          <span>
+            <b>Drag</b> a word by any letter. It turns to fit the outline.
+          </span>
+        </p>
+        <p>
+          <RotateCw />
+          <span>
+            <b>Tap</b> a word to rotate it. Cross at matching letters.
+          </span>
+        </p>
+        <p>
+          <Lightbulb />
+          <span>
+            <b>Hint</b> previews a move. <b>Place</b> makes it.
+          </span>
+        </p>
+        <p>
+          <Anchor />
+          <span>Anchored words stay put.</span>
+        </p>
       </div>
-      <p className="keyboard-info">Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.</p>
+      <p className="keyboard-info">
+        Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.
+      </p>
       {children}
-      <button className="primary" onClick={close}>Got it</button>
+      <button className="primary" onClick={close}>
+        Got it
+      </button>
     </>
   )
 }
 
-export function Victory({ progress, onNext, onMenu, onRead, onReplay }: {
-  progress: Progress; onNext: (id: number) => void; onMenu: () => void; onRead: () => void; onReplay: () => void
+export function Victory({
+  progress,
+  onNext,
+  onMenu,
+  onRead,
+  onReplay,
+}: {
+  progress: Progress
+  onNext: (id: number) => void
+  onMenu: () => void
+  onRead: () => void
+  onReplay: () => void
 }) {
   const id = progress.current
   const level = puzzleAt(progress)
@@ -86,24 +151,41 @@ export function Victory({ progress, onNext, onMenu, onRead, onReplay }: {
   const next = free || finished ? freeSlot : id === levels.length - 1 ? firstUnsolved : id + 1
   const chapter = Math.floor(id / chapterSize)
   const endChapter = !free && !finished && (id + 1) % chapterSize === 0 && next === id + 1
-  const allInChapter = levels.slice(chapter * chapterSize, (chapter + 1) * chapterSize)
+  const allInChapter = levels
+    .slice(chapter * chapterSize, (chapter + 1) * chapterSize)
     .every((_, i) => progress.solved.includes(chapter * chapterSize + i))
   return (
     <>
-      <span className="eyebrow">{free ? 'Free play' : finished ? 'Story complete' : 'Level ' + number(id) + ' complete'}</span>
-      <h2 id="dialog-title">{finished ? 'The letters come home' : endChapter && allInChapter ? chapters[chapter] + ' complete' : level.title}</h2>
+      <span className="eyebrow">
+        {free ? 'Free play' : finished ? 'Story complete' : 'Level ' + number(id) + ' complete'}
+      </span>
+      <h2 id="dialog-title">
+        {finished
+          ? 'The letters come home'
+          : endChapter && allInChapter
+            ? chapters[chapter] + ' complete'
+            : level.title}
+      </h2>
       <p className="poem" aria-label={level.line}>
         {level.line.split(' ').map((word, i) => {
           const [, prefix, letters, suffix] = word.match(/^([^a-z]*)([a-z]+)(.*)$/i)!
           const wordId = level.words.indexOf(letters.toUpperCase())
           const delay = 230 + i * 35 + 'ms'
           return (
-            <span key={i} aria-hidden="true" className={wordId === -1 ? 'connector' : undefined} style={{ animationDelay: delay }}>
-              {wordId === -1 ? word : (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={wordId === -1 ? 'connector' : undefined}
+              style={{ animationDelay: delay }}>
+              {wordId === -1 ? (
+                word
+              ) : (
                 <b className={'color-' + wordId} data-reveal={wordId}>
                   <i />
                   {prefix && <small style={{ animationDelay: delay }}>{prefix}</small>}
-                  {[...letters].map((letter, j) => <em key={j}>{letter}</em>)}
+                  {[...letters].map((letter, j) => (
+                    <em key={j}>{letter}</em>
+                  ))}
                   {suffix && <small style={{ animationDelay: delay }}>{suffix}</small>}
                 </b>
               )}
@@ -112,13 +194,33 @@ export function Victory({ progress, onNext, onMenu, onRead, onReplay }: {
         })}
       </p>
       <button className="primary" onClick={() => onNext(next)}>
-        {finished ? 'Keep playing' : free ? 'Another puzzle' : endChapter ? 'Next chapter' : id === levels.length - 1 ? 'Find missing lines' : 'Next level'} <ArrowRight size={21}/>
+        {finished
+          ? 'Keep playing'
+          : free
+            ? 'Another puzzle'
+            : endChapter
+              ? 'Next chapter'
+              : id === levels.length - 1
+                ? 'Find missing lines'
+                : 'Next level'}{' '}
+        <ArrowRight size={21} />
       </button>
       <div className="end-options">
-        {endChapter || finished
-          ? <button onClick={onRead}><BookOpen size={17}/>{finished ? 'Read the story' : 'Read chapter'}</button>
-          : <button onClick={onMenu}><LayoutGrid size={17}/>Levels</button>}
-        <button onClick={onReplay}><RotateCw size={17}/>Replay</button>
+        {endChapter || finished ? (
+          <button onClick={onRead}>
+            <BookOpen size={17} />
+            {finished ? 'Read the story' : 'Read chapter'}
+          </button>
+        ) : (
+          <button onClick={onMenu}>
+            <LayoutGrid size={17} />
+            Levels
+          </button>
+        )}
+        <button onClick={onReplay}>
+          <RotateCw size={17} />
+          Replay
+        </button>
       </div>
     </>
   )

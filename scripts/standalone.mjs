@@ -9,7 +9,7 @@ const types = { '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/m
 async function embed(file) {
   const type = types[extname(file)]
   assert(type && file.startsWith(root))
-  return 'data:' + type + ';base64,' + await readFile(file, 'base64')
+  return 'data:' + type + ';base64,' + (await readFile(file, 'base64'))
 }
 
 let html = await readFile(resolve(root, 'index.html'), 'utf8')
@@ -24,10 +24,12 @@ for (const [, url] of css.matchAll(/url\(([^)]+)\)/g)) {
 let js = await readFile(resolve(root, jsTag[1]), 'utf8')
 assert(js.includes('./audio/lagoon.mp3') && js.includes('./wave.svg'))
 const icon = await embed(resolve(root, 'wave.svg'))
-js = js.replaceAll('./audio/lagoon.mp3', await embed(resolve(root, 'audio/lagoon.mp3')))
+js = js
+  .replaceAll('./audio/lagoon.mp3', await embed(resolve(root, 'audio/lagoon.mp3')))
   .replaceAll('./wave.svg', icon)
   .replaceAll('</script', '<\\/script')
-html = html.replaceAll('./wave.svg', icon)
+html = html
+  .replaceAll('./wave.svg', icon)
   .replace(/^\s*<link rel="preload"[^>]+>/gm, '')
   .replace(cssTag[0], () => '<style>' + css + '</style>')
   .replace(jsTag[0], () => '<script type="module">' + js + '</script>')

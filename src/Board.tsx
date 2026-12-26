@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { Anchor } from 'lucide-react'
 import { Contour } from './Contour'
@@ -28,7 +28,10 @@ function at({ x, y }: Pos): CSSProperties {
 }
 
 const directions: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
 }
 
 export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCancelHint, blocked }: Props) {
@@ -54,7 +57,8 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
       window.removeEventListener('blur', stop)
     }
   }, [])
-  useEffect(() => { stop() }, [board, blocked])
+  // Cancel any active grab when the board is replaced or a dialog opens.
+  useLayoutEffect(() => stop, [board, blocked])
 
   function rotate(index: number, pivot: number) {
     const to = turn(level, board, index, pivot)
@@ -76,8 +80,15 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
     const tile = (e.target as Element).closest<HTMLElement>('[data-letter]')
     const pivot = tile ? Number(tile.dataset.letter) : Math.floor(level.words[index].length / 2)
     gesture.current = {
-      pointer: e.pointerId, index, x: e.clientX, y: e.clientY, size, origin, pivot,
-      targets: dragTargets(level, board, index, pivot), dragging: false,
+      pointer: e.pointerId,
+      index,
+      x: e.clientX,
+      y: e.clientY,
+      size,
+      origin,
+      pivot,
+      targets: dragTargets(level, board, index, pivot),
+      dragging: false,
     }
     setHeld({ ...gesture.current })
   }
@@ -136,14 +147,23 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
   const guidance = !held && !outline ? guide : null
 
   return (
-    <div ref={ref} className={'board-shell' + (won ? ' solved' : '') + (drag ? ' dragging' : '')}
-      onPointerDown={e => { if ((e.target as HTMLElement).closest('button') === null) onCancelHint() }}>
-      <div ref={grid} className="board" role="group" aria-label="9 by 9 word puzzle"
+    <div
+      ref={ref}
+      className={'board-shell' + (won ? ' solved' : '') + (drag ? ' dragging' : '')}
+      onPointerDown={e => {
+        if ((e.target as HTMLElement).closest('button') === null) onCancelHint()
+      }}>
+      <div
+        ref={grid}
+        className="board"
+        role="group"
+        aria-label="9 by 9 word puzzle"
         onContextMenu={e => e.preventDefault()}>
         <Contour level={level} held={held} />
-        {drag && preview.map((p, i) =>
-          <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />
-        )}
+        {drag &&
+          preview.map((p, i) => (
+            <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />
+          ))}
         {board.map((from, index) => {
           const word = level.words[index]
           const pinned = level.fixed.includes(index)
@@ -151,65 +171,114 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
           const suggested = outline?.index === index
           const p = moving ? drag.position : from
           const group = groups.find(g => g.includes(index))!
-          const tone = !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index)) ? Math.min(...group) : index
-          const classes = ['word', 'color-' + tone, p.vertical && 'vertical', pinned && 'fixed',
-            moving && 'moving', moving && snapped && 'snapped', !hint && guide?.index === index && 'guided',
-            guidance?.whole && guidance.index === index && 'whole', suggested && !drag && 'suggested', moving && !drag.valid && 'invalid']
-          const status = (pinned ? 'anchored, ' : '') + (from.vertical ? 'down' : 'across') +
-            ' from row ' + (from.y + 1) + ', column ' + (from.x + 1)
+          const tone =
+            !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index)) ? Math.min(...group) : index
+          const classes = [
+            'word',
+            'color-' + tone,
+            p.vertical && 'vertical',
+            pinned && 'fixed',
+            moving && 'moving',
+            moving && snapped && 'snapped',
+            !hint && guide?.index === index && 'guided',
+            guidance?.whole && guidance.index === index && 'whole',
+            suggested && !drag && 'suggested',
+            moving && !drag.valid && 'invalid',
+          ]
+          const status =
+            (pinned ? 'anchored, ' : '') +
+            (from.vertical ? 'down' : 'across') +
+            ' from row ' +
+            (from.y + 1) +
+            ', column ' +
+            (from.x + 1)
           return (
-            <button key={word + index} className={classes.filter(Boolean).join(' ')}
+            <button
+              key={word + index}
+              className={classes.filter(Boolean).join(' ')}
               style={{ ...at(p), '--length': word.length } as CSSProperties}
-              data-word={word} aria-label={word + ', ' + status} aria-disabled={blocked || pinned}
+              data-word={word}
+              aria-label={word + ', ' + status}
+              aria-disabled={blocked || pinned}
               aria-describedby="controls-info"
-              onPointerDown={e => start(e, index)} onPointerMove={move} onPointerUp={release}
-              onPointerCancel={e => { if (gesture.current?.pointer === e.pointerId) stop() }}
-              onLostPointerCapture={e => { if (gesture.current?.pointer === e.pointerId) stop() }}
+              onPointerDown={e => start(e, index)}
+              onPointerMove={move}
+              onPointerUp={release}
+              onPointerCancel={e => {
+                if (gesture.current?.pointer === e.pointerId) stop()
+              }}
+              onLostPointerCapture={e => {
+                if (gesture.current?.pointer === e.pointerId) stop()
+              }}
               onKeyDown={e => key(e, index)}
               onClick={e => {
                 if (blocked || e.detail !== 0 || gesture.current) return
                 if (pinned) onMessage(word + ' is anchored.')
                 else rotate(index, Math.floor((word.length - 1) / 2))
               }}>
-              <span className="word-body" aria-hidden="true"><span className="strip">
-                {cells(word, from).map((pos, i) => {
-                  const id = keyOf(pos)
-                  const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
-                  const target = !moving && lit.has(id)
-                  const focus = guidance && !guidance.whole && ((guidance.index === index && sameCell(guidance.start, pos)) || (guidance.end && sameCell(guidance.end, pos)))
-                  return (
-                    <span key={i} aria-hidden="true" data-letter={i}
-                      className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair'].filter(Boolean).join(' ')}
-                      style={at({ x: i, y: 0 })}>
-                      <span className="face">
-                        {word[i]}
+              <span className="word-body" aria-hidden="true">
+                <span className="strip">
+                  {cells(word, from).map((pos, i) => {
+                    const id = keyOf(pos)
+                    const joint = moving ? drag.valid && lit.has(keyOf(preview[i])) : crossed.has(id)
+                    const target = !moving && lit.has(id)
+                    const focus =
+                      guidance &&
+                      !guidance.whole &&
+                      ((guidance.index === index && sameCell(guidance.start, pos)) ||
+                        (guidance.end && sameCell(guidance.end, pos)))
+                    return (
+                      <span
+                        key={i}
+                        aria-hidden="true"
+                        data-letter={i}
+                        className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair']
+                          .filter(Boolean)
+                          .join(' ')}
+                        style={at({ x: i, y: 0 })}>
+                        <span className="face">{word[i]}</span>
                       </span>
-                    </span>
-                  )
-                })}
-              </span></span>
+                    )
+                  })}
+                </span>
+              </span>
             </button>
           )
         })}
         {level.fixed.map(index => (
           <span key={index} aria-hidden="true" className={'anchor-marker color-' + index} style={at(board[index])}>
-            <span className="pin"><Anchor size="72%" strokeWidth={2.5} /></span>
+            <span className="pin">
+              <Anchor size="72%" strokeWidth={2.5} />
+            </span>
           </span>
         ))}
-        {crossings.filter(p => crossed.has(keyOf(p))).map(p =>
-          <span key={keyOf(p)} className="glint" aria-hidden="true" style={at(p)}>
-            <i /><i /><b /><b /><b />
-          </span>
-        )}
+        {crossings
+          .filter(p => crossed.has(keyOf(p)))
+          .map(p => (
+            <span key={keyOf(p)} className="glint" aria-hidden="true" style={at(p)}>
+              <i />
+              <i />
+              <b />
+              <b />
+              <b />
+            </span>
+          ))}
         {outline && (!drag || drag.index === outline.index) && (
-          <button className={'suggestion color-' + outline.index + (outline.to.vertical ? ' vertical' : '') + (drag ? ' in-use' : '')}
-            aria-label={'Place ' + level.words[outline.index] + ' here'} onClick={() => onMove(outline)}
+          <button
+            className={
+              'suggestion color-' + outline.index + (outline.to.vertical ? ' vertical' : '') + (drag ? ' in-use' : '')
+            }
+            aria-label={'Place ' + level.words[outline.index] + ' here'}
+            onClick={() => onMove(outline)}
             style={{ ...at(outline.to), '--length': level.words[outline.index].length } as CSSProperties}>
             {cells(level.words[outline.index], outline.to).map((p, i) => {
               const overlap = board.findIndex((from, j) => cells(level.words[j], from).some(c => sameCell(c, p)))
               const mode = overlap === outline.index ? ' behind' : overlap === -1 ? '' : ' existing'
               return (
-                <span key={i} className={'ghost' + mode} aria-hidden="true"
+                <span
+                  key={i}
+                  className={'ghost' + mode}
+                  aria-hidden="true"
                   style={at({ x: p.x - outline.to.x, y: p.y - outline.to.y })}>
                   {overlap === -1 ? level.words[outline.index][i] : null}
                 </span>
@@ -218,7 +287,9 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
           </button>
         )}
       </div>
-      <span id="controls-info" className="sr-only">Drag to move or use the arrow keys. Tap or press Enter to rotate.</span>
+      <span id="controls-info" className="sr-only">
+        Drag to move or use the arrow keys. Tap or press Enter to rotate.
+      </span>
     </div>
   )
 }

@@ -2,10 +2,29 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
 const sizes = [
-  [320, 568], [360, 640], [375, 667], [390, 844], [430, 932],
-  [568, 320], [667, 375], [812, 375], [844, 390], [932, 430],
-  [520, 720], [600, 568], [600, 768], [600, 960], [768, 1024], [820, 1180], [1024, 1366],
-  [1024, 600], [1024, 768], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160],
+  [320, 568],
+  [360, 640],
+  [375, 667],
+  [390, 844],
+  [430, 932],
+  [568, 320],
+  [667, 375],
+  [812, 375],
+  [844, 390],
+  [932, 430],
+  [520, 720],
+  [600, 568],
+  [600, 768],
+  [600, 960],
+  [768, 1024],
+  [820, 1180],
+  [1024, 1366],
+  [1024, 600],
+  [1024, 768],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1440],
+  [3840, 2160],
 ]
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 try {
@@ -35,9 +54,14 @@ try {
             // Font descenders can extend past a line box. Check the full
             // painted extent against the screen and any clipped container.
             const clipped = getComputedStyle(el).overflowY !== 'visible'
-            if (r.left < -1 || r.top < -1 || r.top + Math.max(r.height, el.scrollHeight) > innerHeight + 1 ||
-                r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1 ||
-                (clipped && el.scrollHeight > el.clientHeight + 1))
+            if (
+              r.left < -1 ||
+              r.top < -1 ||
+              r.top + Math.max(r.height, el.scrollHeight) > innerHeight + 1 ||
+              r.right > innerWidth + 1 ||
+              el.scrollWidth > el.clientWidth + 1 ||
+              (clipped && el.scrollHeight > el.clientHeight + 1)
+            )
               failures.push(el.className + ' ' + el.textContent.trim().slice(0, 36))
           }
         }

@@ -14,7 +14,9 @@ async function center(locator) {
 async function play(browser, url, mobile) {
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 850 },
-    hasTouch: mobile, isMobile: mobile, deviceScaleFactor: mobile ? 2 : 1,
+    hasTouch: mobile,
+    isMobile: mobile,
+    deviceScaleFactor: mobile ? 2 : 1,
   })
   page.setDefaultTimeout(45_000)
   const errors = []
@@ -23,7 +25,7 @@ async function play(browser, url, mobile) {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
   })
   const button = name => page.getByRole('button', { name, exact: true })
-  const press = locator => mobile ? locator.tap() : locator.click()
+  const press = locator => (mobile ? locator.tap() : locator.click())
   const activate = name => press(button(name))
   const guide = page.getByRole('switch', { name: 'Guided play' })
   const motion = page.getByRole('switch', { name: 'Background motion' })
@@ -34,20 +36,22 @@ async function play(browser, url, mobile) {
   const cell = async (x, y) => {
     const grid = await page.getByRole('group', { name: '9 by 9 word puzzle' }).boundingBox()
     assert(grid)
-    return { x: grid.x + (x + .5) * grid.width / 9, y: grid.y + (y + .5) * grid.height / 9 }
+    return { x: grid.x + ((x + 0.5) * grid.width) / 9, y: grid.y + ((y + 0.5) * grid.height) / 9 }
   }
 
   // A strip rotates independently of its button. Wait only for finite
   // transitions before using the tile as a pointer target.
-  const settle = locator => locator.evaluate(async el => {
-    const animations = el.getAnimations({ subtree: true })
-    await Promise.allSettled(animations.filter(a => a.effect.getComputedTiming().iterations !== Infinity)
-      .map(a => a.finished))
-  })
+  const settle = locator =>
+    locator.evaluate(async el => {
+      const animations = el.getAnimations({ subtree: true })
+      await Promise.allSettled(
+        animations.filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished),
+      )
+    })
 
   // Use the actual letter positions and native pointer capture, including a
   // continuous touch gesture on mobile. Playwright's touchscreen only taps.
-  const cdp = mobile && await page.context().newCDPSession(page)
+  const cdp = mobile && (await page.context().newCDPSession(page))
   async function drag(source, destination) {
     await settle(page.locator('.board'))
     const from = await center(source)

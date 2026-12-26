@@ -24,14 +24,20 @@ export function guideMove(level: Level, board: Placement[]): Guide | null {
   const here = cells(word, from)
   const there = cells(word, to)
   const turning = from.vertical !== to.vertical
-  const visible = (p: Pos) => !board.some((q, i) => i > index && !level.fixed.includes(i)
-    && cells(level.words[i], q).some(cell => sameCell(cell, p)))
+  const visible = (p: Pos) =>
+    !board.some(
+      (q, i) => i > index && !level.fixed.includes(i) && cells(level.words[i], q).some(cell => sameCell(cell, p)),
+    )
 
   if (turning) {
     const aligned = alignedTurn(level, board, index)
     if (aligned && samePlacement(aligned, to)) {
-      return { index, start: here.find(visible) ?? here[0], whole: true,
-        text: 'Tap ' + word + ' to turn it, or drag it into place.' }
+      return {
+        index,
+        start: here.find(visible) ?? here[0],
+        whole: true,
+        text: 'Tap ' + word + ' to turn it, or drag it into place.',
+      }
     }
     const pivot = here.findIndex((p, i) => sameCell(p, there[i]) && visible(p))
     if (pivot !== -1) {
@@ -48,7 +54,8 @@ export function guideMove(level: Level, board: Placement[]): Guide | null {
     const other = board.findIndex((p, i) => i !== index && cells(level.words[i], p).some(c => sameCell(c, end)))
     const anchor = level.words[other]
     const j = cells(anchor, board[other]).findIndex(p => sameCell(p, end))
-    const text = 'Drag ' + nameLetter(word, k) + ' in ' + word + ' onto ' + nameLetter(anchor, j) + ' in ' + anchor + '.'
+    const text =
+      'Drag ' + nameLetter(word, k) + ' in ' + word + ' onto ' + nameLetter(anchor, j) + ' in ' + anchor + '.'
     return { index, start: here[k], end, text }
   }
   const text = turning ? 'Tap the outline to turn and place ' + word + '.' : 'Move ' + word + ' into the outline.'

@@ -27,12 +27,26 @@ export function puzzleAt(state: Progress, id = state.current): Level {
 }
 
 function validBoard(level: Level, board: Placement[]) {
-  return level && Array.isArray(board) && board.length === level.words.length &&
-    board.every(Boolean) && board.every((p, i) => canPlace(level, board, i, p))
+  return (
+    level &&
+    Array.isArray(board) &&
+    board.length === level.words.length &&
+    board.every(Boolean) &&
+    board.every((p, i) => canPlace(level, board, i, p))
+  )
 }
 
 export function loadProgress(): Progress {
-  const initial: Progress = { current: 0, freeRound: 0, sound: true, ...defaults, still: false, guide: null, games: {}, solved: [] }
+  const initial: Progress = {
+    current: 0,
+    freeRound: 0,
+    sound: true,
+    ...defaults,
+    still: false,
+    guide: null,
+    games: {},
+    solved: [],
+  }
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as (Progress & { edition?: string }) | null
     if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
@@ -77,8 +91,11 @@ export function currentPlay(state: Progress): Play {
   return state.games[state.current] ?? { board: puzzleAt(state).start, history: [] }
 }
 
-type Action = { type: 'mix'; channel: 'music' | 'effects'; volume: number }
-  | { type: 'guide'; enabled: boolean } | { type: 'open'; id: number } | { type: 'move'; board: Placement[] }
+type Action =
+  | { type: 'mix'; channel: 'music' | 'effects'; volume: number }
+  | { type: 'guide'; enabled: boolean }
+  | { type: 'open'; id: number }
+  | { type: 'move'; board: Placement[] }
   | { type: 'undo' | 'sound' | 'still' | 'replay' | 'another' }
 
 export function progressReducer(state: Progress, action: Action): Progress {

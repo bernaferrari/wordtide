@@ -27,17 +27,19 @@ const slotKey = (p: Placement, length: number) => [p.x, p.y, p.vertical, length]
 // run or two words running side by side would otherwise suggest a false slot.
 function readSlots(mask: boolean[][]) {
   const runs: string[] = []
-  mask.forEach((row, y) => row.forEach((inside, x) => {
-    if (!inside) return
-    for (const vertical of [false, true]) {
-      const dx = vertical ? 0 : 1
-      const dy = vertical ? 1 : 0
-      if (mask[y - dy]?.[x - dx]) continue
-      let length = 1
-      while (mask[y + dy * length]?.[x + dx * length]) length++
-      if (length > 1) runs.push(slotKey({ x, y, vertical }, length))
-    }
-  }))
+  mask.forEach((row, y) =>
+    row.forEach((inside, x) => {
+      if (!inside) return
+      for (const vertical of [false, true]) {
+        const dx = vertical ? 0 : 1
+        const dy = vertical ? 1 : 0
+        if (mask[y - dy]?.[x - dx]) continue
+        let length = 1
+        while (mask[y + dy * length]?.[x + dx * length]) length++
+        if (length > 1) runs.push(slotKey({ x, y, vertical }, length))
+      }
+    }),
+  )
   return runs.sort()
 }
 
@@ -74,7 +76,10 @@ for (const level of levels) {
   assert.equal(new Set(words).size, words.length, title)
   assert.equal(start.length, words.length, title)
   assert.equal(solution.length, words.length, title)
-  assert(fixed.every(i => Number.isInteger(i) && i >= 0 && i < words.length), title)
+  assert(
+    fixed.every(i => Number.isInteger(i) && i >= 0 && i < words.length),
+    title,
+  )
   const reveal = level.line.toUpperCase().match(/[A-Z]+/g) ?? []
   const occupied: Pos[] = []
   for (const [i, word] of words.entries()) {
@@ -84,7 +89,10 @@ for (const level of levels) {
     assert(canPlace(level, solution, i, solution[i]), title + ' has an invalid solution')
     const tiles = cells(word, start[i])
     for (const { x, y } of tiles) {
-      assert(occupied.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) > 1), title + ' starts with touching words')
+      assert(
+        occupied.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) > 1),
+        title + ' starts with touching words',
+      )
     }
     occupied.push(...tiles)
     if (samePlacement(start[i], solution[i])) continue

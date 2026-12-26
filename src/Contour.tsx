@@ -23,16 +23,38 @@ export const Contour = memo(function Contour({ level, held }: { level: Level; he
       </defs>
       <path d={path} className="field" fillRule="evenodd" />
       <path d={path} className="edge" vectorEffect="non-scaling-stroke" stroke="url(#perimeter)" fill="none" />
-      {held && <g className={'slots color-' + held.index}>
-        {held.targets.map(({ to }) => {
-          const length = level.words[held.index].length
-          return <rect key={keyOf(to) + '-' + to.vertical} x={to.x * 100 + 9.5} y={to.y * 100 + 9.5}
-            width={(to.vertical ? 1 : length) * 100 - 19} height={(to.vertical ? length : 1) * 100 - 19} rx={40.5} />
-        })}
-      </g>}
+      {held && (
+        <g className={'slots color-' + held.index}>
+          {held.targets.map(({ to }) => {
+            const length = level.words[held.index].length
+            return (
+              <rect
+                key={keyOf(to) + '-' + to.vertical}
+                x={to.x * 100 + 9.5}
+                y={to.y * 100 + 9.5}
+                width={(to.vertical ? 1 : length) * 100 - 19}
+                height={(to.vertical ? length : 1) * 100 - 19}
+                rx={40.5}
+              />
+            )
+          })}
+        </g>
+      )}
       <g className="dots">
-        {mask.map((row, y) => row.map((inside, x) => inside &&
-          <circle key={x} cx={x * 100 + 50} cy={y * 100 + 50} r={4} className={marks.has(y * 9 + x) ? 'length-match' : undefined} />))}
+        {mask.map((row, y) =>
+          row.map(
+            (inside, x) =>
+              inside && (
+                <circle
+                  key={x}
+                  cx={x * 100 + 50}
+                  cy={y * 100 + 50}
+                  r={4}
+                  className={marks.has(y * 9 + x) ? 'length-match' : undefined}
+                />
+              ),
+          ),
+        )}
       </g>
     </svg>
   )

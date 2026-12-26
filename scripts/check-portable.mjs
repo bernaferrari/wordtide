@@ -7,13 +7,18 @@ import { chapters, levels } from '../src/game/levels.ts'
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 try {
   const page = await browser.newPage({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-    reducedMotion: 'reduce', offline: true,
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+    offline: true,
   })
   page.setDefaultTimeout(45_000)
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  page.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url()) })
+  page.on('request', r => {
+    if (/^https?:/.test(r.url())) errors.push(r.url())
+  })
   const button = name => page.getByRole('button', { name, exact: true })
   const click = name => button(name).click()
   const dialog = page.getByRole('dialog')
@@ -36,7 +41,12 @@ try {
     assert.equal(text.join(' '), level.line)
     // Punctuation and possessive endings appear after the animated letters.
     const words = await dialog.locator('[data-reveal]').evaluateAll(pieces =>
-      pieces.map(el => Array.from(el.querySelectorAll('em'), letter => letter.textContent).join('').toUpperCase()))
+      pieces.map(el =>
+        Array.from(el.querySelectorAll('em'), letter => letter.textContent)
+          .join('')
+          .toUpperCase(),
+      ),
+    )
     assert.deepEqual(words.sort(), [...level.words].sort())
     if ((id + 1) % 8 === 0) console.log('Finished', level.title, 'at level', id + 1)
     if (id + 1 < levels.length) await click((id + 1) % 8 ? 'Next level' : 'Next chapter')
@@ -69,8 +79,10 @@ try {
   await click('Journal')
   for (const [i, chapter] of chapters.entries()) {
     await click(chapter)
-    assert.deepEqual(await dialog.locator('.journal p').allTextContents(),
-      levels.slice(i * 8, i * 8 + 8).map(l => l.line))
+    assert.deepEqual(
+      await dialog.locator('.journal p').allTextContents(),
+      levels.slice(i * 8, i * 8 + 8).map(l => l.line),
+    )
     assert(await dialog.evaluate(d => d.scrollWidth === d.clientWidth), 'Horizontal overflow in ' + chapter)
   }
   await click('Free play')

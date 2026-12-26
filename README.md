@@ -23,17 +23,19 @@ The previous edition's completion marks and preferences carry forward. The first
 
 Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 
-| Command | Result |
-| --- | --- |
-| `npm run build` | Type-checks the app and writes the static site to `dist/`. |
-| `npm run portable` | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded. |
-| `npm test` | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals. |
-| `npm run test:game` | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview. |
-| `npm run test:drops` | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
-| `npm run test:portable` | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play. |
-| `npm run test:motion` | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes. |
-| `npm run test:screens` | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K. |
-| `npm run layouts` | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving. |
+| Command                 | Result                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run lint`          | Runs Oxlint with warnings treated as errors.                                                                                         |
+| `npm run format`        | Formats source and documentation with Oxfmt. Use `npm run format:check` to verify without writing.                                   |
+| `npm run build`         | Type-checks the app and writes the static site to `dist/`.                                                                           |
+| `npm run portable`      | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded.                    |
+| `npm test`              | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
+| `npm run test:game`     | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
+| `npm run test:drops`    | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
+| `npm run test:portable` | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |
+| `npm run test:motion`   | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes.                      |
+| `npm run test:screens`  | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K.                                       |
+| `npm run layouts`       | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving.                   |
 
 ### Puzzle design
 

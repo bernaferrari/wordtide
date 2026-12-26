@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, LayoutGrid, Infinity as InfinityIcon } from 'lucide-react'
 import { ChapterArt, chapterInks } from './ChapterArt'
@@ -17,18 +17,36 @@ function Miniature({ id }: { id: number }) {
   const level = levels[id]
   const { words, solution } = level
   const all = solution.flatMap((p, i) => cells(words[i], p))
-  const xs = all.map(p => p.x), ys = all.map(p => p.y)
-  const left = Math.min(...xs), right = Math.max(...xs)
-  const top = Math.min(...ys), bottom = Math.max(...ys)
-  const size = Math.max(6, right - left + 1, bottom - top + 1) + .5
+  const xs = all.map(p => p.x),
+    ys = all.map(p => p.y)
+  const left = Math.min(...xs),
+    right = Math.max(...xs)
+  const top = Math.min(...ys),
+    bottom = Math.max(...ys)
+  const size = Math.max(6, right - left + 1, bottom - top + 1) + 0.5
   return (
-    <svg aria-hidden="true" className="miniature" viewBox={[(left + right - size) / 2, (top + bottom - size) / 2, size, size].join(' ')}>
+    <svg
+      aria-hidden="true"
+      className="miniature"
+      viewBox={[(left + right - size) / 2, (top + bottom - size) / 2, size, size].join(' ')}>
       {solution.map(({ x, y, vertical }, i) => {
         const len = words[i].length - 1
-        return <line key={i} x1={x} y1={y} x2={vertical ? x : x + len} y2={vertical ? y + len : y}
-          strokeWidth=".79" strokeLinecap="round" stroke={colors[(id + i * 3) % colors.length]} />
+        return (
+          <line
+            key={i}
+            x1={x}
+            y1={y}
+            x2={vertical ? x : x + len}
+            y2={vertical ? y + len : y}
+            strokeWidth=".79"
+            strokeLinecap="round"
+            stroke={colors[(id + i * 3) % colors.length]}
+          />
+        )
       })}
-      {analyze(level, solution).crossings.map(({ x, y }) => <circle key={x + 9 * y} cx={x} cy={y} r=".34" fill="white" />)}
+      {analyze(level, solution).crossings.map(({ x, y }) => (
+        <circle key={x + 9 * y} cx={x} cy={y} r=".34" fill="white" />
+      ))}
     </svg>
   )
 }
@@ -37,12 +55,24 @@ function Verse({ id }: { id: number }) {
   const { words, line } = levels[id]
   return line.split(/([A-Za-z]+)/).map((part, i) => {
     const index = words.indexOf(part.toUpperCase())
-    return index === -1 ? part : <b className={'color-' + index} key={i}>{part}</b>
+    return index === -1 ? (
+      part
+    ) : (
+      <b className={'color-' + index} key={i}>
+        {part}
+      </b>
+    )
   })
 }
 
-export function LevelMenu({ read, progress, onOpen }: {
-  read: boolean; progress: Progress; onOpen: (level: number) => void
+export function LevelMenu({
+  read,
+  progress,
+  onOpen,
+}: {
+  read: boolean
+  progress: Progress
+  onOpen: (level: number) => void
 }) {
   const complete = progress.solved.length === levels.length
   const [chapter, setChapter] = useState(() => {
@@ -52,17 +82,20 @@ export function LevelMenu({ read, progress, onOpen }: {
   const [reading, setReading] = useState(read)
   const first = chapter * chapterSize
   const entries = progress.solved.filter(id => id >= first && id < first + chapterSize).sort((a, b) => a - b)
-  const direction = useRef(1)
+  const [direction, setDirection] = useState(1)
   const menu = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
   const moved = useRef(false)
   const wheel = useRef({ time: 0, distance: 0, turned: false })
-  function change(i: number) {
-    if (i < 0 || i >= chapters.length || i === chapter) return
-    playSound('page')
-    direction.current = Math.sign(i - chapter)
-    setChapter(i)
-  }
+  const change = useCallback(
+    (i: number) => {
+      if (i < 0 || i >= chapters.length || i === chapter) return
+      playSound('page')
+      setDirection(Math.sign(i - chapter))
+      setChapter(i)
+    },
+    [chapter],
+  )
   useEffect(() => {
     function navigate(e: KeyboardEvent) {
       if (e.key === 'ArrowRight') change(chapter + 1)
@@ -93,7 +126,7 @@ export function LevelMenu({ read, progress, onOpen }: {
       window.removeEventListener('keydown', navigate)
       el.removeEventListener('wheel', glide)
     }
-  }, [chapter])
+  }, [change, chapter])
 
   function endSwipe(e: PointerEvent<HTMLDivElement>) {
     const start = swipe.current
@@ -109,7 +142,10 @@ export function LevelMenu({ read, progress, onOpen }: {
   }
 
   return (
-    <div ref={menu} className={'library' + (progress.still ? ' still' : '')} style={{ '--direction': direction.current, '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
+    <div
+      ref={menu}
+      className={'library' + (progress.still ? ' still' : '')}
+      style={{ '--direction': direction, '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
       onPointerDown={e => {
         if (e.button !== 0) return
         moved.current = false
@@ -128,30 +164,69 @@ export function LevelMenu({ read, progress, onOpen }: {
         const edge = dx > 0 ? chapter === 0 : chapter === chapters.length - 1
         e.currentTarget.style.setProperty('--pull', Math.tanh(dx / 220) * (edge ? 12 : 54) + 'px')
       }}
-      onPointerCancel={endSwipe} onPointerUp={endSwipe}
+      onPointerCancel={endSwipe}
+      onPointerUp={endSwipe}
       onClickCapture={e => {
-        if (moved.current && e.detail) { e.stopPropagation(); e.preventDefault() }
+        if (moved.current && e.detail) {
+          e.stopPropagation()
+          e.preventDefault()
+        }
       }}>
-      <ChapterArt key={'art' + chapter} chapter={chapter}/>
-      <button className="journal-toggle" onClick={() => { playSound('tap'); setReading(!reading) }}>
-        {reading ? <><LayoutGrid />Levels</> : <><BookOpen />Journal</>}
+      <ChapterArt key={'art' + chapter} chapter={chapter} />
+      <button
+        className="journal-toggle"
+        onClick={() => {
+          playSound('tap')
+          setReading(!reading)
+        }}>
+        {reading ? (
+          <>
+            <LayoutGrid />
+            Levels
+          </>
+        ) : (
+          <>
+            <BookOpen />
+            Journal
+          </>
+        )}
       </button>
       <div className="chapter-navigation">
-        <button className="round" aria-label="Previous chapter" disabled={!chapter} onClick={() => change(chapter - 1)}><ChevronLeft /></button>
+        <button className="round" aria-label="Previous chapter" disabled={!chapter} onClick={() => change(chapter - 1)}>
+          <ChevronLeft />
+        </button>
         <div key={chapter} className="chapter-name">
-          <span className="eyebrow">{reading ? 'Journal' : 'Chapter'} {number(chapter)}</span>
-          <h2 id="dialog-title" aria-live="polite">{chapters[chapter]}</h2>
+          <span className="eyebrow">
+            {reading ? 'Journal' : 'Chapter'} {number(chapter)}
+          </span>
+          <h2 id="dialog-title" aria-live="polite">
+            {chapters[chapter]}
+          </h2>
         </div>
-        <button className="round" aria-label="Next chapter" disabled={chapter === chapters.length - 1} onClick={() => change(chapter + 1)}><ChevronRight /></button>
+        <button
+          className="round"
+          aria-label="Next chapter"
+          disabled={chapter === chapters.length - 1}
+          onClick={() => change(chapter + 1)}>
+          <ChevronRight />
+        </button>
       </div>
       <div className="chapter-dots">
-        {chapters.map((name, i) => <button key={name} onClick={() => change(i)} aria-label={name} aria-pressed={chapter === i} />)}
+        {chapters.map((name, i) => (
+          <button key={name} onClick={() => change(i)} aria-label={name} aria-pressed={chapter === i} />
+        ))}
       </div>
       {reading ? (
         <div className="journal" key={'poem' + chapter}>
-          {entries.length === 0
-            ? <p>Solve a puzzle in {chapters[chapter]} to collect its first line.</p>
-            : entries.map(id => <p key={id}><Verse id={id} /></p>)}
+          {entries.length === 0 ? (
+            <p>Solve a puzzle in {chapters[chapter]} to collect its first line.</p>
+          ) : (
+            entries.map(id => (
+              <p key={id}>
+                <Verse id={id} />
+              </p>
+            ))
+          )}
         </div>
       ) : (
         <div className="level-list" key={chapter}>
@@ -160,13 +235,18 @@ export function LevelMenu({ read, progress, onOpen }: {
             const cleared = progress.solved.includes(id)
             const active = id === progress.current
             return (
-              <button key={id} data-level={id} data-solved={cleared || undefined} onClick={() => onOpen(id)} aria-current={active ? 'step' : undefined}
+              <button
+                key={id}
+                data-level={id}
+                data-solved={cleared || undefined}
+                onClick={() => onOpen(id)}
+                aria-current={active ? 'step' : undefined}
                 style={{ animationDelay: i * 22 + 'ms' }}>
-                <Miniature id={id}/>
+                <Miniature id={id} />
                 <span className="level-label">
                   <span className="level-no">
                     {number(id)}
-                    {cleared && <Check aria-label="Solved" strokeWidth={2.25}/>}
+                    {cleared && <Check aria-label="Solved" strokeWidth={2.25} />}
                   </span>
                   <span>{level.title}</span>
                 </span>
@@ -175,9 +255,12 @@ export function LevelMenu({ read, progress, onOpen }: {
           })}
         </div>
       )}
-      {complete && <button className="free-play" onClick={() => onOpen(freeSlot)}>
-        <InfinityIcon aria-hidden="true" />Free play
-      </button>}
+      {complete && (
+        <button className="free-play" onClick={() => onOpen(freeSlot)}>
+          <InfinityIcon aria-hidden="true" />
+          Free play
+        </button>
+      )}
     </div>
   )
 }

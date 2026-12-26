@@ -15,19 +15,22 @@ const spectra = [
   ['#0d0a26', '#3930f6', '#a961ff', '#ff78ce', '#5020d9', '#ff428e', '#ffb363'],
 ]
 
-const panes = [.035, .06, .095, .15, .23, .35, .52, .76, 1, .78, .57, .42, .3, .21, .15, .1, .065, .035]
+const panes = [
+  0.035, 0.06, 0.095, 0.15, 0.23, 0.35, 0.52, 0.76, 1, 0.78, 0.57, 0.42, 0.3, 0.21, 0.15, 0.1, 0.065, 0.035,
+]
 type Point = [number, number]
 
 function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) {
   // Ten percent beyond each edge gives both families room to drift.
-  const w = ctx.canvas.width / 1.2, h = ctx.canvas.height / 1.2
+  const w = ctx.canvas.width / 1.2,
+    h = ctx.canvas.height / 1.2
   const unit = Math.min(w, h)
   const portrait = w < h
   const [night, violet, rose, peach, blue, sky, mint] = spectra[chapter % spectra.length]
   ctx.globalCompositeOperation = 'source-over'
-  ctx.translate(w * .1, h * .1)
+  ctx.translate(w * 0.1, h * 0.1)
   ctx.fillStyle = rising ? '#000' : night
-  ctx.fillRect(-.1 * w, -.1 * h, w * 1.2, h * 1.2)
+  ctx.fillRect(-0.1 * w, -0.1 * h, w * 1.2, h * 1.2)
 
   function bloom(x: number, y: number, radius: number, color: string, strength: number) {
     const light = ctx.createRadialGradient(x * w, y * h, 0, x * w, y * h, radius * unit)
@@ -35,16 +38,17 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
     light.addColorStop(1, color + '00')
     ctx.globalAlpha = strength
     ctx.fillStyle = light
-    ctx.fillRect(-.1 * w, -.1 * h, w * 1.2, h * 1.2)
+    ctx.fillRect(-0.1 * w, -0.1 * h, w * 1.2, h * 1.2)
     ctx.globalAlpha = 1
   }
 
   // A ribbon narrows towards one end. Individual translucent faces have
   // slightly offset highlights, like a sheaf of overlapping glass slides.
-  function ribbon(a: Point, b: Point, breadth: number, colors: string[], opacity: number, shear = .09) {
-    const dx = (b[0] - a[0]) * w, dy = (b[1] - a[1]) * h
+  function ribbon(a: Point, b: Point, breadth: number, colors: string[], opacity: number, shear = 0.09) {
+    const dx = (b[0] - a[0]) * w,
+      dy = (b[1] - a[1]) * h
     const length = Math.hypot(dx, dy)
-    const step = breadth * unit / panes.length
+    const step = (breadth * unit) / panes.length
     ctx.save()
     ctx.translate(a[0] * w, a[1] * h)
     ctx.rotate(Math.atan2(dy, dx))
@@ -54,18 +58,18 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
       const shift = shear * y
       const g = ctx.createLinearGradient(shift, 0, length + shift, 0)
       g.addColorStop(0, low + '00')
-      g.addColorStop(.23, low + 'ab')
-      g.addColorStop(.46, mid)
-      g.addColorStop(.60, high)
-      g.addColorStop(.79, mid + '8b')
+      g.addColorStop(0.23, low + 'ab')
+      g.addColorStop(0.46, mid)
+      g.addColorStop(0.6, high)
+      g.addColorStop(0.79, mid + '8b')
       g.addColorStop(1, low + '00')
       ctx.fillStyle = g
       ctx.globalAlpha = energy * opacity
       ctx.beginPath()
       ctx.moveTo(shift, y * 1.15)
-      ctx.lineTo(length + shift, y * .85)
-      ctx.lineTo(length + shift, (y + step) * .85 + .55)
-      ctx.lineTo(shift, (y + step) * 1.15 + .55)
+      ctx.lineTo(length + shift, y * 0.85)
+      ctx.lineTo(length + shift, (y + step) * 0.85 + 0.55)
+      ctx.lineTo(shift, (y + step) * 1.15 + 0.55)
       ctx.fill()
     }
     ctx.restore()
@@ -76,78 +80,79 @@ function paint(ctx: CanvasRenderingContext2D, chapter: number, rising: boolean) 
   // the beams dissolve before they reach the letters on the board.
   if (chapter === 1) {
     if (!rising) {
-      bloom(.81, .13, .72, sky, .23)
-      bloom(.13, .84, .76, blue, .28)
-      ribbon([.53, -.2], [1.28, .61], .54, [blue, sky, mint], .64)
-      ribbon([-.33, .47], [.52, 1.2], .45, [violet, rose, peach], .64)
+      bloom(0.81, 0.13, 0.72, sky, 0.23)
+      bloom(0.13, 0.84, 0.76, blue, 0.28)
+      ribbon([0.53, -0.2], [1.28, 0.61], 0.54, [blue, sky, mint], 0.64)
+      ribbon([-0.33, 0.47], [0.52, 1.2], 0.45, [violet, rose, peach], 0.64)
     } else {
-      ribbon([.42, .28], [1.42, .01], .49, [violet, rose, peach], .79)
-      ribbon([-.49, .97], [.6, .62], .57, [blue, sky, mint], .73)
-      ribbon([-.32, 1.04], [.41, .78], .18, [violet, rose, sky], .5)
+      ribbon([0.42, 0.28], [1.42, 0.01], 0.49, [violet, rose, peach], 0.79)
+      ribbon([-0.49, 0.97], [0.6, 0.62], 0.57, [blue, sky, mint], 0.73)
+      ribbon([-0.32, 1.04], [0.41, 0.78], 0.18, [violet, rose, sky], 0.5)
     }
   } else if (chapter === 2) {
     if (!rising) {
-      bloom(.1, .03, .72, rose, .27)
-      bloom(.92, .93, .72, violet, .36)
-      ribbon([-.21, -.22], [.48, .52], .38, [violet, rose, peach], .86)
-      ribbon([.66, .46], [1.15, 1.28], .6, [violet, rose, peach], .78)
+      bloom(0.1, 0.03, 0.72, rose, 0.27)
+      bloom(0.92, 0.93, 0.72, violet, 0.36)
+      ribbon([-0.21, -0.22], [0.48, 0.52], 0.38, [violet, rose, peach], 0.86)
+      ribbon([0.66, 0.46], [1.15, 1.28], 0.6, [violet, rose, peach], 0.78)
     } else {
-      ribbon([-.21, .8], [.26, -.33], .55, [blue, violet, rose], .53)
-      ribbon([.59, 1.22], [1.32, .37], .4, [violet, blue, sky], .82)
-      ribbon([-.09, -.28], [.52, .52], .13, [violet, rose, peach], .66)
+      ribbon([-0.21, 0.8], [0.26, -0.33], 0.55, [blue, violet, rose], 0.53)
+      ribbon([0.59, 1.22], [1.32, 0.37], 0.4, [violet, blue, sky], 0.82)
+      ribbon([-0.09, -0.28], [0.52, 0.52], 0.13, [violet, rose, peach], 0.66)
     }
   } else if (chapter === 3) {
     if (!rising) {
-      bloom(.84, .1, .76, violet, .32)
-      bloom(.13, .75, .65, sky, .20)
-      ribbon([.43, -.3], [1.19, .51], .57, [violet, rose, peach], .55)
-      ribbon([-.38, .47], [.51, 1.21], .57, [blue, sky, mint], .55)
+      bloom(0.84, 0.1, 0.76, violet, 0.32)
+      bloom(0.13, 0.75, 0.65, sky, 0.2)
+      ribbon([0.43, -0.3], [1.19, 0.51], 0.57, [violet, rose, peach], 0.55)
+      ribbon([-0.38, 0.47], [0.51, 1.21], 0.57, [blue, sky, mint], 0.55)
     } else {
-      ribbon([-.52, .69], [.53, -.34], .48, [violet, blue, sky], .88)
-      ribbon([.47, 1.29], [1.55, .29], .49, [blue, violet, rose], .83)
+      ribbon([-0.52, 0.69], [0.53, -0.34], 0.48, [violet, blue, sky], 0.88)
+      ribbon([0.47, 1.29], [1.55, 0.29], 0.49, [blue, violet, rose], 0.83)
     }
   } else if (chapter === 4) {
-    const a = rising ? .83 : .18, b = rising ? .17 : .82
+    const a = rising ? 0.83 : 0.18,
+      b = rising ? 0.17 : 0.82
     if (!rising) {
-      bloom(.05, .55, .85, sky, .21)
-      bloom(.91, .51, .73, rose, .18)
+      bloom(0.05, 0.55, 0.85, sky, 0.21)
+      bloom(0.91, 0.51, 0.73, rose, 0.18)
     }
-    ribbon([-.24, a], [.4, b], .38, [blue, violet, rose], .73)
-    ribbon([.61, b], [1.31, a], .54, [blue, sky, mint], .66)
-    ribbon([.69, b], [1.33, a], .23, [sky, blue, violet], .62)
+    ribbon([-0.24, a], [0.4, b], 0.38, [blue, violet, rose], 0.73)
+    ribbon([0.61, b], [1.31, a], 0.54, [blue, sky, mint], 0.66)
+    ribbon([0.69, b], [1.33, a], 0.23, [sky, blue, violet], 0.62)
   } else if (chapter === 5) {
     if (!rising) {
-      bloom(.13, .13, .71, rose, .24)
-      bloom(.9, .83, .73, sky, .34)
-      ribbon([-.4, -.12], [.57, .4], .5, [blue, sky, mint], .7)
-      ribbon([.48, .54], [1.44, 1.06], .59, [violet, rose, peach], .73)
+      bloom(0.13, 0.13, 0.71, rose, 0.24)
+      bloom(0.9, 0.83, 0.73, sky, 0.34)
+      ribbon([-0.4, -0.12], [0.57, 0.4], 0.5, [blue, sky, mint], 0.7)
+      ribbon([0.48, 0.54], [1.44, 1.06], 0.59, [violet, rose, peach], 0.73)
     } else {
-      ribbon([-.43, .72], [.5, -.3], .52, [violet, rose, sky], .69)
-      ribbon([.5, 1.3], [1.38, .33], .41, [rose, sky, mint], .83)
-      ribbon([.47, 1.16], [1.34, .26], .17, [blue, violet, rose], .62)
+      ribbon([-0.43, 0.72], [0.5, -0.3], 0.52, [violet, rose, sky], 0.69)
+      ribbon([0.5, 1.3], [1.38, 0.33], 0.41, [rose, sky, mint], 0.83)
+      ribbon([0.47, 1.16], [1.34, 0.26], 0.17, [blue, violet, rose], 0.62)
     }
   } else if (!rising) {
-    bloom(.09, .25, .78, violet, .30)
-    bloom(.94, .70, .73, blue, .31)
-    bloom(.31, .88, .73, violet, .12)
-    bloom(.71, .09, .82, blue, .12)
+    bloom(0.09, 0.25, 0.78, violet, 0.3)
+    bloom(0.94, 0.7, 0.73, blue, 0.31)
+    bloom(0.31, 0.88, 0.73, violet, 0.12)
+    bloom(0.71, 0.09, 0.82, blue, 0.12)
     if (portrait) {
-      ribbon([-.43, .01], [.65, .39], .48, [blue, sky, mint], .55)
-      ribbon([.38, .58], [1.34, .92], .54, [violet, rose, peach], .59)
+      ribbon([-0.43, 0.01], [0.65, 0.39], 0.48, [blue, sky, mint], 0.55)
+      ribbon([0.38, 0.58], [1.34, 0.92], 0.54, [violet, rose, peach], 0.59)
     } else {
-      ribbon([-.23, -.19], [.46, .72], .53, [blue, sky, mint], .64)
-      ribbon([.51, .17], [1.26, 1.04], .56, [violet, rose, peach], .53)
+      ribbon([-0.23, -0.19], [0.46, 0.72], 0.53, [blue, sky, mint], 0.64)
+      ribbon([0.51, 0.17], [1.26, 1.04], 0.56, [violet, rose, peach], 0.53)
     }
   } else if (portrait) {
-    ribbon([-.48, .56], [.65, -.08], .61, [violet, rose, peach], .82, -.5)
-    ribbon([-.36, .49], [.45, .02], .19, [blue, violet, rose], .47)
-    ribbon([.24, 1.11], [1.37, .53], .62, [violet, sky, mint], .85, .38)
-    ribbon([.53, 1.09], [1.47, .59], .43, [blue, violet, rose], .53)
+    ribbon([-0.48, 0.56], [0.65, -0.08], 0.61, [violet, rose, peach], 0.82, -0.5)
+    ribbon([-0.36, 0.49], [0.45, 0.02], 0.19, [blue, violet, rose], 0.47)
+    ribbon([0.24, 1.11], [1.37, 0.53], 0.62, [violet, sky, mint], 0.85, 0.38)
+    ribbon([0.53, 1.09], [1.47, 0.59], 0.43, [blue, violet, rose], 0.53)
   } else {
-    ribbon([-.28, .88], [.56, -.25], .61, [violet, rose, peach], .84, -.4)
-    ribbon([-.22, .91], [.34, .12], .23, [blue, violet, rose], .46)
-    ribbon([.43, 1.26], [1.26, .16], .58, [violet, sky, mint], .84, .42)
-    ribbon([.61, 1.22], [1.24, .38], .37, [blue, violet, rose], .59)
+    ribbon([-0.28, 0.88], [0.56, -0.25], 0.61, [violet, rose, peach], 0.84, -0.4)
+    ribbon([-0.22, 0.91], [0.34, 0.12], 0.23, [blue, violet, rose], 0.46)
+    ribbon([0.43, 1.26], [1.26, 0.16], 0.58, [violet, sky, mint], 0.84, 0.42)
+    ribbon([0.61, 1.22], [1.24, 0.38], 0.37, [blue, violet, rose], 0.59)
   }
 }
 
@@ -160,7 +165,7 @@ function animatePanes(layers: HTMLCanvasElement[]) {
   if (!layers[0].animate) return []
   return layers.map((element, i) => {
     const path = Array.from({ length: 25 }, (_, frame) => {
-      const phase = frame / 24 * Math.PI * 2
+      const phase = (frame / 24) * Math.PI * 2
       const offset = Math.sin(phase)
       const x = i ? -2 * offset : 1.8 * offset
       const y = i ? -3 * offset : -2.5 * offset
@@ -172,7 +177,11 @@ function animatePanes(layers: HTMLCanvasElement[]) {
 }
 
 type RefractionProps = {
-  chapter: number; stage: number; pulse?: LightPulse | null; still: boolean; obscured: boolean
+  chapter: number
+  stage: number
+  pulse?: LightPulse | null
+  still: boolean
+  obscured: boolean
 }
 
 // Keep the outgoing painting just long enough to dissolve into the new
@@ -185,9 +194,14 @@ export function Refraction(props: RefractionProps) {
     if (chapter === previous) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const finish = () => setPrevious(chapter)
-    if (still || motion.matches) { finish(); return }
-    const fade = paintings.current!.lastElementChild!.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 580, easing: 'cubic-bezier(.33,.04,.24,1)' })
+    if (still || motion.matches) {
+      finish()
+      return
+    }
+    const fade = paintings.current!.lastElementChild!.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 580,
+      easing: 'cubic-bezier(.33,.04,.24,1)',
+    })
     fade.onfinish = finish
     motion.addEventListener('change', finish)
     return () => {
@@ -214,15 +228,20 @@ function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
   const send = useRef<((p: LightPulse) => void) | null>(null)
   const [night, , rose, , , sky] = spectra[chapter % spectra.length]
   useLayoutEffect(() => {
-    const host = surface.current!, canvas = shader.current!
+    const host = surface.current!,
+      canvas = shader.current!
     const layers = [first.current!, second.current!]
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const paused = () => still || motion.matches
     let pass = paused() ? null : createPrismPass(canvas, rose, sky)
     let covered = false
     let animations: Animation[] = []
-    let frame = 0, last = 0, elapsed = 0, interval = 0
-    let width = 0, height = 0
+    let frame = 0,
+      last = 0,
+      elapsed = 0,
+      interval = 0
+    let width = 0,
+      height = 0
     let journey: { from: View; to: View; start: number } | null = null
     function positionPanes() {
       // CSS translation percentages refer to the 120% overscan canvas.
@@ -318,20 +337,28 @@ function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
         // Scale a small, soft gradient instead of allocating a texture
         // several times larger than the viewport on high-density displays.
         const diameter = 400
-        const scale = Math.hypot(width, height) * (p.win ? 1.6 : 1.28) / diameter
+        const scale = (Math.hypot(width, height) * (p.win ? 1.6 : 1.28)) / diameter
         Object.assign(wave.style, {
-          position: 'absolute', top: (p.y * height - diameter / 2) + 'px', left: (p.x * width - diameter / 2) + 'px',
-          width: diameter + 'px', height: diameter + 'px', mixBlendMode: 'screen',
+          position: 'absolute',
+          top: p.y * height - diameter / 2 + 'px',
+          left: p.x * width - diameter / 2 + 'px',
+          width: diameter + 'px',
+          height: diameter + 'px',
+          mixBlendMode: 'screen',
           opacity: '0',
-          background: 'radial-gradient(closest-side, transparent 57%, ' + rose + '33 74%, ' + sky + '61 86%, transparent 100%)',
+          background:
+            'radial-gradient(closest-side, transparent 57%, ' + rose + '33 74%, ' + sky + '61 86%, transparent 100%)',
         })
         host.appendChild(wave)
-        const animation = wave.animate([
-          { opacity: 0, transform: 'scale(.03)' },
-          { opacity: p.win ? 1 : .72, offset: .2 },
-          { opacity: p.win ? .83 : .55, offset: .58 },
-          { opacity: 0, transform: 'scale(' + scale + ')' },
-        ], { duration: p.win ? 1650 : 1190, easing: 'ease-out' })
+        const animation = wave.animate(
+          [
+            { opacity: 0, transform: 'scale(.03)' },
+            { opacity: p.win ? 1 : 0.72, offset: 0.2 },
+            { opacity: p.win ? 0.83 : 0.55, offset: 0.58 },
+            { opacity: 0, transform: 'scale(' + scale + ')' },
+          ],
+          { duration: p.win ? 1650 : 1190, easing: 'ease-out' },
+        )
         animations.push(animation)
         animation.onfinish = animation.oncancel = () => {
           wave.remove()
@@ -372,14 +399,22 @@ function Painting({ chapter, stage, pulse, still, obscured }: RefractionProps) {
 
   useLayoutEffect(() => {
     if (pulse) send.current?.(pulse)
-  }, [pulse?.id])
+  }, [pulse])
 
   return (
-    <div ref={surface} aria-hidden="true" style={{ ...fill, overflow: 'hidden', isolation: 'isolate', background: night }}>
+    <div
+      ref={surface}
+      aria-hidden="true"
+      style={{ ...fill, overflow: 'hidden', isolation: 'isolate', background: night }}>
       <canvas ref={first} style={layer} />
       <canvas ref={second} style={{ ...layer, mixBlendMode: 'screen' }} />
       <canvas ref={shader} style={fill} />
-      <div style={{ ...fill, background: 'radial-gradient(ellipse 53% 53%, ' + night + 'bb 19%, ' + night + '74 53%, ' + night + '00)' }} />
+      <div
+        style={{
+          ...fill,
+          background: 'radial-gradient(ellipse 53% 53%, ' + night + 'bb 19%, ' + night + '74 53%, ' + night + '00)',
+        }}
+      />
     </div>
   )
 }

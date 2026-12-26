@@ -1,11 +1,4 @@
-export const chapters = [
-  'The Letter',
-  'Two Tickets',
-  'In the Attic',
-  'No Wind',
-  'The Other End',
-  'Return Post',
-]
+export const chapters = ['The Letter', 'Two Tickets', 'In the Attic', 'No Wind', 'The Other End', 'Return Post']
 
 // Each line is one reveal. Read in sequence, the six journal pages tell a story.
 function verse(title: string, line: string, pieces: string) {

@@ -16,7 +16,7 @@ function source(round: number) {
   // A stride coprime to 48 interleaves the chapters. Keep those word counts
   // but reshuffle the titles in each size class for every pass through the book.
   const rand = random(Math.floor(round / levels.length))
-  const order = levels.map((_, i) => levels[i * 13 % levels.length])
+  const order = levels.map((_, i) => levels[(i * 13) % levels.length])
   const index = round % levels.length
   const size = order[index].words.length
   const group = levels.filter(l => l.words.length === size)
@@ -38,7 +38,7 @@ function layout(round: number): Level {
   const base = source(round)
   const rand = random(round)
   const { words } = base
-  const flip = rand() < .5
+  const flip = rand() < 0.5
   const solution = flip ? base.solution.map(transpose) : base.solution
   const inside = new Set(solution.flatMap((p, i) => keys(words[i], p)))
   const near = new Set([...inside].flatMap(neighbors))
@@ -54,8 +54,11 @@ function layout(round: number): Level {
           if (points.some(k => inside.has(k))) continue
           const dx = x - 4 + (vertical ? 0 : span / 2)
           const dy = y - 4 + (vertical ? span / 2 : 0)
-          const cost = points.filter(k => near.has(k)).length * 3 +
-            Math.abs(Math.hypot(dx, dy) - 4.25) + rand() * 4 + Number(samePlacement(p, base.start[i]))
+          const cost =
+            points.filter(k => near.has(k)).length * 3 +
+            Math.abs(Math.hypot(dx, dy) - 4.25) +
+            rand() * 4 +
+            Number(samePlacement(p, base.start[i]))
           choices.push({ p, points, dx, dy, cost })
         }
       }
@@ -77,7 +80,7 @@ function layout(round: number): Level {
       if (n === loose.length) return start.some((p, j) => !samePlacement(p, base.start[j]))
       if (--budget < 0) return false
       const j = loose[n]
-      const score = (opt: typeof choices[number][number]) => opt.cost + Math.hypot(x + opt.dx, y + opt.dy) * .75
+      const score = (opt: (typeof choices)[number][number]) => opt.cost + Math.hypot(x + opt.dx, y + opt.dy) * 0.75
       const available = choices[j].filter(opt => opt.points.every(k => !blocked.has(k)))
       available.sort((a, b) => score(a) - score(b))
       for (const opt of available) {

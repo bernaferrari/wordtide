@@ -17,8 +17,11 @@ export function samePlacement(a: Placement, b: Placement) {
 function fits(level: Level, index: number, p: Placement): boolean {
   const word = level.words[index]
   return (
-    Number.isInteger(p.x) && Number.isInteger(p.y) && typeof p.vertical === 'boolean' &&
-    p.x >= 0 && p.y >= 0 &&
+    Number.isInteger(p.x) &&
+    Number.isInteger(p.y) &&
+    typeof p.vertical === 'boolean' &&
+    p.x >= 0 &&
+    p.y >= 0 &&
     p.x + (p.vertical ? 1 : word.length) <= 9 &&
     p.y + (p.vertical ? word.length : 1) <= 9 &&
     (!level.fixed.includes(index) || samePlacement(p, level.start[index]))
@@ -37,8 +40,9 @@ export function conflicts(a: string, p: Placement, b: string, q: Placement): boo
 }
 
 export function canPlace(level: Level, board: Placement[], index: number, to: Placement): boolean {
-  return fits(level, index, to) && board.every((p, i) =>
-    i === index || !conflicts(level.words[index], to, level.words[i], p),
+  return (
+    fits(level, index, to) &&
+    board.every((p, i) => i === index || !conflicts(level.words[index], to, level.words[i], p))
   )
 }
 
@@ -84,8 +88,9 @@ export function analyze(level: Level, board: Placement[]) {
       }
     }
   })
-  const won = valid && groups.length === 1 && shapeFor(level).every((row, y) =>
-    row.every((required, x) => required === occupied.has(y * 9 + x)),
-  )
+  const won =
+    valid &&
+    groups.length === 1 &&
+    shapeFor(level).every((row, y) => row.every((required, x) => required === occupied.has(y * 9 + x)))
   return { won, groups, crossings }
 }

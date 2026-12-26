@@ -10,8 +10,12 @@ const words = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElemen
 function pose(word: HTMLElement): Origin {
   const rect = word.getBoundingClientRect()
   const cell = Math.min(rect.width, rect.height)
-  return { ...center(rect), length: Math.max(rect.width, rect.height) - .19 * cell,
-    width: .81 * cell, angle: word.classList.contains('vertical') ? 90 : 0 }
+  return {
+    ...center(rect),
+    length: Math.max(rect.width, rect.height) - 0.19 * cell,
+    width: 0.81 * cell,
+    angle: word.classList.contains('vertical') ? 90 : 0,
+  }
 }
 
 export function returning(board: HTMLElement, kind: 'reset' | 'undo'): Flight {
@@ -23,9 +27,14 @@ export function returning(board: HTMLElement, kind: 'reset' | 'undo'): Flight {
     const a = center(ends[0].getBoundingClientRect())
     const b = center(ends[ends.length - 1].getBoundingClientRect())
     const length = Math.hypot(b.x - a.x, b.y - a.y)
-    const width = .81 * length / (ends.length - 1)
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, length: length + width,
-      width, angle: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI }
+    const width = (0.81 * length) / (ends.length - 1)
+    return {
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      length: length + width,
+      width,
+      angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+    }
   })
   return { kind, from }
 }
@@ -37,8 +46,13 @@ export function departing(dialog: HTMLDialogElement, id: number): Flight {
     glyph.closest('button')?.setAttribute('data-chosen', '')
     const from = Array.from(glyph.querySelectorAll('line'), line => {
       const rect = line.getBoundingClientRect()
-      const width = (line.getScreenCTM()?.a ?? 1) * .79
-      return { ...center(rect), length: Math.max(rect.width, rect.height) + width, width, angle: rect.height > rect.width ? 90 : 0 }
+      const width = (line.getScreenCTM()?.a ?? 1) * 0.79
+      return {
+        ...center(rect),
+        length: Math.max(rect.width, rect.height) + width,
+        width,
+        angle: rect.height > rect.width ? 90 : 0,
+      }
     })
     return { kind: 'preview', from }
   }
@@ -53,7 +67,10 @@ export function departing(dialog: HTMLDialogElement, id: number): Flight {
 // The native dialog remains modal only for its short exit. Repeated clicks
 // share one exit, and the continuation runs on animation finish or cancel.
 export function leave(dialog: HTMLDialogElement | null, flight: Flight | undefined, done: () => void) {
-  if (!dialog || reduced()) { done(); return }
+  if (!dialog || reduced()) {
+    done()
+    return
+  }
   if (dialog.dataset.leaving) return
   const duration = flight?.kind === 'next' ? 165 : 135
   dialog.dataset.leaving = flight?.kind ?? 'back'
@@ -61,11 +78,14 @@ export function leave(dialog: HTMLDialogElement | null, flight: Flight | undefin
     for (const band of dialog.querySelectorAll<HTMLElement>('[data-reveal] i')) {
       const box = band.getBoundingClientRect()
       const cut = (box.width - box.height) / 2
-      band.animate([{ clipPath: 'inset(0 0px round 100px)' }, { clipPath: 'inset(0 ' + cut + 'px round 100px)' }],
-        { duration, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })
+      band.animate([{ clipPath: 'inset(0 0px round 100px)' }, { clipPath: 'inset(0 ' + cut + 'px round 100px)' }], {
+        duration,
+        easing: 'cubic-bezier(.4,0,.6,1)',
+        fill: 'forwards',
+      })
     }
   }
-  const opacity = flight?.from.length ? .96 : 0
+  const opacity = flight?.from.length ? 0.96 : 0
   const exit = dialog.animate([{ opacity: 1 }, { opacity }], { duration, fill: 'forwards' })
   exit.finished.then(done, done)
 }
@@ -105,67 +125,104 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
     const src = from[i]
     const dx = (src?.x ?? middle.x) - to.x
     const dy = (src?.y ?? middle.y) - to.y
-    if (returning && (!src || (Math.hypot(dx, dy) < .5 && Math.abs(src.angle - to.angle) < .1))) return
+    if (returning && (!src || (Math.hypot(dx, dy) < 0.5 && Math.abs(src.angle - to.angle) < 0.1))) return
     const side = i % 2 ? 1 : -1
     const angle = src && kind !== 'next' ? src.angle - to.angle : side * 7
-    const across = src ? src.width / to.width : .6
-    const along = kind === 'next' && src ? across : src ? src.length / to.length : .25
-    const start = src ? 1 : .19
-    const arc = Math.min(to.width * .62, Math.hypot(dx, dy) * .16)
+    const across = src ? src.width / to.width : 0.6
+    const along = kind === 'next' && src ? across : src ? src.length / to.length : 0.25
+    const start = src ? 1 : 0.19
+    const arc = Math.min(to.width * 0.62, Math.hypot(dx, dy) * 0.16)
     const delay = (kind === 'intro' ? 43 : kind === 'undo' ? 0 : 24) * rank++
     const options = { duration, delay, fill: 'backwards' } as const
     const first = frame(dx * start, dy * start, angle, to.angle ? across : along, to.angle ? along : across)
-    const hop = frame(dx * start * .47 + side * arc * .46, dy * start * .47 - arc, angle * .47,
-      .55 + .45 * (to.angle ? across : along), .55 + .45 * (to.angle ? along : across))
-    animations.push(body.animate([
-      { transform: first, opacity: src ? .95 : 0, easing: 'cubic-bezier(.23,0,.56,.52)' },
-      { transform: hop, opacity: 1, offset: .32, easing: 'cubic-bezier(.18,.58,.29,1)' },
-      { transform: frame(-dx * .014, -dy * .014, -angle * .025, 1.036, 1.036), offset: .72, easing: glide },
-      { transform: frame(0, 0, 0, 1, 1) },
-    ], options))
+    const hop = frame(
+      dx * start * 0.47 + side * arc * 0.46,
+      dy * start * 0.47 - arc,
+      angle * 0.47,
+      0.55 + 0.45 * (to.angle ? across : along),
+      0.55 + 0.45 * (to.angle ? along : across),
+    )
+    animations.push(
+      body.animate(
+        [
+          { transform: first, opacity: src ? 0.95 : 0, easing: 'cubic-bezier(.23,0,.56,.52)' },
+          { transform: hop, opacity: 1, offset: 0.32, easing: 'cubic-bezier(.18,.58,.29,1)' },
+          { transform: frame(-dx * 0.014, -dy * 0.014, -angle * 0.025, 1.036, 1.036), offset: 0.72, easing: glide },
+          { transform: frame(0, 0, 0, 1, 1) },
+        ],
+        options,
+      ),
+    )
     if (kind === 'next' && src) {
       // Open the dot from its center. A uniform transform keeps the caps
       // round while the visible part of the strip grows to its full length.
-      const gap = to.width * .095 / .81
+      const gap = (to.width * 0.095) / 0.81
       const inset = (to.length - to.width) / 2 + gap
       const strip = body.querySelector('.strip')!
-      animations.push(strip.animate([
-        { clipPath: 'inset(' + gap + 'px ' + inset + 'px round 100px)' },
-        { clipPath: 'inset(' + gap + 'px ' + gap + 'px round 100px)', offset: .8 },
-        { clipPath: 'inset(-30px -30px round 100px)' },
-      ], { duration: 327, delay, easing: 'cubic-bezier(.42,0,.33,1)', fill: 'backwards' }))
+      animations.push(
+        strip.animate(
+          [
+            { clipPath: 'inset(' + gap + 'px ' + inset + 'px round 100px)' },
+            { clipPath: 'inset(' + gap + 'px ' + gap + 'px round 100px)', offset: 0.8 },
+            { clipPath: 'inset(-30px -30px round 100px)' },
+          ],
+          { duration: 327, delay, easing: 'cubic-bezier(.42,0,.33,1)', fill: 'backwards' },
+        ),
+      )
     }
     if (returning && angle) {
       // Counterrotate the type so the letters stay readable in flight.
       for (const face of body.querySelectorAll('.face')) {
-        animations.push(face.animate([
-          { rotate: -angle + 'deg', easing: 'cubic-bezier(.23,0,.56,.52)' },
-          { rotate: -.47 * angle + 'deg', offset: .32, easing: 'cubic-bezier(.18,.58,.29,1)' },
-          { rotate: .025 * angle + 'deg', offset: .72, easing: glide }, { rotate: '0deg' },
-        ], options))
+        animations.push(
+          face.animate(
+            [
+              { rotate: -angle + 'deg', easing: 'cubic-bezier(.23,0,.56,.52)' },
+              { rotate: -0.47 * angle + 'deg', offset: 0.32, easing: 'cubic-bezier(.18,.58,.29,1)' },
+              { rotate: 0.025 * angle + 'deg', offset: 0.72, easing: glide },
+              { rotate: '0deg' },
+            ],
+            options,
+          ),
+        )
       }
     } else if (!returning) {
       body.querySelectorAll('.face').forEach((letter, j) => {
-        animations.push(letter.animate([
-          { opacity: 0, scale: '.6' }, { opacity: 1, scale: '1.13', offset: .63 }, { opacity: 1, scale: '1' },
-        ], { duration: 180, delay: delay + (src ? 175 : 94) + j * 13, fill: 'backwards' }))
+        animations.push(
+          letter.animate(
+            [
+              { opacity: 0, scale: '.6' },
+              { opacity: 1, scale: '1.13', offset: 0.63 },
+              { opacity: 1, scale: '1' },
+            ],
+            { duration: 180, delay: delay + (src ? 175 : 94) + j * 13, fill: 'backwards' },
+          ),
+        )
       })
     }
   })
   if (!returning) {
     const edge = shell.querySelector<SVGPathElement>('.edge')!
-    const length = edge.getTotalLength() * shell.clientWidth / 900
-    animations.push(edge.animate([
-      { strokeDasharray: length + 'px', strokeDashoffset: length + 'px' },
-      { strokeDasharray: length + 'px', strokeDashoffset: '0px' },
-    ], { duration: 490, easing: 'cubic-bezier(.28,.52,.31,1)' }))
+    const length = (edge.getTotalLength() * shell.clientWidth) / 900
+    animations.push(
+      edge.animate(
+        [
+          { strokeDasharray: length + 'px', strokeDashoffset: length + 'px' },
+          { strokeDasharray: length + 'px', strokeDashoffset: '0px' },
+        ],
+        { duration: 490, easing: 'cubic-bezier(.28,.52,.31,1)' },
+      ),
+    )
   }
   const tool = shell.parentElement?.querySelector('.' + kind + '-action svg')
   if (tool) {
-    animations.push(tool.animate(kind === 'reset'
-      ? [{ rotate: '0deg' }, { rotate: '-375deg', offset: .8 }, { rotate: '-360deg' }]
-      : [{ translate: '0px' }, { translate: '-4px', offset: .35 }, { translate: '0px' }],
-      { duration, easing: glide }))
+    animations.push(
+      tool.animate(
+        kind === 'reset'
+          ? [{ rotate: '0deg' }, { rotate: '-375deg', offset: 0.8 }, { rotate: '-360deg' }]
+          : [{ translate: '0px' }, { translate: '-4px', offset: 0.35 }, { translate: '0px' }],
+        { duration, easing: glide },
+      ),
+    )
   }
   shell.addEventListener('pointerdown', cancel, true)
   shell.addEventListener('keydown', cancel, true)
@@ -178,8 +235,13 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
 export function land(shell: HTMLElement, index: number, vertical: boolean) {
   if (reduced()) return
   const body = words(shell)[index].querySelector('.word-body')!
-  body.animate([
-    { scale: '1 1' }, { scale: vertical ? '1.065 .968' : '.968 1.065', offset: .27 },
-    { scale: vertical ? '.974 1.013' : '1.013 .974', offset: .61 }, { scale: '1 1' },
-  ], { duration: 240, easing: 'ease-out' })
+  body.animate(
+    [
+      { scale: '1 1' },
+      { scale: vertical ? '1.065 .968' : '.968 1.065', offset: 0.27 },
+      { scale: vertical ? '.974 1.013' : '1.013 .974', offset: 0.61 },
+      { scale: '1 1' },
+    ],
+    { duration: 240, easing: 'ease-out' },
+  )
 }

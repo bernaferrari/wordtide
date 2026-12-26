@@ -51,15 +51,22 @@ type Wave = LightPulse & { start: number }
 
 export function createPrismPass(canvas: HTMLCanvasElement, warm: string, cool: string) {
   const gl = canvas.getContext('webgl', {
-    alpha: false, antialias: false, depth: false, stencil: false,
-    powerPreference: 'low-power', failIfMajorPerformanceCaveat: true,
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: 'low-power',
+    failIfMajorPerformanceCaveat: true,
   })
   if (!gl || gl.isContextLost()) return null
   const program = gl.createProgram()
   if (!program) return null
   for (const [i, source] of [vertex, fragment].entries()) {
     const shader = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)
-    if (!shader) { gl.deleteProgram(program); return null }
+    if (!shader) {
+      gl.deleteProgram(program)
+      return null
+    }
     gl.shaderSource(shader, source)
     gl.compileShader(shader)
     gl.attachShader(program, shader)
@@ -78,7 +85,9 @@ export function createPrismPass(canvas: HTMLCanvasElement, warm: string, cool: s
   gl.enableVertexAttribArray(pos)
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
-  const aspect = uniform('aspect'), drift = uniform('drift'), camera = uniform('camera')
+  const aspect = uniform('aspect'),
+    drift = uniform('drift'),
+    camera = uniform('camera')
   const rings = [uniform('wave'), uniform('echo')]
   const color = (hex: string) => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255)
   gl.uniform3fv(uniform('warm'), color(warm))
@@ -109,9 +118,9 @@ export function createPrismPass(canvas: HTMLCanvasElement, warm: string, cool: s
       waves.length = Math.min(2, waves.length)
     },
     draw(time: number, view: View) {
-      const t = time * .001
+      const t = time * 0.001
       gl.uniform3f(camera, view.x, view.y, view.zoom)
-      gl.uniform4f(drift, Math.sin(t * .26), Math.sin(t * .31), Math.sin(t * .22), Math.sin(t * .17))
+      gl.uniform4f(drift, Math.sin(t * 0.26), Math.sin(t * 0.31), Math.sin(t * 0.22), Math.sin(t * 0.17))
       let active = false
       for (let i = 0; i < 2; i++) {
         const w = waves[i]
@@ -121,10 +130,10 @@ export function createPrismPass(canvas: HTMLCanvasElement, warm: string, cool: s
           continue
         }
         active = true
-        const r = (w.win ? .72 : .58) * age * (2 - age)
-        const fade = Math.max(0, (age - .25) / .75)
+        const r = (w.win ? 0.72 : 0.58) * age * (2 - age)
+        const fade = Math.max(0, (age - 0.25) / 0.75)
         const power = Math.min(1, age * 8) * (1 - fade * fade * (3 - 2 * fade))
-        gl.uniform4f(rings[i], w.x, w.y, r, power * (w.win ? 1 : .68))
+        gl.uniform4f(rings[i], w.x, w.y, r, power * (w.win ? 1 : 0.68))
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       return active

@@ -20,8 +20,9 @@ export function alignedTurn(level: Level, board: Placement[], index: number) {
   const from = board[index]
   const word = level.words[index]
   const here = cells(word, from)
-  const fits = slotMoves(level, board, index).filter(({ to }) =>
-    to.vertical !== from.vertical && cells(word, to).some((p, i) => sameCell(p, here[i])))
+  const fits = slotMoves(level, board, index).filter(
+    ({ to }) => to.vertical !== from.vertical && cells(word, to).some((p, i) => sameCell(p, here[i])),
+  )
   return fits.length === 1 ? fits[0].to : null
 }
 

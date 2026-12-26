@@ -70,10 +70,13 @@ function crosswords(words, allowCycles = false) {
       )
       return
     }
+    // Recursive placements temporarily add cells. Snapshot this board once
+    // for all the remaining words so each search starts from the same anchors.
+    const anchors = [...board.values()]
     for (let index = 0; index < words.length; index++) {
       if (placed[index]) continue
       const word = words[index]
-      for (const anchor of [...board.values()]) {
+      for (const anchor of anchors) {
         if (anchor.crossed) continue
         const vertical = !anchor.vertical
         const step = vertical ? 32 : 1
@@ -221,10 +224,7 @@ function stage(words, target, number, seated) {
     start[seated] = anchor
     const ps = cells(words[seated], anchor)
     buffer = mask(ps.flatMap(neighbors))
-    const links = solution.reduce(
-      (sum, p, i) => sum + (i !== seated && mask(cells(words[i], p)) & mask(ps) ? 1 : 0),
-      0,
-    )
+    const links = solution.reduce((sum, p, i) => sum + (i !== seated && mask(cells(words[i], p)) & mask(ps) ? 1 : 0), 0)
     base = 1.1 * Math.hypot(center(ps, 'x') - 4, center(ps, 'y') - 4) - 1.5 * links
   }
   let beam = [{ start, buffer, score: base, cx: 0, cy: 0, rotations: 0, sites: 0 }]
@@ -237,7 +237,11 @@ function stage(words, target, number, seated) {
         const sector = Math.round((Math.atan2(s.cy, s.cx) * 4) / Math.PI) + 4
         const site = 1 << (sector % 8)
         const rotation = Number(s.p.vertical !== solution[i].vertical)
-        const score = (firstEmpty && i === indices[0] ? 25 * rotation : 0) + touching * 9 + Math.abs(distance - 4.25) * 1.5 + (s.p.vertical ? 0.45 : 0)
+        const score =
+          (firstEmpty && i === indices[0] ? 25 * rotation : 0) +
+          touching * 9 +
+          Math.abs(distance - 4.25) * 1.5 +
+          (s.p.vertical ? 0.45 : 0)
         return { ...s, score, rotation, site }
       })
     const next = []

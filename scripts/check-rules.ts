@@ -7,15 +7,24 @@ import type { Level, Placement } from '../src/game/types.ts'
 const across = (x: number, y: number): Placement => ({ x, y, vertical: false })
 const down = (x: number, y: number): Placement => ({ x, y, vertical: true })
 const level: Level = {
-  title: 'Test', line: '', words: ['TIDE', 'DRIFT', 'FOAM'],
+  title: 'Test',
+  line: '',
+  words: ['TIDE', 'DRIFT', 'FOAM'],
   start: [across(0, 1), down(4, 2), across(5, 7)],
   solution: [across(2, 2), down(4, 2), across(4, 5)],
   fixed: [],
 }
 const { start, solution } = level
 
-assert.deepEqual(cells('ABC', down(5, 4)), [{x: 5, y: 4}, {x: 5, y: 5}, {x: 5, y: 6}])
-assert.deepEqual(cells('XY', across(2, 1)), [{x: 2, y: 1}, {x: 3, y: 1}])
+assert.deepEqual(cells('ABC', down(5, 4)), [
+  { x: 5, y: 4 },
+  { x: 5, y: 5 },
+  { x: 5, y: 6 },
+])
+assert.deepEqual(cells('XY', across(2, 1)), [
+  { x: 2, y: 1 },
+  { x: 3, y: 1 },
+])
 assert(canPlace(level, start, 0, across(5, 8))) // Staging outside the outline.
 assert(canPlace(level, start, 0, across(5, 6))) // Adjacent to another word.
 assert(canPlace(level, start, 0, across(2, 2))) // Matching D.
@@ -28,7 +37,10 @@ assert(!canPlace(level, start, 1, down(1, 0)))
 assert(!canPlace({ ...level, fixed: [1] }, start, 1, down(3, 2)))
 assert.equal(analyze(level, start).groups.length, 3)
 assert(analyze(level, solution).won)
-assert.deepEqual(analyze(level, solution).crossings, [{ x: 4, y: 2 }, { x: 4, y: 5 }])
+assert.deepEqual(analyze(level, solution).crossings, [
+  { x: 4, y: 2 },
+  { x: 4, y: 5 },
+])
 assert.equal(getHint(level, solution), null)
 
 // Neither a translated crossword nor a connected ring entirely inside the
@@ -80,7 +92,7 @@ assert.equal(followHints(level, swapped), 4, 'A blocking cycle requires one temp
 let seed = 9321
 function random(size: number) {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-  return Math.floor(seed * size / 2 ** 32)
+  return Math.floor((seed * size) / 2 ** 32)
 }
 
 let tested = 0

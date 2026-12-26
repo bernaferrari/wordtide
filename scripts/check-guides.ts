@@ -12,25 +12,46 @@ const down = (x: number, y: number): Placement => ({ x, y, vertical: true })
 
 // Start slightly off-center on a letter and finish a little off the target,
 // as a player's finger would. All distances below are fractions of a cell.
-function drag(level: Level, board: Placement[], index: number, pivot: number, end: Pos,
-  pointerType: string, dx = .12, dy = -.14) {
+function drag(
+  level: Level,
+  board: Placement[],
+  index: number,
+  pivot: number,
+  end: Pos,
+  pointerType: string,
+  dx = 0.12,
+  dy = -0.14,
+) {
   const start = cells(level.words[index], board[index])[pivot]
   const size = pointerType === 'touch' ? 36 : 56
   const gesture = {
-    pointer: 1, index, pivot, size, dragging: true,
+    pointer: 1,
+    index,
+    pivot,
+    size,
+    dragging: true,
     origin: { x: 100 + size / 2, y: 120 + size / 2 },
-    x: 100 + (start.x + .4) * size, y: 120 + (start.y + .6) * size,
+    x: 100 + (start.x + 0.4) * size,
+    y: 120 + (start.y + 0.6) * size,
     targets: dragTargets(level, board, index, pivot),
   }
-  return getDrag(gesture, {
-    clientX: gesture.x + (end.x - start.x + dx) * size,
-    clientY: gesture.y + (end.y - start.y + dy) * size,
-    pointerType,
-  }, level, board)
+  return getDrag(
+    gesture,
+    {
+      clientX: gesture.x + (end.x - start.x + dx) * size,
+      clientY: gesture.y + (end.y - start.y + dy) * size,
+      pointerType,
+    },
+    level,
+    board,
+  )
 }
 
 const puzzle: Level = {
-  title: 'Gestures', line: '', words: ['TIDE', 'DRIFT', 'FOAM'], fixed: [],
+  title: 'Gestures',
+  line: '',
+  words: ['TIDE', 'DRIFT', 'FOAM'],
+  fixed: [],
   start: [across(0, 0), down(8, 1), across(5, 8)],
   solution: [across(2, 2), down(4, 2), across(4, 5)],
 }
@@ -44,11 +65,11 @@ for (const input of ['touch', 'mouse']) {
   // though the lower one will eventually have to be filled by FOAM.
   for (const slot of [solution[0], solution[2]]) {
     const end = cells('TIDE', slot)[2]
-    const result = drag(puzzle, start, 0, 2, end, input, .56, 0)
+    const result = drag(puzzle, start, 0, 2, end, input, 0.56, 0)
     assert(result.valid)
     assert.deepEqual(result.position, slot)
     assert.deepEqual(result.target, slot)
-    const distant = drag(puzzle, start, 0, 2, end, input, 0, .92)
+    const distant = drag(puzzle, start, 0, 2, end, input, 0, 0.92)
     assert(!samePlacement(distant.target, slot))
   }
   // Dragging a strip into a slot turns it even without a crossing.
@@ -88,14 +109,20 @@ assert(!drag(doubles, neighbor, 1, 3, { x: 5, y: 3.35 }, 'touch', 0, 0).target.v
 // A crossing can obscure the desired grab point. Offer the clickable
 // outline instead of asking the player to drag an unreachable letter.
 const covered: Level = {
-  title: 'Hidden source', line: '', words: ['TIDE', 'DRIFT', 'FOAM', 'ODD'], fixed: [],
+  title: 'Hidden source',
+  line: '',
+  words: ['TIDE', 'DRIFT', 'FOAM', 'ODD'],
+  fixed: [],
   start: [across(0, 6), down(4, 2), across(0, 8), down(2, 5)],
   solution: [...solution, down(5, 5)],
 }
 assert.deepEqual(guideMove(covered, covered.start)?.outline, { index: 0, to: solution[0] })
 
 const repeated: Level = {
-  title: 'Repeated letters', line: '', words: ['ALL', 'SEA', 'OIL'], fixed: [],
+  title: 'Repeated letters',
+  line: '',
+  words: ['ALL', 'SEA', 'OIL'],
+  fixed: [],
   start: [across(1, 3), across(0, 2), across(0, 4)],
   solution: [down(2, 2), across(0, 2), across(0, 4)],
 }
@@ -121,13 +148,23 @@ function checkEdges(level: Level, board: Placement[], index: number, to: Placeme
     for (const end of cells(word, to)) {
       if (otherCells.some(c => sameCell(c, end))) continue
       for (const pointerType of ['mouse', 'touch']) {
-        for (const offset of [-.38, .38]) {
+        for (const offset of [-0.38, 0.38]) {
           const x = start.x + (board[index].vertical ? offset : 0)
           const y = start.y + (board[index].vertical ? 0 : offset)
           const dx = end.x + (to.vertical ? offset : 0) - x
           const dy = end.y + (to.vertical ? 0 : -offset) - y
-          if (Math.hypot(dx, dy) < .5) continue
-          const g: Gesture = { pointer: 1, index, pivot, size: 1, origin: { x: 0, y: 0 }, x, y, targets, dragging: true }
+          if (Math.hypot(dx, dy) < 0.5) continue
+          const g: Gesture = {
+            pointer: 1,
+            index,
+            pivot,
+            size: 1,
+            origin: { x: 0, y: 0 },
+            x,
+            y,
+            targets,
+            dragging: true,
+          }
           const at = (t: number) => getDrag(g, { clientX: x + dx * t, clientY: y + dy * t, pointerType }, level, board)
           for (let step = 1; step < 8; step++) {
             const preview = at(step / 8)
@@ -178,5 +215,7 @@ for (const level of levels) {
   assert.equal(guideMove(level, board), null)
 }
 assert(drags && auto)
-console.log(`Tested ${drags} guided drags (${auto} auto-turns), ${turns} tap${turns === 1 ? '' : 's'}, and ${setups} setup moves.`)
+console.log(
+  `Tested ${drags} guided drags (${auto} auto-turns), ${turns} tap${turns === 1 ? '' : 's'}, and ${setups} setup moves.`,
+)
 console.log(`Checked ${edgeDrops} off-center drops on unambiguous target cells.`)

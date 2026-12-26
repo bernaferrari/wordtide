@@ -37,7 +37,9 @@ function syncPlayback() {
   } else {
     // Discard delayed celebration bubbles before suspending the audio clock.
     for (const voice of voices) voice.stop(context.currentTime + 0.06)
-    suspendTimer = window.setTimeout(() => { void context.suspend() }, 80)
+    suspendTimer = window.setTimeout(() => {
+      void context.suspend()
+    }, 80)
   }
 }
 
@@ -123,11 +125,21 @@ export function playSound(event: Cue): void {
   if (!enabled || !effectsGain || document.hidden || !mixer) return
   const bus = mixer
   switch (event) {
-    case 'tap': bubble(bus, 440, 315, 0.08, 0.055); break
-    case 'pick': bubble(bus, 340, 625, 0.112, 0.065); break
-    case 'drop': bubble(bus, 450, 230, 0.15, 0.095); break
-    case 'undo': bubble(bus, 610, 325, 0.18, 0.074); break
-    case 'error': bubble(bus, 245, 142, 0.22, 0.108); break
+    case 'tap':
+      bubble(bus, 440, 315, 0.08, 0.055)
+      break
+    case 'pick':
+      bubble(bus, 340, 625, 0.112, 0.065)
+      break
+    case 'drop':
+      bubble(bus, 450, 230, 0.15, 0.095)
+      break
+    case 'undo':
+      bubble(bus, 610, 325, 0.18, 0.074)
+      break
+    case 'error':
+      bubble(bus, 245, 142, 0.22, 0.108)
+      break
     case 'page':
       bubble(bus, 410, 235, 0.16, 0.047)
       bubble(bus, 305, 495, 0.13, 0.036, 0.06)
@@ -144,11 +156,11 @@ export function playSound(event: Cue): void {
       break
     case 'rotate':
       bubble(bus, 305, 435, 0.11, 0.067)
-      bubble(bus, 400, 795, 0.10, 0.049, 0.049)
+      bubble(bus, 400, 795, 0.1, 0.049, 0.049)
       break
     case 'hint':
-      bubble(bus, 715, 1040, 0.20, 0.044)
-      bubble(bus, 440, 705, 0.25, 0.050, 0.112)
+      bubble(bus, 715, 1040, 0.2, 0.044)
+      bubble(bus, 440, 705, 0.25, 0.05, 0.112)
       break
     case 'match':
       bubble(bus, 155, 260, 0.28, 0.049)
