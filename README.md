@@ -1,8 +1,8 @@
-# Wordtide
+# Letterdrift
 
-Wordtide is a free React and TypeScript word game. A letter arrives from three summers in the future. Each crossword reveals one line of an original story. After the last line, you can keep playing for as long as you like.
+Letterdrift is a free React and TypeScript word game. A letter arrives from three summers in the future. Each crossword reveals one line of an original story. After the last line, you can keep playing for as long as you like.
 
-Open **Wordtide.html** in a browser to play offline. The game saves progress on this device. Switching browsers, moving the offline file, or switching from the local server to the offline file can start a separate save.
+Open **Letterdrift.html** in a browser to play offline. The game saves progress on this device. Switching browsers, moving the offline file, or switching from the local server to the offline file can start a separate save.
 
 ## Play
 
@@ -40,7 +40,7 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 | `npm run lint`            | Runs Oxlint with warnings treated as errors.                                                                                         |
 | `npm run format`          | Formats source and documentation with Oxfmt. Use `npm run format:check` to verify without writing.                                   |
 | `npm run build`           | Type-checks the app and writes the static site to `dist/`.                                                                           |
-| `npm run portable`        | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded.                    |
+| `npm run portable`        | Builds the site and regenerates the offline `Letterdrift.html` with art, fonts, audio, and license notices embedded.                 |
 | `npm test`                | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
 | `npm run test:game`       | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
 | `npm run test:drops`      | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |

@@ -288,8 +288,8 @@ function App() {
       </div>
       <header className="topbar" inert={!!modal}>
         <div className="brand">
-          <img src="./wave.svg" alt="" />
-          Wordtide
+          <img src="./letterdrift.svg" alt="" />
+          Letterdrift
         </div>
         <div className="options">
           <button

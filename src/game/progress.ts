@@ -3,6 +3,7 @@ import { levels } from './levels.ts'
 import { analyze, canPlace } from './rules.ts'
 import type { Level, Placement } from './types.ts'
 
+// Keep the original key so returning players retain their games and preferences.
 const storageKey = 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
 const edition = 'letters'

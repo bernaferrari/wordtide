@@ -29,7 +29,7 @@ const sizes = [
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce', offline: true, hasTouch: true })
-  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
+  await page.goto(new URL('../Letterdrift.html', import.meta.url).href)
   const click = name => page.getByRole('button', { name, exact: true }).click()
   await click('Mute sound')
   await page.evaluate(() => document.fonts.ready)
@@ -77,7 +77,7 @@ try {
       assert.deepEqual(overflow, [], surface + ' at ' + width + '×' + height + ' overflowed ' + overflow.join(', '))
     }
   }
-  await check('Puzzle', '.toolbar, .heading, .guidance, .board')
+  await check('Puzzle', '.brand, .options, .toolbar, .heading, .guidance, .board')
   await click('How to play')
   await check('Help', '.help, .mix, .guide-switch, .help .primary')
   await click('Got it')
