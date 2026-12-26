@@ -17,7 +17,15 @@ const storageKey = book
         ? 'letterdrift.variations.1'
         : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
-const edition = book ? book.id + '.' + levels.length : 'crossings'
+// Only the new translation-specific deals need to restart. Completion
+// and the journal are independent of the coordinates saved for a board.
+const reworded =
+  book?.id === 'genesis'
+    ? [9, 16, 18, 21, 25, 27, 31, 35, 38, 39, 48]
+    : book?.id === 'genesis-pt'
+      ? [16, 18, 21, 28, 33, 34, 39, 43]
+      : undefined
+const edition = book ? book.id + '.' + levels.length + (reworded ? '.2' : '') : 'crossings'
 const newOutlines = new Set([7, 14, 22, 32, 39, 41, 46])
 const redesigned = new Set([10, 13, 14, 18, 20, 24, 26, 28, 29, 35, 37, 39, 40, 41, 45, 46, 47, 48])
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
@@ -81,6 +89,15 @@ function loadGame(): Progress {
       data.edition = edition
     }
     if (!Number.isSafeInteger(data.freeRound) || data.freeRound < 0) data.freeRound = 0
+    if (book && reworded && data.edition === book.id + '.48') {
+      for (const number of reworded) delete data.games[number - 1]
+      // The word counts and remix order did not change with the translation.
+      if (data.games[freeSlot]) {
+        const source = freePlay(data.freeRound).title
+        if (reworded.some(n => levels[n - 1].title === source)) delete data.games[freeSlot]
+      }
+      data.edition = edition
+    }
     const games: Progress['games'] = {}
     const readings: number[][] = []
     for (const [id, other] of otherReadings.entries()) {

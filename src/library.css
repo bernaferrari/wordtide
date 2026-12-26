@@ -649,21 +649,29 @@ a.journal-toggle {
 .passage summary::-webkit-details-marker {
   display: none;
 }
-.passage[open] summary svg {
+.passage[open] > summary svg {
   transform: rotate(180deg);
 }
 .passage blockquote {
-  margin: 0 auto 1em;
+  margin: 0 auto;
   max-width: 32em;
   font: 400 clamp(16px, 2vh, 21px)/1.55 var(--display);
   color: #fffbf2;
   text-wrap: pretty;
 }
-.passage cite {
-  display: block;
-  margin-top: 0.5em;
+.translation {
+  max-width: 37em;
+  margin: 0 auto 1em;
+  font-size: max(13px, 0.94em);
   color: #cbc9eb;
-  font: 400 0.8em/1.4 var(--display);
+}
+.translation summary {
+  color: inherit;
+}
+.translation div {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  padding-bottom: 0.75em;
 }
 @media (max-height: 540px) and (min-width: 510px) {
   .win .passage {

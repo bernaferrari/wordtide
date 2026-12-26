@@ -1,8 +1,8 @@
 import type { Chapter, Page } from './catalog.ts'
 import verses from './scripture.json' with { type: 'json' }
 
-// Verse text from the public-domain World English Bible Updated (engwebp)
-// and Bíblia Portuguesa Mundial (porbrbsl, in revision). See README for sources.
+// Local quotations from the Christian Standard Bible and Bíblia Livre
+// (Almeida, February 2018). See the copyright notice in copyright.ts and README.
 const names = {
   GEN: ['Genesis', 'Gênesis'],
   EXO: ['Exodus', 'Êxodo'],
@@ -56,8 +56,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
     scenes: [
       [
         'GEN 7:12',
-        ['Forty Nights', 'It rained on the earth forty days and forty nights.', 'RAINED DAYS NIGHTS'],
-        ['Quarenta noites', 'E choveu sobre a terra quarenta dias e quarenta noites.', 'SOBRE TERRA DIAS'],
+        ['Forty Nights', 'the rain fell on the earth forty days and forty nights.', 'RAIN FELL EARTH'],
+        ['Quarenta noites', 'E houve chuva sobre a terra quarenta dias e quarenta noites.', 'SOBRE TERRA DIAS'],
       ],
       [
         'GEN 8:1',
@@ -93,7 +93,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ['Seven Days', 'Seven more days. This time the dove did not come back.', 'MORE TIME DOVE'],
         [
           'Sete dias',
-          'Ele esperou ainda outros sete dias, e soltou a pomba; e ela não voltou mais para ele.',
+          'E esperou ainda outros sete dias, e enviou a pomba, a qual não voltou já mais a ele.',
           'DIAS POMBA MAIS',
         ],
       ],
@@ -101,13 +101,13 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         'GEN 9:13',
         [
           'The Promise',
-          'I set my rainbow in the cloud, and it will be a sign of a covenant between me and the earth.',
-          'RAINBOW CLOUD SIGN EARTH',
+          'I have placed my bow in the clouds, and it will be a sign of the covenant between me and the earth.',
+          'HAVE PLACED CLOUDS SIGN',
         ],
         [
           'A aliança',
-          'Coloco o meu arco-íris na nuvem, e ele será um sinal de uma aliança entre mim e a terra.',
-          'NUVEM SERÁ SINAL ENTRE',
+          'Meu arco porei nas nuvens, o qual será por sinal de aliança entre mim e a terra.',
+          'ARCO POREI QUAL SINAL',
         ],
       ],
     ],
@@ -128,8 +128,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       ],
       [
         'EXO 14:14',
-        ['Stand Still', 'The LORD will fight for you, and you shall be still.', 'LORD FIGHT SHALL STILL'],
-        ['Aquietem-se', 'O SENHOR lutará por vocês, e vocês ficarão quietos.', 'SENHOR LUTARÁ FICARÃO QUIETOS'],
+        ['Stand Still', 'The LORD will fight for you, and you must be quiet.', 'LORD WILL FIGHT QUIET'],
+        ['Aquietem-se', 'O SENHOR lutará por vós, e vós ficai quietos.', 'SENHOR LUTARÁ FICAI QUIETOS'],
       ],
       [
         'EXO 14:15',
@@ -147,8 +147,12 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       ],
       [
         'EXO 14:20',
-        ['Night Watch', 'There was the cloud and the darkness, yet it gave light by night.', 'CLOUD YET LIGHT NIGHT'],
-        ['Vigília', 'Havia a nuvem e a escuridão, mas ela iluminava a noite.', 'HAVIA NUVEM MAS NOITE'],
+        [
+          'Night Watch',
+          'There was cloud and darkness, it lit up the night, and neither group came near the other all night long.',
+          'CLOUD GROUP CAME NEAR',
+        ],
+        ['Vigília', 'era nuvem e trevas para aqueles, e iluminava a Israel de noite', 'NUVEM TREVAS ISRAEL NOITE'],
       ],
       [
         'EXO 14:21',
@@ -182,17 +186,17 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
     scenes: [
       [
         'PSA 23:1',
-        ['My Shepherd', 'The LORD is my shepherd; I shall lack nothing.', 'LORD SHALL LACK NOTHING'],
-        ['Meu pastor', 'O SENHOR é o meu pastor; nada me faltará.', 'SENHOR PASTOR NADA FALTARÁ'],
+        ['My Shepherd', 'The LORD is my shepherd; I have what I need.', 'THE LORD WHAT NEED'],
+        ['Meu pastor', 'O SENHOR é meu pastor, nada me faltará.', 'SENHOR PASTOR NADA FALTARÁ'],
       ],
       [
         'PSA 23:2',
         ['Green Pastures', 'In green fields he makes a place for me to lie down and rest.', 'GREEN MAKES PLACE LIE'],
-        ['Verde', 'Em pastos verdes, ele me faz deitar para descansar.', 'PASTOS VERDES FAZ DEITAR'],
+        ['Verde', 'Ele me faz deitar em verdes pastos', 'PASTOS VERDES FAZ DEITAR'],
       ],
       [
         'PSA 23:2',
-        ['Quiet Water', 'He leads me beside still waters.', 'LEADS BESIDE STILL WATERS'],
+        ['Quiet Water', 'he leads me beside quiet waters.', 'LEADS BESIDE QUIET WATERS'],
         ['Águas calmas', 'Ele me guia até a beira de um rio de águas calmas.', 'ATÉ BEIRA RIO ÁGUAS'],
       ],
       [
@@ -200,8 +204,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ['The Path', 'He restores my soul and guides my steps along the right path.', 'SOUL STEPS ALONG RIGHT PATH'],
         [
           'O caminho',
-          'Ele restaura a minha alma. Ele me guia pelos caminhos da justiça por amor do seu nome.',
-          'MINHA ALMA GUIA PELOS AMOR',
+          'Ele restaura minha alma; guia-me pelas veredas de justiça por causa de seu nome.',
+          'MINHA ALMA GUIA PELAS NOME',
         ],
       ],
       [
@@ -216,14 +220,14 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'PSA 23:4',
         ['Beside Me', 'Your rod and your staff bring me comfort as I walk.', 'ROD STAFF BRING COMFORT'],
-        ['Ao meu lado', 'A tua vara e o teu cajado, eles me consolam.', 'TUA VARA TEU CAJADO'],
+        ['Ao meu lado', 'tua vara e teu cajado me confortam.', 'TUA VARA TEU CAJADO'],
       ],
       [
         'PSA 23:5',
         [
           'At the Table',
-          'You prepare a table before me in the presence of my enemies. You anoint my head with oil. My cup runs over.',
-          'BEFORE ANOINT HEAD RUNS OVER',
+          'You prepare a table before me in the presence of my enemies; you anoint my head with oil; my cup overflows.',
+          'PREPARE ENEMIES HEAD OIL CUP',
         ],
         [
           'À mesa',
@@ -256,8 +260,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ['Evening', 'At dusk Jesus said to them, “Let’s go over to the other side.”', 'JESUS SAID THEM OVER SIDE'],
         [
           'Anoitecer',
-          'Naquele dia, ao cair da tarde, ele lhes disse: “Passemos para o outro lado.”',
-          'CAIR TARDE LHES DISSE LADO',
+          'E naquele dia, vindo o entardecer, disse-lhes: “Passemos para o outro lado”.',
+          'DIA VINDO DISSE OUTRO LADO',
         ],
       ],
       [
@@ -265,13 +269,13 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         ['The Crossing', 'They left the crowd and took Jesus with them in the boat.', 'LEFT TOOK WITH BOAT'],
         [
           'Travessia',
-          'Deixando a multidão, eles levaram Jesus consigo no barco em que ele já estava.',
-          'LEVARAM JESUS CONSIGO BARCO',
+          'E eles, deixando a multidão, o levaram consigo como estava, no barco',
+          'LEVARAM CONSIGO ESTAVA BARCO',
         ],
       ],
       [
         'MAR 4:36',
-        ['In Company', 'Other small boats were also with him.', 'OTHER SMALL BOATS WERE ALSO'],
+        ['In Company', 'And other boats were with him.', 'OTHER BOATS WERE WITH HIM'],
         ['Companhia', 'Outros barcos pequenos iam com eles pelo mesmo mar.', 'OUTROS BARCOS IAM MESMO MAR'],
       ],
       [
@@ -298,26 +302,30 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       ],
       [
         'MAR 4:38',
-        ['Awake', 'Teacher, don’t you care that we are dying?', 'TEACHER CARE THAT WE ARE'],
+        [
+          'Awake',
+          'So they woke him up and said to him, “Teacher! Don’t you care that we’re going to die?”',
+          'WOKE AND CARE GOING DIE',
+        ],
         ['O grito', 'Mestre, não te importas que pereçamos?', 'MESTRE NÃO TE IMPORTAS QUE'],
       ],
       [
         'MAR 4:39',
         [
           'A Great Calm',
-          'He awoke and rebuked the wind, and said to the sea, “Peace! Be still!” The wind ceased and there was a great calm.',
-          'AWOKE SAID PEACE STILL CALM',
+          'He got up, rebuked the wind, and said to the sea, “Silence! Be still!” The wind ceased, and there was a great calm.',
+          'SAID STILL THERE GREAT CALM',
         ],
         [
           'A calmaria',
-          'Ele despertou, repreendeu o vento e disse ao mar: “Paz! Aquiete-se!” O vento cessou e houve grande calmaria.',
-          'ELE DISSE MAR PAZ HOUVE',
+          'E ele, despertando, repreendeu o vento, e disse ao mar: “Cala-te, aquieta-te!” E o vento se aquietou, e houve grande bonança.',
+          'ELE DISSE MAR CALA HOUVE',
         ],
       ],
       [
         'MAR 4:41',
-        ['Who Is This?', 'Who then is this, that even the wind and the sea obey him?', 'WHO EVEN WIND SEA OBEY'],
-        ['Quem é este?', 'Quem é este, que até o vento e o mar lhe obedecem?', 'QUEM ESTE ATÉ VENTO MAR'],
+        ['Who Is This?', 'Who then is this? Even the wind and the sea obey him!', 'WHO EVEN WIND SEA OBEY'],
+        ['Quem é este?', 'Mas quem é este, que até o vento e o mar lhe obedecem?', 'QUEM ESTE ATÉ VENTO MAR'],
       ],
     ],
   },
@@ -347,7 +355,7 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
       [
         'LUK 24:5',
         ['A Question', 'The two men asked, “Why do you seek the living among the dead?”', 'TWO ASKED SEEK AMONG DEAD'],
-        ['Uma pergunta', 'Por que vocês buscam entre os mortos aquele que vive?', 'VOCÊS BUSCAM ENTRE MORTOS AQUELE'],
+        ['Uma pergunta', 'Por que buscais entre os mortos aquele que vive?', 'BUSCAIS ENTRE MORTOS AQUELE VIVE'],
       ],
       [
         'LUK 24:6',
@@ -405,8 +413,8 @@ const journey: { titles: [string, string]; art: number; subject: Chapter['subjec
         'LUK 24:31',
         [
           'Open Eyes',
-          'Their eyes were opened and they recognized him; then he vanished out of their sight.',
-          'EYES WERE THEY HIM THEN OUT SIGHT',
+          'Then their eyes were opened, and they recognized him, but he disappeared from their sight.',
+          'EYES WERE THEY HIM THEN BUT SIGHT',
         ],
         [
           'Olhos abertos',

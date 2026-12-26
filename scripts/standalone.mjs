@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve, dirname, extname } from 'node:path'
 import assert from 'node:assert/strict'
+import { csbNotice, almeidaNotice } from '../src/books/copyright.ts'
 
 const root = resolve('dist')
 const types = { '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }
@@ -32,7 +33,7 @@ html = html
   .replace(/^\s*<link rel="preload"[^>]+>/gm, '')
   .replace(cssTag[0], () => '<style>' + css + '</style>')
   .replace(jsTag[0], () => '<script type="module">' + js + '</script>')
-const licenses = await readFile(resolve(root, 'licenses.txt'), 'utf8')
+const licenses = [csbNotice, almeidaNotice, await readFile(resolve(root, 'licenses.txt'), 'utf8')].join('\n\n')
 html = html.replace('</body>', () => '<script type="text/plain" id="licenses">' + licenses + '</script>\n  </body>')
 await writeFile('Wordtide.html', html)
 console.log('Created Wordtide.html for offline play.')

@@ -13,6 +13,9 @@ try {
     offline: true,
   })
   const errors = []
+  page.on('request', request => {
+    if (/^https?:/.test(request.url())) errors.push(request.url())
+  })
   page.on('pageerror', e => {
     errors.push(e.message)
     console.error(e.message)
@@ -90,7 +93,7 @@ try {
         level.words.join('').split('').sort(),
       )
       if (level.scripture) {
-        const summary = win.locator('.passage summary')
+        const summary = win.locator('.passage > summary')
         assert((await summary.textContent()).includes(level.passage))
         assert.equal(
           (await summary.textContent()).startsWith(pt ? 'Inspirado em' : 'Inspired by'),
@@ -98,7 +101,16 @@ try {
         )
         await summary.tap()
         const verse = win.locator('blockquote')
-        assert((await verse.textContent()).startsWith(level.scripture))
+        assert.equal(await verse.textContent(), level.scripture)
+        const credit = win.locator('.translation summary')
+        assert((await credit.textContent()).includes(pt ? 'BLIVRE' : 'CSB'))
+        if (i === 0) {
+          await credit.tap()
+          const notice = win.locator('.translation div')
+          assert(await notice.isVisible())
+          assert((await notice.textContent()).includes(pt ? 'Diego Santos' : 'Holman Bible Publishers'))
+          await credit.tap()
+        }
         assert(await verse.isVisible())
         if ([8, 31, 38, 47].includes(i)) await shot(book.id + '-verse-' + i)
         await summary.tap()
@@ -113,9 +125,9 @@ try {
     if (levels[0].scripture) {
       for (const [index, chapter] of book.chapters.entries()) {
         if (index) await page.keyboard.press('ArrowRight')
-        const entries = page.locator('.journal details')
+        const entries = page.locator('.journal .passage')
         assert.equal(await entries.count(), chapter.pages.length)
-        await entries.first().locator('summary').tap()
+        await entries.first().locator(':scope > summary').tap()
         assert((await entries.first().locator('blockquote').textContent()).startsWith(chapter.pages[0][4]))
       }
     }
@@ -135,6 +147,24 @@ try {
   for (const book of books.filter(b => b.chapters.length > 1)) {
     const levels = bookLevels(book)
     const key = 'wordtide.book.' + book.id + '.1'
+    // Simulate the original 48-level release. Level 16 was redealt in both
+    // languages. Its completion stays in the journal and level 15 keeps undo.
+    await page.evaluate(
+      ({ key, id }) => {
+        const saved = JSON.parse(localStorage.getItem(key))
+        saved.edition = id + '.48'
+        saved.current = 15
+        localStorage.setItem(key, JSON.stringify(saved))
+      },
+      { key, id: book.id },
+    )
+    await page.goto(url.href + '?book=' + book.id)
+    await page.getByRole('heading', { name: levels[15].title, exact: true }).waitFor()
+    await menu()
+    const upgraded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+    assert.equal(upgraded.solved.length, 48)
+    assert(upgraded.games[14].history.length)
+    assert(!upgraded.games[15])
     await page.evaluate(
       ({ key, edition, board }) => {
         const saved = JSON.parse(localStorage.getItem(key))
@@ -147,7 +177,7 @@ try {
       },
       { key, edition: book.id, board: levels[8].solution },
     )
-    await page.goto(url.href + '?book=' + book.id)
+    await page.reload()
     await page.getByRole('heading', { name: levels[8].title, exact: true }).waitFor()
     await menu()
     await page.keyboard.press('ArrowLeft')
