@@ -1,5 +1,9 @@
 import type { Level, Placement } from './types.ts'
 
+// Only the outlined puzzles have a margin below the nine-row target.
+// Open boards (including the editor) use every square as part of the game.
+export const playRows = (level: Level) => (level.openWater || level.stars ? 9 : 11)
+
 // A link stores two word indices. The shared letter stays put relative to
 // both strips, even when they exchange the across and down directions.
 export function partner(level: Level, index: number, to: Placement) {
@@ -37,6 +41,6 @@ export function clampPair(level: Level, index: number, p: Placement) {
   const { to } = pair
   const n = level.words[pair.index].length
   const x = Math.max(0, Math.min(to.x, to.vertical ? 8 : 9 - n))
-  const y = Math.max(0, Math.min(to.y, to.vertical ? 9 - n : 8))
+  const y = Math.max(0, Math.min(to.y, playRows(level) - (to.vertical ? n : 1)))
   return { ...p, x: p.x + (x - to.x), y: p.y + (y - to.y) }
 }

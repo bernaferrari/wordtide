@@ -7,7 +7,7 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 ## Play
 
 - Fill the outline exactly. Each dot holds one letter. Where two words cross, their letters must match.
-- Grab a word by any letter. Drag it over a slot and release when the word lights up and snaps into place. Guided play also lights up possible slots from a distance. It turns to fit when the crossings match. You can pull away to set a word aside.
+- Grab a word by any letter. Drag it over a slot and release when the word lights up and snaps into place. Guided play also lights up possible slots from a distance. It turns to fit when the crossings match. There are two extra rows of space below the puzzle where you can set words aside without covering the outline.
 - Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first two puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.

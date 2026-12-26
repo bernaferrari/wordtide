@@ -1,4 +1,4 @@
-import { clampPair, partner } from './pieces.ts'
+import { clampPair, partner, playRows } from './pieces.ts'
 import { canPlace, cells, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { bounded, keyOf, sameCell } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
@@ -61,11 +61,15 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   const floating = clampPair(
     level,
     index,
-    bounded(word, {
-      x: letter.x - (from.vertical ? 0 : pivot),
-      y: letter.y - (from.vertical ? pivot : 0),
-      vertical: from.vertical,
-    }),
+    bounded(
+      word,
+      {
+        x: letter.x - (from.vertical ? 0 : pivot),
+        y: letter.y - (from.vertical ? pivot : 0),
+        vertical: from.vertical,
+      },
+      playRows(level),
+    ),
   )
   const travel = Math.hypot(event.clientX - x, event.clientY - y) / size
   const elapsed =
@@ -80,7 +84,11 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   let insideSlot = false
   const free = level.openWater || level.stars
   let snapped: Placement | undefined
+  // A deliberate pull below the last row must beat a fast snap to the
+  // bottom of the outline, even if the strip still overlaps it.
+  const parking = !free && pointer.y >= 8.75 && letter.y >= 8.65
   for (const { to, grip, crossings } of targets) {
+    if (parking) break
     const turns = to.vertical !== from.vertical
     // Pulling a hinge letter into its own slot also works with a short
     // stroke. Elsewhere, ignore small wobbles near perpendicular slots.

@@ -513,3 +513,50 @@
     opacity: 0.18;
   }
 }
+
+/* Keep the SVG and its coordinate system square. Reuse the open area
+   before the controls for two more rows of movable strips. */
+@media (min-height: 541px), (orientation: portrait) {
+  .play:has(> .board-shell[data-parking]) {
+    --reserve: 178px;
+    --subtitle: 0px;
+    --cell: min(calc(var(--grid) / 9), calc((var(--height) - var(--reserve) - var(--subtitle)) / 11));
+  }
+  .play:has(> .board-shell[data-parking]) .heading {
+    margin-bottom: clamp(17px, 3svh, 52px);
+  }
+  .play:has(.heading .stage-name) {
+    --subtitle: 25px;
+  }
+  .board-shell[data-parking] .board {
+    width: calc(9 * var(--cell));
+    height: calc(9 * var(--cell));
+  }
+}
+@media (max-width: 840px) and (orientation: portrait), (max-width: 680px) and (min-height: 541px) {
+  .play:has(> .board-shell[data-parking]) {
+    --reserve: calc(var(--topbar-height) + clamp(164px, 24svh, 210px));
+  }
+}
+.board-shell[data-parking] .board::before {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(2 * var(--cell));
+}
+.board-shell[data-parking] + .under-board {
+  margin-top: calc(2 * var(--cell) + 5px);
+  gap: clamp(6px, 1.4svh, 18px);
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .scene:has(.board-shell[data-parking]) {
+    --grid: min(45vw, calc((var(--height) - 58px) * 0.8));
+  }
+  .board-shell[data-parking] {
+    margin-bottom: calc(2 * var(--cell));
+  }
+  .board-shell[data-parking] + .under-board {
+    margin-top: 26px;
+    gap: 29px;
+  }
+}

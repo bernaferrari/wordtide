@@ -29,7 +29,11 @@ assert.deepEqual(cells('XY', across(2, 1)), [
 assert(canPlace(level, start, 0, across(5, 8))) // Staging outside the outline.
 assert(canPlace(level, start, 0, across(5, 6))) // Adjacent to another word.
 assert(canPlace(level, start, 0, across(2, 2))) // Matching D.
-for (const to of [across(6, 8), down(5, 6), across(-1, 1), across(1.1, 2)]) {
+assert(canPlace(level, start, 0, down(2, 7)))
+assert(canPlace(level, start, 0, across(0, 10)))
+assert(!canPlace({ ...level, openWater: true }, start, 0, down(2, 6)))
+assert(!canPlace({ ...level, stars: [] }, start, 0, across(0, 9)))
+for (const to of [across(6, 8), down(2, 8), across(0, 11), across(-1, 1), across(1.1, 2)]) {
   assert(!canPlace(level, start, 0, to))
 }
 assert(!canPlace(level, start, 0, down(4, 2))) // Parallel overlap.
@@ -135,7 +139,7 @@ for (const puzzle of levels) {
     tested++
     for (let i = 0; i < 100; i++) {
       const index = random(board.length)
-      const to = (random(2) ? across : down)(random(9), random(9))
+      const to = (random(2) ? across : down)(random(9), random(11))
       if (canPlace(puzzle, board, index, to)) board = placed(puzzle, board, index, to)
     }
   }

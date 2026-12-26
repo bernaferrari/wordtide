@@ -1,4 +1,4 @@
-import { partner } from './pieces.ts'
+import { partner, playRows } from './pieces.ts'
 import { waterHint } from './water.ts'
 import { analyze, canPlace, cells, conflicts, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { shapeFor } from './shapes.ts'
@@ -83,13 +83,13 @@ export function getHint(level: Level, board: Placement[]): Move | null {
     const count = blocks(level, target, index, from)
     if (!count) continue
     for (const vertical of [false, true]) {
-      for (let y = 0; y < 9; y++) {
+      for (let y = 0; y < playRows(level); y++) {
         for (let x = 0; x < 9; x++) {
           const to = { x, y, vertical }
           if (!canPlace(level, board, index, to)) continue
           const freed = count - blocks(level, target, index, to)
           if (freed <= 0) continue
-          const outside = cells(level.words[index], to).every(p => !mask[p.y][p.x])
+          const outside = cells(level.words[index], to).every(p => !mask[p.y]?.[p.x])
           const score = freed * 100 + (outside ? 40 : 0) - distance(from, to)
           if (score > bestScore) {
             bestScore = score

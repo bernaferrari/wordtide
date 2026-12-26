@@ -272,6 +272,47 @@ async function play(touch) {
   await move(dawn([4.1, 4]))
   await release()
   await check('GONE', 'across from row 5, column 4', 'finish after lost capture')
+  // Recreate First Light Again with TIDE and PAPER stacked along the
+  // lower edge. Both can wait below the board without touching a control.
+  await page.evaluate(() => {
+    const key = 'wordtide.progress.1'
+    const save = JSON.parse(localStorage.getItem(key))
+    save.current = 47
+    save.games[47] = {
+      history: [],
+      board: [
+        [0, 7],
+        [7, 0, 1],
+        [2, 2],
+        [8, 6, 1],
+        [2, 4, 1],
+        [1, 8],
+      ].map(([x, y, v]) => ({ x, y, vertical: !!v })),
+    }
+    localStorage.setItem(key, JSON.stringify(save))
+  })
+  await page.reload()
+  await page.getByRole('heading', { name: 'First Light Again' }).waitFor()
+  await settle()
+  const bottom = await grid()
+  await drag(bottom([3, 8]), bottom([4, 10]))
+  await check('PAPER', 'across from row 11, column 3', 'park in lower row')
+  await drag(bottom([2, 7]), bottom([4, 9]))
+  await check('TIDE', 'across from row 10, column 3', 'park in upper row')
+  await page.reload()
+  await page.getByRole('heading', { name: 'First Light Again' }).waitFor()
+  await settle()
+  await check('PAPER', 'across from row 11, column 3', 'keep parked position on reload')
+  const paper = await word('PAPER').boundingBox()
+  const controls = await page.locator('.guidance').boundingBox()
+  assert(paper.y + paper.height < controls.y)
+  await drag(bottom([4, 10]), bottom([3, 8]))
+  await check('PAPER', 'across from row 9, column 2', 'retrieve PAPER')
+  await click('Undo')
+  await settle()
+  await check('PAPER', 'across from row 11, column 3', 'undo return to board')
+  await drag(bottom([2, 9]), bottom([0, 7]))
+  await check('TIDE', 'across from row 8, column 1', 'retrieve TIDE')
   await page.close()
 }
 

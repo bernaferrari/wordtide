@@ -1,4 +1,4 @@
-import { intact, partner } from './pieces.ts'
+import { intact, partner, playRows } from './pieces.ts'
 import { waterMoves } from './water.ts'
 import { shapeFor } from './shapes.ts'
 import type { Level, Placement, Pos } from './types.ts'
@@ -25,7 +25,7 @@ function fits(level: Level, index: number, p: Placement): boolean {
     p.x >= 0 &&
     p.y >= 0 &&
     p.x + (p.vertical ? 1 : word.length) <= 9 &&
-    p.y + (p.vertical ? word.length : 1) <= 9 &&
+    p.y + (p.vertical ? word.length : 1) <= playRows(level) &&
     (!level.fixed.includes(index) || samePlacement(p, level.start[index]))
   )
 }
@@ -128,6 +128,7 @@ export function analyze(level: Level, board: Placement[]) {
     (level.stars
       ? lit.length === level.stars.length
       : level.openWater ||
-        shapeFor(level).every((row, y) => row.every((required, x) => required === occupied.has(y * 9 + x))))
+        (![...occupied.keys()].some(id => id >= 81) &&
+          shapeFor(level).every((row, y) => row.every((required, x) => required === occupied.has(y * 9 + x)))))
   return { won, groups, crossings, lit }
 }

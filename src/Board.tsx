@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
-import { partner } from './game/pieces'
+import { partner, playRows } from './game/pieces'
 import { Anchor, Link2 } from 'lucide-react'
 import { Contour } from './Contour'
 import type { Level, Placement, Pos } from './game/types'
@@ -311,6 +311,7 @@ export function Board({
   return (
     <div
       ref={ref}
+      data-parking={playRows(level) > 9 || undefined}
       style={level.fog ? ({ '--veil': 1 - crossings.length / (level.words.length - 1) } as CSSProperties) : undefined}
       className={
         'board-shell' +
@@ -325,7 +326,13 @@ export function Board({
         ref={grid}
         className="board"
         role="group"
-        aria-label={editing ? 'Puzzle layout' : '9 by 9 word puzzle'}
+        aria-label={
+          editing
+            ? 'Puzzle layout'
+            : playRows(level) > 9
+              ? '9 by 9 word puzzle with two extra rows below for loose words'
+              : '9 by 9 word puzzle'
+        }
         onPointerDown={start}
         onContextMenu={e => e.preventDefault()}>
         <Contour level={level} board={board} held={highlight} />
