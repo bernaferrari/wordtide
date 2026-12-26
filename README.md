@@ -21,8 +21,8 @@ All 48 story puzzles use the same goal. Some outlines have more than one solutio
 
 ## Make a puzzle
 
-1. Open **Levels → Create**. Try the example, or choose **My puzzles → New puzzle** to start from scratch.
-2. Write a message of up to 110 characters. The editor picks up to six connected words. Tap the colored pieces to change the selection. Add a title if you like. Puzzle pieces use 2–8 letters from A–Z. Other text stays in the reveal.
+1. Open **Levels → Create**. Write a message and tap **Make puzzle**, or choose **Try an example**.
+2. Use up to 110 characters and include at least two different words that share a letter. The editor picks up to six connected words. Tap the colored pieces to change the selection. Add a title if you like. Puzzle pieces use 2–8 letters from A–Z. Other text stays in the reveal.
 3. Use **Arrange** to cycle through possible solutions. You can also drag the words or tap to turn them. Leave space between parallel words. Use the curved arrow to undo a layout change.
 4. Choose a style. The editor checks that the pieces connect and that there’s room to deal them. **Play** tests a fresh deal without changing your story. Use **Editor** to return.
 5. **Save** stores the puzzle in **My puzzles** on this device and browser. Tap its title to edit it and choose **Update** to save your changes. Drafts and test moves are temporary.

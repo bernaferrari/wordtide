@@ -33,8 +33,26 @@ try {
   const story = await saved()
   await tap('Levels')
   await tap('Create')
-  await page.getByLabel('Puzzle title').waitFor()
-  for (const [width, height] of [
+  const message = page.getByLabel('Hidden message')
+  await message.waitFor()
+  assert.equal(await message.inputValue(), '')
+  assert.equal(await page.locator('.studio .design, .studio-actions, .studio [role=status]').count(), 0)
+  await message.fill('Hello')
+  await tap('Make puzzle')
+  await page.getByText(/Use two different words/).waitFor()
+  await message.fill('Night sky')
+  await tap('Make puzzle')
+  await page.getByText(/share a letter/).waitFor()
+  await message.fill('Wish you were here.')
+  await tap('Make puzzle')
+  assert.equal(await message.inputValue(), 'Wish you were here.')
+  assert(await btn('Play').isEnabled())
+  await tap('My puzzles')
+  await tap('New puzzle')
+  assert.equal(await message.inputValue(), '')
+  const screens = [
+    [545, 965],
+    [430, 800],
     [320, 568],
     [375, 667],
     [568, 320],
@@ -42,7 +60,17 @@ try {
     [820, 1180],
     [1280, 800],
     [390, 844],
-  ]) {
+  ]
+  for (const [width, height] of screens) {
+    await page.setViewportSize({ width, height })
+    const fits = await page
+      .locator('.studio')
+      .evaluate(d => d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1)
+    assert(fits, 'composer overflow ' + width + ' x ' + height)
+  }
+  await tap('Try an example')
+  await page.getByLabel('Puzzle title').waitFor()
+  for (const [width, height] of screens) {
     await page.setViewportSize({ width, height })
     const problems = await page.locator('.studio').evaluate(d => {
       const r = sel => d.querySelector(sel).getBoundingClientRect()

@@ -1,19 +1,19 @@
 import { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
-  BookMarked,
+  ArrowRight,
   Check,
   Download,
   Play,
   Plus,
-  Save,
+  Bookmark,
   Shuffle,
   Trash2,
   Undo2,
   Upload,
   ChevronDown,
-  Sparkles,
 } from 'lucide-react'
+import { Letter } from './Letter'
 import { Miniature } from './LevelMenu'
 import { Board } from './Board'
 import { SharePuzzle, canLink } from './SharePuzzle'
@@ -47,6 +47,7 @@ function download(draft: Draft) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
+const blank = draftFor('')
 const sample = draftFor('Stars shine over the sea.')
 const label = (d: Draft) =>
   d.title.trim() ||
@@ -55,7 +56,7 @@ const label = (d: Draft) =>
     .map(w => w[0] + w.slice(1).toLowerCase())
     .join(' & ')
 export function Studio({
-  draft = sample,
+  draft = blank,
   onChange,
   onPlay,
 }: {
@@ -63,6 +64,9 @@ export function Studio({
   onChange: (d: Draft) => void
   onPlay: (level: Level) => void
 }) {
+  const [composing, setComposing] = useState(
+    !draft.id && !draft.title && draft.mode === 'Classic' && !draft.words.length,
+  )
   const [saved, setSaved] = useState(load)
   const [library, setLibrary] = useState(false)
   const [deleting, setDeleting] = useState('')
@@ -72,6 +76,7 @@ export function Studio({
   const importer = useRef<HTMLInputElement>(null)
   const { words, line, solution } = draft
   const puzzle = useMemo(() => makePuzzle(draft), [draft])
+  const hasPieces = words.length >= 2
   const ready = typeof puzzle !== 'string'
   const savedVersion = saved.find(d => d.id === draft.id)
   const unchanged =
@@ -114,6 +119,7 @@ export function Studio({
     playSound('match')
   }
   function open(d: Draft) {
+    setComposing(!d.line)
     change(d)
     setLibrary(false)
     playSound('page')
@@ -130,6 +136,19 @@ export function Studio({
     } catch {
       setNotice('Choose a valid Letterdrift puzzle file.')
     }
+  }
+  function build() {
+    if (!line.trim()) return open(sample)
+    if (options.length < 2) {
+      setNotice('Use two different words with 2–8 letters each (A–Z).')
+      return
+    }
+    const next = draftFor(line)
+    if (!next.solution.some(p => p.vertical)) {
+      setNotice('Try two words that share a letter, like “sea breeze”.')
+      return
+    }
+    open(next)
   }
   const tip =
     ready && puzzle.linked
@@ -168,17 +187,14 @@ export function Studio({
               Editor
             </>
           ) : (
-            <>
-              <BookMarked />
-              My puzzles
-            </>
+            'My puzzles'
           )}
         </button>
       </header>
       {library ? (
         <div className="shelf">
           <div className="shelf-tools">
-            <button onClick={() => open(draftFor(''))}>
+            <button onClick={() => open(blank)}>
               <Plus />
               New puzzle
             </button>
@@ -201,9 +217,8 @@ export function Studio({
           {notice && <p role="status">{notice}</p>}
           {saved.length === 0 && (
             <div className="empty-shelf">
-              <BookMarked />
+              <Letter />
               <p>Save a puzzle in the editor to keep it here.</p>
-              <button onClick={() => setLibrary(false)}>Open editor</button>
             </div>
           )}
           {saved.map(d => (
@@ -255,6 +270,34 @@ export function Studio({
           ))}
           {saved.length > 0 && <p className="shelf-note">Saved on this device. Download a file for backup.</p>}
         </div>
+      ) : composing ? (
+        <div className="new-letter">
+          <Letter />
+          <div className="letter-body">
+            <label htmlFor="new-message">Write a secret message</label>
+            <p id="letter-info">It’ll appear when someone solves your puzzle.</p>
+            <textarea
+              id="new-message"
+              aria-label="Hidden message"
+              aria-describedby={notice ? 'message-error' : 'letter-info'}
+              aria-invalid={!!notice}
+              rows={3}
+              maxLength={110}
+              placeholder="Wish you were here…"
+              value={line}
+              onChange={e => change({ ...blank, line: e.target.value })}
+            />
+            {notice && (
+              <p id="message-error" role="status">
+                {notice}
+              </p>
+            )}
+            <button className={line.trim() ? 'primary' : 'example-link'} onClick={build}>
+              {line.trim() ? 'Make puzzle' : 'Try an example'}
+              <ArrowRight />
+            </button>
+          </div>
+        </div>
       ) : (
         <div className="draft" data-style={draft.mode}>
           <div className="writing">
@@ -274,7 +317,7 @@ export function Studio({
                   }}
                   onChange={e => {
                     const next = e.target.value
-                    if (choices(next).join() === choices(line).join()) change({ ...draft, line: next }, past)
+                    if (choices(next).join() === options.join()) change({ ...draft, line: next }, past)
                     else change({ ...draft, ...draftFor(next), mode: draft.mode, title: draft.title })
                   }}
                 />
@@ -288,110 +331,115 @@ export function Studio({
                 />
               </div>
             </div>
-            <div className="piece-choice">
-              <span className="studio-label">Pieces · {words.length} selected</span>
-              <div className="tokens">
-                {options.map(w => {
-                  const i = words.indexOf(w)
-                  return (
-                    <button
-                      key={w}
-                      className={'color-' + i}
-                      aria-pressed={i >= 0}
-                      disabled={i < 0 && words.length >= 6}
-                      onClick={() => updateWords(i < 0 ? [...words, w] : words.filter(s => s !== w))}>
-                      {w}
-                    </button>
-                  )
-                })}
-                {!options.length && <span>Choose 2–6 words from your message.</span>}
+            {options.length > 0 && (
+              <div className="piece-choice">
+                <span className="studio-label">Puzzle words</span>
+                <div className="tokens">
+                  {options.map(w => {
+                    const i = words.indexOf(w)
+                    return (
+                      <button
+                        key={w}
+                        className={'color-' + i}
+                        aria-pressed={i >= 0}
+                        disabled={i < 0 && words.length >= 6}
+                        onClick={() => updateWords(i < 0 ? [...words, w] : words.filter(s => s !== w))}>
+                        {w}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
-            <label className="rule-picker">
-              <span className="studio-label">Puzzle style</span>
-              <select
-                aria-label="Puzzle style"
-                value={draft.mode}
-                onChange={e => change({ ...draft, mode: e.target.value as Draft['mode'] }, past)}>
-                {modes.map(mode => (
-                  <option key={mode}>{mode}</option>
-                ))}
-              </select>
-              <ChevronDown />
-            </label>
+            )}
           </div>
           <div className="design">
-            <div className="design-tools">
-              <span className="studio-label">Solution</span>
-              <button
-                aria-label="Undo layout change"
-                disabled={!past.length}
-                onClick={() => change({ ...draft, solution: past[past.length - 1] }, past.slice(0, -1))}>
-                <Undo2 />
-              </button>
-              <button aria-label="Arrange" disabled={words.length < 2} onClick={shuffle}>
-                <Shuffle />
-                <span>Arrange</span>
-              </button>
-            </div>
-            <div className="design-board">
-              <Board
-                ref={area}
-                editing
-                design={ready ? puzzle : undefined}
-                level={editing}
-                board={solution}
-                guide={null}
-                hint={null}
-                blocked={false}
-                onMove={({ index, to }) => {
-                  design(placed(editing, solution, index, to))
-                  playSound('drop')
-                }}
-                onMessage={setNotice}
-                onBoardPress={() => setNotice('')}
-              />
-              {!words.length && <Sparkles className="blank-board" />}
-            </div>
+            {hasPieces && (
+              <div className="design-tools">
+                <label className="rule-picker">
+                  <select
+                    aria-label="Puzzle style"
+                    value={draft.mode}
+                    onChange={e => change({ ...draft, mode: e.target.value as Draft['mode'] }, past)}>
+                    {modes.map(mode => (
+                      <option key={mode}>{mode}</option>
+                    ))}
+                  </select>
+                  <ChevronDown />
+                </label>
+                <button
+                  aria-label="Undo layout change"
+                  disabled={!past.length}
+                  onClick={() => change({ ...draft, solution: past[past.length - 1] }, past.slice(0, -1))}>
+                  <Undo2 />
+                </button>
+                <button aria-label="Arrange" onClick={shuffle}>
+                  <Shuffle />
+                  <span>Arrange</span>
+                </button>
+              </div>
+            )}
+            {hasPieces && (
+              <div className="design-board">
+                <Board
+                  ref={area}
+                  editing
+                  design={ready ? puzzle : undefined}
+                  level={editing}
+                  board={solution}
+                  guide={null}
+                  hint={null}
+                  blocked={false}
+                  onMove={({ index, to }) => {
+                    design(placed(editing, solution, index, to))
+                    playSound('drop')
+                  }}
+                  onMessage={setNotice}
+                  onBoardPress={() => setNotice('')}
+                />
+              </div>
+            )}
             <p role="status" className={!ready ? 'issue' : ''}>
               {notice || (ready ? tip : puzzle)}
             </p>
           </div>
-          <div className="studio-actions">
-            {canLink ? (
-              <SharePuzzle draft={draft} disabled={!ready} />
-            ) : (
-              <button
-                aria-label="Export puzzle"
-                title="Export puzzle"
-                disabled={!ready}
-                onClick={() => download(draft)}>
-                <Download />
-              </button>
-            )}
-            <button disabled={!ready || unchanged} onClick={save}>
-              {unchanged ? (
-                <>
-                  <Check />
-                  Saved
-                </>
+          {hasPieces && (
+            <div className="studio-actions">
+              {canLink ? (
+                <SharePuzzle draft={draft} disabled={!ready} />
               ) : (
-                <>
-                  <Save />
-                  {savedVersion ? 'Update' : 'Save'}
-                </>
+                <button
+                  aria-label="Export puzzle"
+                  title="Export puzzle"
+                  disabled={!ready}
+                  onClick={() => download(draft)}>
+                  <Download />
+                  Export
+                </button>
               )}
-            </button>
-            <button
-              className="primary"
-              disabled={!ready}
-              onClick={() => {
-                if (ready) onPlay(puzzle)
-              }}>
-              <Play fill="currentColor" />
-              Play
-            </button>
-          </div>
+              <button disabled={!ready || unchanged} onClick={save}>
+                {unchanged ? (
+                  <>
+                    <Check />
+                    Saved
+                  </>
+                ) : (
+                  <>
+                    <Bookmark />
+                    {savedVersion ? 'Update' : 'Save'}
+                  </>
+                )}
+              </button>
+              <button
+                className="primary"
+                disabled={!ready}
+                onClick={() => {
+                  if (ready) onPlay(puzzle)
+                }}>
+                <Play fill="currentColor" />
+                Play
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
