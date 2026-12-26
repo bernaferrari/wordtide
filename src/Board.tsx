@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { Anchor } from 'lucide-react'
 import { Contour } from './Contour'
 import type { Level, Placement, Pos } from './game/types'
-import { analyze, cells, samePlacement, slotsFor } from './game/rules'
+import { analyze, cells, samePlacement } from './game/rules'
 import { keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
@@ -69,15 +69,17 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    const size = grid.current!.getBoundingClientRect().width / 9
-    const rect = e.currentTarget.getBoundingClientRect()
-    const offset = board[index].vertical ? e.clientY - rect.top : e.clientX - rect.left
-    const pivot = Math.max(0, Math.min(level.words[index].length - 1, Math.floor(offset / size)))
+    const rect = grid.current!.getBoundingClientRect()
+    const size = rect.width / 9
+    const origin = { x: rect.left + size / 2, y: rect.top + size / 2 }
+    // The tile is the hit target, even halfway through a turn or a reset.
+    const tile = (e.target as Element).closest<HTMLElement>('[data-letter]')
+    const pivot = tile ? Number(tile.dataset.letter) : Math.floor(level.words[index].length / 2)
     gesture.current = {
-      pointer: e.pointerId, index, x: e.clientX, y: e.clientY, size, pivot,
+      pointer: e.pointerId, index, x: e.clientX, y: e.clientY, size, origin, pivot,
       targets: dragTargets(level, board, index, pivot), dragging: false,
     }
-    setHeld(gesture.current)
+    setHeld({ ...gesture.current })
   }
 
   function move(e: PointerEvent<HTMLButtonElement>) {
@@ -88,7 +90,9 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
       active.dragging = true
       playSound('pick')
     }
-    setDrag(getDrag(active, e, level, board))
+    const preview = getDrag(active, e, level, board)
+    active.locked = preview.snapped ? preview.target : undefined
+    setDrag(preview)
   }
 
   function release(e: PointerEvent<HTMLButtonElement>) {
@@ -127,7 +131,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
   const preview = drag ? cells(level.words[drag.index], drag.target) : []
   const lit = held ? litCells(held.targets) : new Set<number>()
-  const snapped = drag?.valid && slotsFor(level, drag.index).some(p => samePlacement(p, drag.target))
+  const snapped = drag?.snapped
   const outline = hint ?? guide?.outline
   const guidance = !held && !outline ? guide : null
 
@@ -136,7 +140,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
       onPointerDown={e => { if ((e.target as HTMLElement).closest('button') === null) onCancelHint() }}>
       <div ref={grid} className="board" role="group" aria-label="9 by 9 word puzzle"
         onContextMenu={e => e.preventDefault()}>
-        <Contour level={level} held={held?.index} />
+        <Contour level={level} held={held} />
         {drag && preview.map((p, i) =>
           <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />
         )}
@@ -159,7 +163,8 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
               data-word={word} aria-label={word + ', ' + status} aria-disabled={blocked || pinned}
               aria-describedby="controls-info"
               onPointerDown={e => start(e, index)} onPointerMove={move} onPointerUp={release}
-              onPointerCancel={stop} onLostPointerCapture={e => { if (gesture.current?.pointer === e.pointerId) stop() }}
+              onPointerCancel={e => { if (gesture.current?.pointer === e.pointerId) stop() }}
+              onLostPointerCapture={e => { if (gesture.current?.pointer === e.pointerId) stop() }}
               onKeyDown={e => key(e, index)}
               onClick={e => {
                 if (blocked || e.detail !== 0 || gesture.current) return
@@ -173,7 +178,7 @@ export function Board({ ref, level, board, hint, guide, onMove, onMessage, onCan
                   const target = !moving && lit.has(id)
                   const focus = guidance && !guidance.whole && ((guidance.index === index && sameCell(guidance.start, pos)) || (guidance.end && sameCell(guidance.end, pos)))
                   return (
-                    <span key={i} aria-hidden="true"
+                    <span key={i} aria-hidden="true" data-letter={i}
                       className={['tile', joint && 'joined', target && 'joinable', focus && 'focus-pair'].filter(Boolean).join(' ')}
                       style={at({ x: i, y: 0 })}>
                       <span className="face">

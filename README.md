@@ -7,7 +7,8 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 ## Play
 
 - Fill the outline exactly. Each dot holds one letter. Where two words cross, their letters must match.
-- Drag a word by any letter into an open space of the same length. It turns to fit when the crossings match. Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot. You can also set words aside anywhere on the board.
+- Grab a word by any letter. The spaces it can fit light up. Drag onto one and release when the word snaps into place. It turns to fit when the crossings match. You can pull away to set a word aside.
+- Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first three puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
 - In **Levels**, swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. The miniatures show the shapes of the actual puzzles. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
@@ -28,9 +29,10 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 | `npm run portable` | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded. |
 | `npm test` | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals. |
 | `npm run test:game` | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview. |
+| `npm run test:drops` | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
 | `npm run test:portable` | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play. |
 | `npm run test:motion` | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes. |
-| `npm run test:screens` | Checks puzzle, help and chapter layouts from the smallest phones through 4K. |
+| `npm run test:screens` | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K. |
 | `npm run layouts` | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving. |
 
 ### Puzzle design
@@ -42,3 +44,5 @@ Every slot in a silhouette is a real word space. Any legal connected filling of 
 ### Light and artwork
 
 The menu uses original SVG chapter illustrations and previews derived from the puzzle geometry. During play, two painted layers of prisms move independently. They slide apart as each puzzle opens, settling in a new position. Chapter changes dissolve between paintings. A WebGL fragment shader bends them as waves pass from a matching letter. On devices without accelerated WebGL the game moves the layers with the browser compositor and draws a soft wave over them.
+
+Each fit sends a few stars out from the join. The last one reveals a night sky over the water. The sun moves across the inlet over the eight puzzles in each chapter. With background motion turned off or reduced motion enabled, the finished scene appears as a still illustration.

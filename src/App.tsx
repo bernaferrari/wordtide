@@ -5,6 +5,7 @@ import { arrive, departing, land, leave, returning, type Flight } from './motion
 import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
 import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
+import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
 import { chapters } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
@@ -37,6 +38,7 @@ function App() {
   const timeout = useRef<number | undefined>(undefined)
   const victory = useRef<number | undefined>(undefined)
   const chapter = current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)
+  const stage = current === freeSlot ? progress.freeRound : current
   const showGuide = progress.guide ?? current < 3
   const guide = useMemo(() => showGuide && !won ? guideMove(level, board) : null, [level, board, showGuide, won])
   const switchControl = <PreferenceSwitch value={showGuide} onChange={() => {
@@ -218,8 +220,10 @@ function App() {
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
       <div className={'art' + (progress.still ? ' still' : '')}>
-        <Refraction chapter={chapter} stage={current === freeSlot ? progress.freeRound : current}
-          pulse={pulse} still={progress.still} obscured={modal === 'levels' || modal === 'journal'} />
+        <Refraction chapter={chapter} stage={stage}
+          pulse={pulse} still={progress.still} obscured={modal === 'levels' || modal === 'journal' || modal === 'win'} />
+        {won && <VictorySky chapter={chapter} stage={stage} />}
+        {pulse && <Starburst key={pulse.id} pulse={pulse} />}
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal}>

@@ -1,6 +1,6 @@
 // A panoramic illustration with a common waterline. The middle 410 units
 // contain the subject, so a phone can crop the scenery at either end.
-const skies = [
+export const skies = [
   ['#141342', '#6043aa', '#f17daf', '#ffbc90', '#fff7c7', '#58419c', '#131134'],
   ['#061b43', '#156a98', '#4bcccb', '#c6ffc9', '#fbffd3', '#18517c', '#071b34'],
   ['#241236', '#833b73', '#fe795e', '#ffc270', '#fff3b1', '#892960', '#210e2c'],

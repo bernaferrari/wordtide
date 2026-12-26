@@ -1,5 +1,5 @@
 import { canPlace, cells, slotMoves } from './rules.ts'
-import { bounded, keyOf } from './movement.ts'
+import { bounded, keyOf, sameCell } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
 type Target = { to: Placement; grip: Pos; crossings: Pos[] }
@@ -8,21 +8,23 @@ export type Gesture = {
   pointer: number
   x: number
   y: number
+  origin: Pos
   pivot: number
   size: number
   targets: Target[]
   dragging: boolean
+  locked?: Placement
 }
 export type Drag = {
   index: number
   position: Placement
   target: Placement
   valid: boolean
+  snapped: boolean
 }
 
 export function dragTargets(level: Level, board: Placement[], index: number, pivot: number): Target[] {
   // Only the visible geometry and letters on the board determine eligibility.
-  // A grab anywhere on the strip can reach every legal slot of its length.
   return slotMoves(level, board, index).map(({ to, crossings }) => ({
     to, crossings, grip: cells(level.words[index], to)[pivot],
   }))
@@ -30,41 +32,69 @@ export function dragTargets(level: Level, board: Placement[], index: number, piv
 
 type Pointer = { clientX: number; clientY: number; pointerType: string }
 
+// Distance to the entire run of dots, including its rounded ends.
+function distance(point: Pos, to: Placement, length: number) {
+  const along = to.vertical ? point.y - to.y : point.x - to.x
+  const across = to.vertical ? point.x - to.x : point.y - to.y
+  return Math.hypot(across, Math.max(0, -along, along - length + 1))
+}
+
 export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: Placement[]): Drag {
-  const { x, y, size, index, pivot, targets } = gesture
+  const { x, y, size, index, origin, pivot, targets, locked } = gesture
   const from = board[index]
   const word = level.words[index]
-  const dx = (event.clientX - x) / size
-  const dy = (event.clientY - y) / size
-  const floating = bounded(word, { x: from.x + dx, y: from.y + dy, vertical: from.vertical })
-  const finger = cells(word, from)[pivot]
-  const px = finger.x + dx, py = finger.y + dy
   const touch = event.pointerType === 'touch'
+  const pointer = { x: (event.clientX - origin.x) / size, y: (event.clientY - origin.y) / size }
+  const start = cells(word, from)[pivot]
+  // Preserve the exact grip while sliding. If caught mid-animation, bring
+  // the visible letter under the pointer instead of using its destination.
+  const gripX = (x - origin.x) / size - start.x
+  const gripY = (y - origin.y) / size - start.y
+  const keepOffset = Math.max(Math.abs(gripX), Math.abs(gripY)) <= .51
+  const letter = { x: pointer.x - (keepOffset ? gripX : 0), y: pointer.y - (keepOffset ? gripY : 0) }
+  const floating = bounded(word, {
+    x: letter.x - (from.vertical ? 0 : pivot),
+    y: letter.y - (from.vertical ? pivot : 0),
+    vertical: from.vertical,
+  })
   let best = Infinity
+  let insideSlot = false
   let snapped: Placement | undefined
   for (const { to, grip, crossings } of targets) {
     const turns = to.vertical !== from.vertical
-    // Keep taps and small wobbles separate from intentional drags.
-    if (turns && Math.hypot(dx, dy) < .5) continue
+    // Pulling a hinge letter into its own slot also works with a short
+    // stroke. Elsewhere, ignore small wobbles near perpendicular slots.
+    if (turns && !locked && !sameCell(grip, start) && Math.hypot(event.clientX - x, event.clientY - y) < size * .5) continue
 
-    // Distance to the whole slot, including the gaps between its dots.
-    const along = to.vertical ? py - to.y : px - to.x
-    const across = to.vertical ? px - to.x : py - to.y
-    const distance = Math.hypot(across, Math.max(0, -along, along - word.length + 1))
-    const aligned = turns ? Math.hypot(px - grip.x, py - grip.y) : Math.hypot(to.x - floating.x, to.y - floating.y)
-    const matching = crossings.some(c => c.x === grip.x && c.y === grip.y)
-    const tolerance = matching ? (touch ? .83 : .75) : (touch ? .7 : .62)
-    // Prefer a deliberate letter-to-letter join where two slots intersect.
-    // Keep a tighter capture area when grabbing by an unrelated letter.
-    const score = Math.min(aligned <= tolerance ? aligned - (matching ? .35 : .18) : Infinity,
-      distance <= (touch ? .65 : .55) ? distance : Infinity)
-    if (score < best) {
+    // A finger can be nearly half a tile away from the letter's center.
+    // Accept either a pointer in the outline or a visibly aligned strip.
+    const direct = distance(pointer, to, word.length)
+    // Once the pointer is inside a slot, only another slot under that
+    // same pointer can compete. A previous snap on a nearby arm must yield.
+    const inside = direct <= .5
+    if (insideSlot && !inside) continue
+    const visible = distance(letter, to, word.length)
+    const aligned = Math.min(Math.hypot(grip.x - pointer.x, grip.y - pointer.y),
+      turns ? Math.hypot(grip.x - letter.x, grip.y - letter.y) : Math.hypot(to.x - floating.x, to.y - floating.y))
+    const matching = crossings.some(c => sameCell(c, grip))
+    const held = locked === to
+    const reach = held ? (touch ? 1.12 : 1) : (touch ? .78 : .67)
+    const near = Math.min(direct, visible)
+    // Make a lit placement slightly sticky on lift, but allow a deliberate
+    // pull into another slot. Exact letter joins win at intersections.
+    let score = near <= reach ? Math.min(direct, visible + .09) : Infinity
+    if (aligned <= reach + (matching ? .08 : 0)) {
+      score = Math.min(score, aligned - (matching ? .44 : turns ? .22 : .31))
+    }
+    if (held) score -= .16
+    if ((inside && !insideSlot) || score < best) {
       best = score
+      insideSlot = inside
       snapped = to
     }
   }
   const target = snapped ?? { ...from, x: Math.round(floating.x), y: Math.round(floating.y) }
-  return { index, position: snapped ?? floating, target, valid: canPlace(level, board, index, target) }
+  return { index, position: snapped ?? floating, target, valid: canPlace(level, board, index, target), snapped: !!snapped }
 }
 
 export function litCells(targets: Target[]) {

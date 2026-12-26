@@ -64,6 +64,10 @@
   touch-action: none;
   transition: transform var(--duration) var(--ease);
 }
+.word { pointer-events: none; }
+/* Only the painted letters receive input. A guide or an in-flight
+   rotation can cover a different area than the button's final box. */
+.word .tile { pointer-events: auto; touch-action: none; }
 .vertical {
   height: calc(var(--length) * var(--cell));
   width: var(--cell);
@@ -196,7 +200,7 @@
   border: 1.5px solid white;
 }
 .suggestion.in-use { z-index: 0; }
-.suggestion.in-use .ghost, .suggestion .ghost.behind { pointer-events: none; }
+.suggestion.in-use .ghost, .suggestion .ghost.existing, .suggestion .ghost.behind { pointer-events: none; }
 .glint { z-index: 8; }
 .glint i {
   position: absolute;
@@ -253,8 +257,7 @@
 .strip::before { transition: scale .1s var(--ease); }
 .suggestion .ghost { animation: hint-in .23s var(--ease) backwards; }
 @keyframes hint-in {
-  from { opacity: 0; scale: .7; }
-  70% { scale: 1.08; }
+  from { opacity: 0; }
 }
 .glint b {
   position: absolute;
@@ -276,4 +279,12 @@
     opacity: 0;
     transform: translate(calc(var(--dx) * var(--cell)), calc(var(--dy) * var(--cell))) rotate(95deg) scale(1.2);
   }
+}
+.slots {
+  fill: var(--light);
+  fill-opacity: .13;
+  stroke: var(--light);
+  stroke-opacity: .7;
+  stroke-width: 2;
+  animation: ink-in .12s ease-out;
 }

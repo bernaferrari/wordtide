@@ -21,13 +21,24 @@ async function play(reduce) {
       .filter(a => a.playState === 'running')
       .map(a => a.animationName || a.transitionProperty || a.effect.target?.className || a.id)), [])
   }
-  const solve = async () => {
+  const sky = page.locator('.victory-sky')
+  const solve = async (still = false) => {
     for (let i = 0; i < 2; i++) {
       await page.keyboard.press('h')
       await button('Place').waitFor()
       await page.keyboard.press('h')
+      if (i === 0) {
+        assert.equal(await sky.count(), 0)
+        if (!still) await page.locator('.starburst:not(.finale)').waitFor({ state: 'attached' })
+      }
     }
+    await sky.waitFor()
+    if (!still) assert.equal(await page.locator('.starburst.finale').count(), 1)
+    const animated = await sky.evaluate(el => el.getAnimations({ subtree: true }).some(a =>
+      a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity))
+    assert.equal(animated, !reduce && !still)
     await page.getByRole('dialog').waitFor()
+    assert(await sky.locator('.inlet').isVisible(), 'The new sky should remain behind the revealed sentence')
     await checkReduced()
   }
   // The light and tutorial beacons repeat indefinitely. One-shot animations
@@ -37,6 +48,7 @@ async function play(reduce) {
       !document.getAnimations().some(a => a.playState === 'running' &&
         a.effect.getComputedTiming().iterations !== Infinity))
     assert.equal(await page.getByRole('group', { name: '9 by 9 word puzzle' }).count(), 1)
+    assert.equal(await sky.count(), 0)
     await button('Levels').click({ trial: true })
     await checkReduced()
   }
@@ -71,7 +83,11 @@ async function play(reduce) {
   await heading('Early Riser')
   await checkReduced()
   await settled()
-  await solve()
+  await activate('How to play')
+  await page.getByRole('switch', { name: 'Background motion' }).click()
+  await activate('Got it')
+  await settled()
+  await solve(true)
   await activate('Replay')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await heading('Early Riser')

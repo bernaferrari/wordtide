@@ -59,7 +59,15 @@ try {
   await click('Got it')
   await click('Levels')
   await check('Chapters', '.levels, .level-list button')
-  console.log('Puzzle, help and all chapters fit at ' + sizes.length + ' display sizes.')
+  await click('Close')
+  for (let i = 0; i < 8; i++) {
+    await click('Hint')
+    await click('Place')
+    if (await page.locator('.board-shell.solved').count()) break
+  }
+  await page.getByRole('button', { name: 'Read the story' }).waitFor()
+  await check('Story complete', '.win, .win .poem, .win .primary, .end-options button')
+  console.log('Puzzle, help, all chapters and the final reveal fit at ' + sizes.length + ' display sizes.')
 } finally {
   await browser.close()
 }

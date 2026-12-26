@@ -3,7 +3,7 @@ import { levels } from '../src/game/levels.ts'
 import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
 import { guideMove } from '../src/game/guide.ts'
-import { dragTargets, getDrag, litCells } from '../src/game/drag.ts'
+import { dragTargets, getDrag, litCells, type Gesture } from '../src/game/drag.ts'
 import { sameCell, turn } from '../src/game/movement.ts'
 import type { Level, Placement, Pos } from '../src/game/types.ts'
 
@@ -18,6 +18,7 @@ function drag(level: Level, board: Placement[], index: number, pivot: number, en
   const size = pointerType === 'touch' ? 36 : 56
   const gesture = {
     pointer: 1, index, pivot, size, dragging: true,
+    origin: { x: 100 + size / 2, y: 120 + size / 2 },
     x: 100 + (start.x + .4) * size, y: 120 + (start.y + .6) * size,
     targets: dragTargets(level, board, index, pivot),
   }
@@ -107,6 +108,40 @@ let drags = 0
 let turns = 0
 let setups = 0
 let auto = 0
+let edgeDrops = 0
+
+// Catch a snap to a nearby arm along the way, then release clearly inside
+// the intended one. A shared cell alone doesn't specify which arm to take.
+function checkEdges(level: Level, board: Placement[], index: number, to: Placement) {
+  const word = level.words[index]
+  for (const [pivot, start] of cells(word, board[index]).entries()) {
+    const targets = dragTargets(level, board, index, pivot)
+    if (!targets.some(t => samePlacement(t.to, to))) return
+    const otherCells = targets.filter(t => !samePlacement(t.to, to)).flatMap(t => cells(word, t.to))
+    for (const end of cells(word, to)) {
+      if (otherCells.some(c => sameCell(c, end))) continue
+      for (const pointerType of ['mouse', 'touch']) {
+        for (const offset of [-.38, .38]) {
+          const x = start.x + (board[index].vertical ? offset : 0)
+          const y = start.y + (board[index].vertical ? 0 : offset)
+          const dx = end.x + (to.vertical ? offset : 0) - x
+          const dy = end.y + (to.vertical ? 0 : -offset) - y
+          if (Math.hypot(dx, dy) < .5) continue
+          const g: Gesture = { pointer: 1, index, pivot, size: 1, origin: { x: 0, y: 0 }, x, y, targets, dragging: true }
+          const at = (t: number) => getDrag(g, { clientX: x + dx * t, clientY: y + dy * t, pointerType }, level, board)
+          for (let step = 1; step < 8; step++) {
+            const preview = at(step / 8)
+            g.locked = preview.snapped ? preview.target : undefined
+          }
+          const drop = at(1)
+          assert(drop.valid && drop.snapped && samePlacement(drop.target, to), level.title + ' ' + word)
+          edgeDrops++
+        }
+      }
+    }
+  }
+}
+
 for (const level of levels) {
   const board = level.start.slice()
   for (let step = 0; !analyze(level, board).won; step++) {
@@ -114,6 +149,7 @@ for (const level of levels) {
     const hint = getHint(level, board)!
     const guide = guideMove(level, board)
     const { index, to } = hint
+    checkEdges(level, board, index, to)
     assert(guide && guide.index === index, level.title)
     const pivot = cells(level.words[index], board[index]).findIndex(p => sameCell(p, guide.start))
     assert(pivot >= 0, level.title)
@@ -143,3 +179,4 @@ for (const level of levels) {
 }
 assert(drags && auto)
 console.log(`Tested ${drags} guided drags (${auto} auto-turns), ${turns} tap${turns === 1 ? '' : 's'}, and ${setups} setup moves.`)
+console.log(`Checked ${edgeDrops} off-center drops on unambiguous target cells.`)

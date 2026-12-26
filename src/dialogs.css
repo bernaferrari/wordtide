@@ -32,7 +32,7 @@
   background: #08062392;
   animation: shade-in .22s ease;
 }
-.dialog.win::backdrop { background: #0c092238; }
+.dialog.win::backdrop { background: linear-gradient(transparent, #0c092238 32% 62%, transparent 89%); }
 @keyframes shade-in { from { opacity: 0; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
 .panel {
@@ -323,3 +323,23 @@
   transition: opacity .12s ease;
 }
 [data-leaving="preview"] .level-list button { background: none; box-shadow: none; }
+
+/* Leave some space for the waterline on short, wide screens. */
+@media (max-height: 540px) and (min-width: 510px) {
+  .dialog.win[open] { padding-block: max(8px, env(safe-area-inset-top)) max(14svh, env(safe-area-inset-bottom)); }
+  .win .panel {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 2vw;
+    padding-block: 12px;
+    align-items: center;
+  }
+  .win :is(.eyebrow, h2, .poem) { grid-column: 1 / -1; }
+  .win .eyebrow { margin-bottom: 4px; }
+  .win .poem { font-size: clamp(15px, 4.3svh, 20px); line-height: 2.28; margin-block: 4.2svh; max-width: 41em; }
+  .win .end-options { display: contents; }
+  .win .primary { grid-column: 2; grid-row: 4; min-height: 44px; padding-block: 10px; }
+  .win .end-options button { grid-row: 4; font-size: 14px; }
+  .win .end-options button:first-child { grid-column: 1; justify-self: end; }
+  .win .end-options button:last-child { grid-column: 3; justify-self: start; }
+}
