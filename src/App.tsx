@@ -29,7 +29,7 @@ import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
 import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
-import { chapters } from './game/levels'
+import { chapters, chapterArt, levels } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { explainFit, guideMove } from './game/guide'
 import { getHint } from './game/hints'
@@ -81,8 +81,11 @@ function App() {
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
   const victory = useRef<number | undefined>(undefined)
-  const chapter = current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)
+  const chapter = chapterArt(
+    current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize),
+  )
   const stage = current === freeSlot ? progress.freeRound : current
+  const skyStage = current === freeSlot ? stage : Math.round(((current % chapterSize) * 7) / (chapterSize - 1))
   const showGuide = progress.guide ?? (!custom && current < 2)
   const guide = useMemo(() => (showGuide && !won ? guideMove(level, board) : null), [level, board, showGuide, won])
   const switchControl = (
@@ -317,6 +320,11 @@ function App() {
       const word = level.words[hint.index]
       if (level.openWater || level.stars) return 'Move ' + word + ' to the highlighted spot, or tap Place.'
       if (!slotsFor(level, hint.index).some(p => samePlacement(p, hint.to))) {
+        const displaced = level.solution.findIndex(
+          (p, i) => level.words[i].length === word.length && samePlacement(p, board[hint.index]),
+        )
+        if (displaced >= 0 && displaced !== hint.index)
+          return 'Set ' + word + ' aside to make room for ' + level.words[displaced] + '.'
         return 'Set ' + word + ' aside to make room. Tap Place to move it.'
       }
       if (level.linked) return 'Move ' + word + ' to the dotted outline, or tap Place.'
@@ -357,7 +365,8 @@ function App() {
     if (atStart && custom) return 'Fit the words into the outline.'
     if (atStart && current === 0) return 'Drag matching letters together.'
     if (atStart && current === 1) return 'Tap a word to turn it.'
-    if (atStart && current === 8 && level.fixed.length) return 'The anchor holds LETTER in place.'
+    if (atStart && level.fixed.length && current === levels.findIndex(l => l.fixed.length))
+      return 'The anchor holds ' + level.words[level.fixed[0]] + ' in place.'
     return ''
   }
 
@@ -379,7 +388,7 @@ function App() {
           still={progress.still}
           obscured={modal === 'studio' || modal === 'levels' || modal === 'journal' || modal === 'win'}
         />
-        {won && <VictorySky chapter={chapter} stage={stage} ending={ending} />}
+        {won && <VictorySky chapter={chapter} stage={skyStage} ending={ending} />}
         {pulse && <Starburst key={pulse.id} pulse={pulse} />}
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>

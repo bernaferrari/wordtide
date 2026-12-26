@@ -134,6 +134,7 @@ try {
   const download = page.waitForEvent('download')
   await tap('Export Moonlight')
   const file = await download
+  assert.equal(file.suggestedFilename(), 'Moonlight.wordtide')
   const data = await readFile(await file.path())
   assert.equal(JSON.parse(data).line, line)
   await page.reload()

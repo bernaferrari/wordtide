@@ -83,6 +83,14 @@ export function guideMove(level: Level, board: Placement[]): Guide | null {
       'Drag ' + nameLetter(word, k) + ' in ' + word + ' onto ' + nameLetter(anchor, j) + ' in ' + anchor + '.'
     return { index, start: here[k], end, text }
   }
+  if (!slot && !level.openWater && !level.stars) {
+    return {
+      index,
+      start: here.find(visible) ?? here[0],
+      outline: next,
+      text: 'Tap the outline to set ' + word + ' aside.',
+    }
+  }
   const text = turning ? 'Tap the outline to turn and place ' + word + '.' : 'Move ' + word + ' into the outline.'
   return { index, start: here.find(visible) ?? here[0], outline: next, text }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useMemo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { partner } from './game/pieces'
 import { Anchor, Link2 } from 'lucide-react'
@@ -292,8 +292,18 @@ export function Board({
   const otherPreview = pairedDrop ? cells(level.words[pairedDrop.index], pairedDrop.to) : []
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
   const preview = drag ? cells(level.words[drag.index], drag.target) : []
-  const lit = held ? litCells(held.targets) : new Set<number>()
   const snapped = drag?.snapped
+  // Guidance can show every fit. In ordinary play only confirm the slot
+  // actually under the hand. Never narrow the gesture's magnetic targets.
+  const activeSlot = snapped ? drag.target : null
+  const guided =
+    !!guide || !!hint || !!level.custom || !!level.openWater || !!level.stars || !!level.fog || !!level.linked
+  const highlight = useMemo(() => {
+    if (!held || guided) return held
+    if (!activeSlot) return null
+    return { ...held, targets: held.targets.filter(({ to }) => samePlacement(to, activeSlot)) }
+  }, [held, guided, activeSlot])
+  const lit = litCells(highlight?.targets ?? [])
   const outline = hint ?? guide?.outline
   const otherHint = outline && partner(level, outline.index, outline.to)
   const guidance = !held && !outline ? guide : null
@@ -318,7 +328,7 @@ export function Board({
         aria-label={editing ? 'Puzzle layout' : '9 by 9 word puzzle'}
         onPointerDown={start}
         onContextMenu={e => e.preventDefault()}>
-        <Contour level={level} board={board} held={held} />
+        <Contour level={level} board={board} held={highlight} />
         {drag &&
           [...preview, ...otherPreview].map((p, i) => (
             <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />

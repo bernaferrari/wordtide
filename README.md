@@ -7,7 +7,7 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 ## Play
 
 - Fill the outline exactly. Each dot holds one letter. Where two words cross, their letters must match.
-- Grab a word by any letter. The spaces it can fit light up. Drag onto one and release when the word snaps into place. It turns to fit when the crossings match. You can pull away to set a word aside.
+- Grab a word by any letter. Drag it over a slot and release when the word lights up and snaps into place. Guided play also lights up possible slots from a distance. It turns to fit when the crossings match. You can pull away to set a word aside.
 - Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first two puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
@@ -16,6 +16,8 @@ Open **Wordtide.html** in a browser to play offline. The game saves progress on 
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
 - Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device and shuffles three original pieces with gentle crossfades.
 - Turn off background motion under **How to play**. Device-level reduced motion also stops the moving light and disables transitions.
+
+Open `/?cut` on the local server for a 12-puzzle director’s cut with its own save. It tells the story in three short chapters. Return to `/` for the full game.
 
 All 48 story puzzles use the same goal. Some outlines have more than one solution. A hint respects a valid arrangement you’ve already started.
 
@@ -60,7 +62,7 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 | `npm run lint`             | Runs Oxlint with warnings treated as errors.                                                                                         |
 | `npm run format`           | Formats source and documentation with Oxfmt. Use `npm run format:check` to verify without writing.                                   |
 | `npm run build`            | Type-checks the app and writes the static site to `dist/`.                                                                           |
-| `npm run portable`         | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded.                 |
+| `npm run portable`         | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded.                    |
 | `npm test`                 | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
 | `npm run test:game`        | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
 | `npm run test:discoveries` | Plays the authored story sequences by touch with hints off, including both orders of the first double turn.                          |
@@ -70,14 +72,20 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 | `npm run test:variations`  | Checks Open Water and Star Map with real drags, undo, hints, saves and reloads.                                                      |
 | `npm run test:portable`    | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |
 | `npm run test:motion`      | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes.                      |
-| `npm run test:screens`     | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K.                                       |
+| `npm run test:screens`     | Checks 23 display sizes from small phones through 4K. Add `-- --cut` to test the short story.                                        |
+| `npm run test:cut`         | Plays the short story by touch, tries an alternate solution in Same Train and checks save isolation.                                 |
+| `npm run story:report`     | Compares the decisions and possible solutions in both versions of the story.                                                         |
 | `npm run layouts`          | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving.                   |
 
 ### Puzzle design
 
 Edit `src/game/verses.ts` for the story and word choices. The generator searches for clean crossings, then arranges the loose words outside the outline. It writes `src/game/layouts.ts` using spreadsheet coordinates from A1 to I9. C3H starts at C3 and runs across. The `composed` entries in [generate-layouts.mjs](scripts/generate-layouts.mjs) pin down specific turns, crossings and story images. The same geometry checks apply to these and generated boards.
 
-The generator uses [story-graph.ts](scripts/story-graph.ts) to compare how puzzles branch when each piece may move once. A word already inside the outline can still move. The analysis ignores temporary parking and treats a turn and a drag to the same slot as equivalent. The tests check that no three consecutive boards repeat the same pattern and that alternate solutions survive hints.
+[story-graph.ts](scripts/story-graph.ts) looks at each puzzle in two ways. First it assigns pieces to slots, allowing each word to move once. If no route works, it lets a fitted word move aside. Tests check that the real board has room for the move. A turn and a drag to the same slot count as one decision.
+
+The second pass tries every legal move from a loose word into a slot and leaves fitted words untouched. In `npm run story:report`, `single` means there is a solution using only words with one legal destination. `safe` means every sequence of these loose-word placements succeeds, including choices between several slots. `revisit` means a fitted word has to move. `deadEnds` counts distinct positions with no further loose-word moves. `similar` names the last puzzle with the same tree of choices after ignoring word names and slot locations. Human playtesting is still needed to judge difficulty.
+
+The design tests preserve specific moments. At the beach two words already agree where they meet, yet a third word proves they’re reversed. At breakfast a pair of crossings together identifies a word that either crossing alone leaves ambiguous. The opening crossword fits inside the finale.
 
 In the optional variations, Star Maps use the original crossings as their targets. Open Water accepts any connected arrangement with legal crossings. The solver in `src/game/water.ts` builds possible crosswords from shared letters and tries to keep the player's existing joins.
 

@@ -1,7 +1,8 @@
-import { storyGraph } from './story-graph.ts'
+import { discoveries, storyGraph } from './story-graph.ts'
+import { getHint } from '../src/game/hints.ts'
 import { placed } from '../src/game/pieces.ts'
 import assert from 'node:assert/strict'
-import { chapters, levels } from '../src/game/levels.ts'
+import { chapters, directorsCut, levels } from '../src/game/levels.ts'
 import { layouts } from '../src/game/layouts.ts'
 import { contour } from '../src/game/contour.ts'
 import { alignedTurn, keyOf, turn } from '../src/game/movement.ts'
@@ -94,12 +95,10 @@ for (const level of levels) {
       const otherTiles = cells(words[other], start[other])
       assert(tiles.some(c => otherTiles.some(q => keyOf(q) === keyOf(c))))
     }
+    const joined = new Set(occupied.filter(p => tiles.some(t => keyOf(p) === keyOf(t))).map(p => p.index))
     for (const { x, y } of tiles) {
       assert(
-        occupied.every(
-          p =>
-            (level.linked?.includes(i) && level.linked.includes(p.index)) || Math.abs(x - p.x) + Math.abs(y - p.y) > 1,
-        ),
+        occupied.every(p => joined.has(p.index) || Math.abs(x - p.x) + Math.abs(y - p.y) > 1),
         title + ' starts with touching words',
       )
     }
@@ -115,7 +114,23 @@ for (const level of levels) {
 
   assert(!analyze(level, start).won, title + ' starts solved')
   assert(analyze(level, solution).won, title + ' does not form a connected crossword')
-  assert(reachable(level, start), title + ' requires clearing a blocker before play')
+  if (title === 'Eleven Fifty') {
+    assert(!reachable(level, start))
+    // There must be room to slide one strip clear without rotating it.
+    const mask = shapeFor(level)
+    assert(
+      start.some((p, i) =>
+        Array.from({ length: 9 }, (_, x) => x).some(n => {
+          const to = p.vertical ? { ...p, x: n } : { ...p, y: n }
+          return (
+            canPlace(level, start, i, to) &&
+            cells(words[i], to).every(c => !mask[c.y][c.x]) &&
+            reachable(level, start.with(i, to))
+          )
+        }),
+      ),
+    )
+  } else assert(reachable(level, start), title + ' requires clearing a blocker before play')
   const path = checkShape(level)
   assert(!paths.has(path), title + ' repeats an earlier outline')
   paths.add(path)
@@ -144,7 +159,8 @@ console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
 // choices, even when a chapter keeps the same number of loose pieces.
 const graphs = levels.map(storyGraph)
 for (const [i, graph] of graphs.entries()) {
-  assert.equal(graph.loose, loose[i], levels[i].title + ' has no direct filling')
+  assert.equal(graph.park, levels[i].title === 'Eleven Fifty')
+  assert.equal(graph.loose, loose[i] + Number(graph.park), levels[i].title + ' has no direct filling')
   assert(!levels[i].stars && !levels[i].openWater && !levels[i].fog && !levels[i].linked)
   if (i >= 2) {
     assert(
@@ -182,3 +198,39 @@ for (const n of [20, 31, 46]) {
 }
 assert.deepEqual(levels.at(-1)!.words.slice(0, 3), levels[0].words)
 assert.deepEqual(levels.at(-1)!.solution.slice(0, 3), levels[0].solution)
+
+// Keep the opening kind. Later chapters should need more than following
+// forced fits, with a breather after the double reversal on the beach.
+const decisions = levels.map(discoveries)
+assert(decisions.slice(0, 6).every(result => result.single))
+assert(decisions.filter(result => result.single).length <= 30)
+assert(decisions.filter(result => !result.keep).length >= 7)
+assert(decisions[31].safe && decisions[32].safe)
+assert.deepEqual(decisions[42].doubleChecks, ['SWEET'])
+assert(graphs.filter(graph => graph.solutions > 1).length >= 5)
+assert(new Set(decisions.map(result => result.signature)).size >= 30)
+assert.equal(directorsCut.length, 12)
+assert(new Set(directorsCut.map(l => discoveries(l).signature)).size >= 11)
+for (const level of directorsCut) {
+  let board = level.start
+  const words = level.line.toUpperCase().match(/[A-Z]+/g) ?? []
+  for (const word of level.words) assert.equal(words.filter(w => w === word).length, 1, level.title + ' ' + word)
+  assert(
+    board.every((p, i) => canPlace(level, board, i, p)),
+    level.title,
+  )
+  for (let i = 0; i <= level.words.length && !analyze(level, board).won; i++) {
+    const hint = getHint(level, board)
+    assert(hint && canPlace(level, board, hint.index, hint.to), level.title)
+    board = placed(level, board, hint.index, hint.to)
+  }
+  assert(analyze(level, board).won, level.title)
+}
+const hug = directorsCut[6]
+assert.deepEqual(
+  analyze(hug, hug.start)
+    .groups.map(g => g.length)
+    .sort(),
+  [1, 2, 2],
+)
+assert(analyze(hug, placed(hug, hug.start, 2, hug.solution[2])).won)

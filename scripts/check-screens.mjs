@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
+const cut = process.argv.includes('--cut')
 const sizes = [
   [320, 568],
   [360, 640],
@@ -29,18 +30,18 @@ const sizes = [
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce', offline: true, hasTouch: true })
-  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
+  await page.goto(new URL(cut ? '../Wordtide.html?cut' : '../Wordtide.html', import.meta.url).href)
   const click = name => page.getByRole('button', { name, exact: true }).click()
   await click('Mute sound')
   await page.evaluate(() => document.fonts.ready)
   // Use an almost full journal to exercise long puzzle titles beside checks.
-  await page.evaluate(() => {
-    const key = 'wordtide.progress.1'
+  await page.evaluate(cut => {
+    const key = cut ? 'wordtide.cut.1' : 'wordtide.progress.1'
     const save = JSON.parse(localStorage.getItem(key))
-    save.current = 47
-    save.solved = Array.from({ length: 47 }, (_, i) => i)
+    save.current = cut ? 11 : 47
+    save.solved = Array.from({ length: save.current }, (_, i) => i)
     localStorage.setItem(key, JSON.stringify(save))
-  })
+  }, cut)
   await page.reload()
   await click('Hint')
   const check = async (surface, selectors) => {

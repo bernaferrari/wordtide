@@ -3,6 +3,7 @@
 // Add --preview to inspect the layouts without changing the generated file.
 // Add --level=12 to inspect just one puzzle. No random seed is needed.
 import { writeFile } from 'node:fs/promises'
+import { conflicts } from '../src/game/rules.ts'
 import { storyGraph } from './story-graph.ts'
 import { verses } from '../src/game/verses.ts'
 import assert from 'node:assert/strict'
@@ -50,6 +51,8 @@ const composed = {
   2: board('D5H F2H A9H', 'D5H F2V D5V'),
   // Both words turn in place. Either order works.
   5: board('D3V G4H B3V', 'B5H G4V B3V'),
+  // STILL and SMALL look alike. COAT needs the A, not the I.
+  11: board('C1H C9H I3V D5H', 'B7H B3H F3V D5H'),
   // The key starts in the pot's place. The E in BENEATH gives it away.
   16: board('I2V C5V F2V C9H', 'B5H E3H F2V C5V', 2),
   19: board('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
@@ -57,11 +60,29 @@ const composed = {
   20: board('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
   31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
   46: board('B9H H6V A3V I1V B2H', 'F5V D5H D1V G1V B2H', 4),
+  // Lift the map to uncover RED. The next puzzle begins with a bare outline.
+  21: board('D1H C4H C6H I3V', 'E2V G5V C6H C4H'),
+  22: board('A3V I3V E9H C1V', 'F1V D5H C7H D5V'),
   // Revisit the key's discovery. FIGHT can turn on its F, PAPER on its E.
   23: board('E9H F1H A2V D3H', 'D3H H3V B7H D3V'),
   38: board('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H'),
+  // The map survives the repair. Three short pieces compete for the other arms.
+  25: board('A3V I5V C1H F4H', 'F4V C6H C4V F4H'),
+  // STUCK is the only bridge between the two sides of the hug.
+  29: board('A3H E6H D1H C9H A5V', 'A3H E6H E3V C2V G5V'),
+  // REACH and BEACH cross perfectly at C, but the R belongs at the top.
+  30: board('C6H F3V I7V A1V', 'F3V C6H D5V C3H'),
   // The kite takes off with the same turn that unfolded the instructions.
   33: board('E2V B4V I3V G4V', 'E2V B4H E2H D7H'),
+  34: board('A3V E1H I4V D2V', 'D2V F5V D3H C6H'),
+  // Both versions of the kitchen work. ONE and SEE each end in E.
+  36: board('A5V I5V B1H E9H', 'G2V B8H B4H D4V'),
+  39: board('I6V C9H E1H A4V F3H', 'I6V E6H A2H E2V D4H', 0),
+  // GONE has to leave before HERE can arrive.
+  42: board('H6V D3H A3V I2V', 'D5H C7H F2V D3H'),
+  // The E of BITE and the T of LAST together identify SWEET.
+  43: board('C1H C9H A1V I1V I6V', 'H4V A6H E5H E3V C3V'),
+  44: board('B1H C9H I4V D4V A2V', 'D5H B3V B7H D4V H1V'),
   // At the other end of the story, the whole first puzzle fits inside the last.
   48: board('I2V D1H A4V I7V B1V A9H', 'C3H E3V E6H C5V C7H G5V'),
 }
@@ -368,8 +389,19 @@ function validate({ words }, { start, solution, fixed }) {
     const ps = cells(words[i], p)
     assert(ps.every(valid))
     const bits = mask(ps)
-    assert(!(bits & free), 'staged words overlap or touch')
     const seated = solution.some((q, j) => equal(p, q) && words[j].length === words[i].length)
+    // Already fitted words may form a real, matching crossing. Preserve
+    // the breathing room around every loose strip.
+    if (bits & free) {
+      assert(seated)
+      for (const [j, q] of start.slice(0, i).entries()) {
+        const other = cells(words[j], q)
+        if (!(bits & (mask(other) | mask(other.flatMap(neighbors))))) continue
+        assert(bits & mask(other), words[i] + ' touches ' + words[j])
+        assert(!conflicts(words[i], p, words[j], q))
+        assert(solution.some((slot, k) => equal(slot, q) && words[k].length === words[j].length))
+      }
+    }
     if (!seated && bits & occupied) {
       // A staged word may rest on one pivot if turning puts it in its slot.
       const target = cells(words[i], solution[i])

@@ -14,7 +14,7 @@ import {
 import { ChapterArt, chapterInks } from './ChapterArt'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
-import { chapters, levels } from './game/levels'
+import { chapterArt, chapters, levels } from './game/levels'
 import type { Level } from './game/types'
 import { analyze, cells } from './game/rules'
 import { freeSlot, type Progress } from './game/progress'
@@ -145,6 +145,7 @@ export function LevelMenu({
     return Math.min(chapters.length - 1, Math.floor(progress.current / chapterSize))
   })
   const [reading, setReading] = useState(read)
+  const art = chapterArt(chapter)
   const first = chapter * chapterSize
   const entries = progress.solved.filter(id => id >= first && id < first + chapterSize).sort((a, b) => a - b)
   const [direction, setDirection] = useState(1)
@@ -210,7 +211,7 @@ export function LevelMenu({
     <div
       ref={menu}
       className={'library' + (progress.still ? ' still' : '')}
-      style={{ '--direction': direction, '--ink': chapterInks[chapter], '--accent': accents[chapter] } as CSSProperties}
+      style={{ '--direction': direction, '--ink': chapterInks[art], '--accent': accents[art] } as CSSProperties}
       onPointerDown={e => {
         if (e.button !== 0) return
         moved.current = false
@@ -237,7 +238,7 @@ export function LevelMenu({
           e.preventDefault()
         }
       }}>
-      <ChapterArt key={'art' + chapter} chapter={chapter} />
+      <ChapterArt key={'art' + chapter} chapter={art} />
       <button
         className="journal-toggle"
         onClick={() => {

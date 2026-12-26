@@ -88,6 +88,8 @@ function followHints(puzzle: Level, initial: Placement[]) {
 for (const [id, a, b] of [
   [11, 'TAKE', 'SAME'],
   [14, 'HOME', 'NAME'],
+  [35, 'ONE', 'SEE'],
+  [43, 'EVERY', 'EARLY'],
 ] as const) {
   const puzzle = levels[id]
   const i = puzzle.words.indexOf(a)
@@ -100,7 +102,7 @@ for (const [id, a, b] of [
     const board = puzzle.start.slice()
     assert(canPlace(puzzle, board, first, target[first]))
     board[first] = target[first]
-    for (let remaining = 2; remaining > 0; remaining--) {
+    for (let remaining = puzzle.words.length; !analyze(puzzle, board).won && remaining > 0; remaining--) {
       const move = getHint(puzzle, board)
       assert(move)
       assert.deepEqual(move.to, target[move.index])

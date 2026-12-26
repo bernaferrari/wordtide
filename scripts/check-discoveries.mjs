@@ -8,13 +8,24 @@ import { cells } from '../src/game/rules.ts'
 const routes = [
   [5, ['RED', 'TWELVE']],
   [5, ['TWELVE', 'RED']],
+  [11, [2, 0, 1]],
   [16, [1, 3, 0]],
   [19, ['SIX', 'TIN', 2]],
   [20, [0, 2, 3]],
+  [21, [1, 0, 3]],
+  [22, [3, 2, 1, 0]],
   [23, ['FIGHT', 0, 1, 2]],
+  [25, [0, 1, 2]],
+  [29, [3, 4, 2]],
   [31, [2, 3, 0, 1]],
   [33, ['KITE', 'FEET', 2]],
+  [34, [3, 0, 1, 2]],
+  [36, [1, 2, 0, 3]],
   [38, [1, 'PAPER', 2, 0, 3]],
+  [39, [2, 3, 4, 1]],
+  [42, [1, 3, 2, 0]],
+  [43, [3, 4, 1, 0, 2]],
+  [44, [1, 2, 4, 0]],
   [46, [2, 3, 0, 1]],
   [47, [1, 0, 2, 3, 5]],
   [48, [1, 0, 2, 5, 3, 4]],
@@ -90,7 +101,22 @@ try {
     console.log('Solved', number, level.title)
     await btn('Close').tap()
   }
-  // A save from the preceding edition keeps an unchanged game and
+  // Keep Dawn even though its opening changed. Breakfast has new words.
+  const previous = await page.evaluate(() => {
+    const key = 'wordtide.progress.1'
+    const save = JSON.parse(localStorage.getItem(key))
+    save.edition = 'paper-boats'
+    localStorage.setItem(key, JSON.stringify(save))
+    return save
+  })
+  await page.reload()
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('wordtide.progress.1')).edition !== 'paper-boats')
+  const updated = await page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  assert(previous.games[41] && previous.games[42])
+  assert.deepEqual(updated.games[41], previous.games[41])
+  assert(!updated.games[42])
+  assert.deepEqual(updated.solved, previous.solved)
+  // A save from the earlier edition keeps an unchanged game and
   // journal entries. Positions on a replaced outline should be redealt.
   const prior = await page.evaluate(() => {
     const key = 'wordtide.progress.1'

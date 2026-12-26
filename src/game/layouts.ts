@@ -26,7 +26,7 @@ export const layouts: Layout[] = [
   layout('I4V C5H A2H B6V', 'F1V C5H E5V D7H'), // 8. One Ring
   layout('A2H B5H H7V', 'D3V B5H E5V', 1), // 9. Two of Us
   layout('D9H E3V A1H', 'G2V E3V C5H'), // 10. His Half
-  layout('E1H E9H G4V A3V', 'C7H C3V G4V E5H'), // 11. Old Habits
+  layout('C1H C9H I3V D5H', 'B7H B3H F3V D5H'), // 11. Old Habits
   layout('B1H B9H E3V I3V', 'D5H G2V E3V D7H', 2), // 12. Same Train
   layout('B1H I4V D3V A8H', 'F4V C5H D3V B3H'), // 13. Platform Four
   layout('A9H B7H I2V B1V', 'G3V B7H D4H E2V'), // 14. Peace Offering
@@ -36,30 +36,30 @@ export const layouts: Layout[] = [
   layout('I5V A2V D1H D9H', 'D7H F3V D5H C3H'), // 18. Snowfall
   layout('E7H C5H B9H F1V', 'G5V C5H D3V D3H'), // 19. Inventory
   layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1), // 20. The Map
-  layout('E2V A2H A9H I3V', 'E2V G5V C6H C4H'), // 21. Under Cover
-  layout('A9H A4V I4V E1H', 'B3H D7H F3V C1V'), // 22. The Wreck
+  layout('D1H C4H C6H I3V', 'E2V G5V C6H C4H'), // 21. Under Cover
+  layout('A3V I3V E9H C1V', 'F1V D5H C7H D5V'), // 22. The Wreck
   layout('E9H F1H A2V D3H', 'D3H H3V B7H D3V'), // 23. The Secret
   layout('G1V B9H A2H I2V', 'G1V D6H D4V B4H', 0), // 24. The Wait
-  layout('E3V E1H A4V E9H', 'E3V E5H C3H C3V'), // 25. Repairs
+  layout('A3V I5V C1H F4H', 'F4V C6H C4V F4H'), // 25. Repairs
   layout('C5H E9H A2V H1V', 'C5H F2V B7H C5V'), // 26. New Tail
   layout('A2H B9H E2V I2V', 'E7H G3V E2V B6H', 2), // 27. Almost
   layout('E1H A5V G3H D9H', 'E4V E7H C4H C3V'), // 28. Take Two
-  layout('D9H A1H I2V A8H', 'C3H F2V C6H D5V'), // 29. An Answer
-  layout('B9H E1H G8H A2V', 'F3V C6H D5V C3H'), // 30. Eleven Fifty
+  layout('A3H E6H D1H C9H A5V', 'A3H E6H E3V C2V G5V'), // 29. An Answer
+  layout('C6H F3V I7V A1V', 'F3V C6H D5V C3H'), // 30. Eleven Fifty
   layout('B9H C1H A3H I5V', 'F3V D4H D4V C6H'), // 31. Dead Calm
   layout('D9H A3V I5V A1H C5H', 'F5V D3V D7H G1V C5H', 4), // 32. The Run
   layout('E2V B4V I3V G4V', 'E2V B4H E2H D7H'), // 33. Liftoff
-  layout('E1H I5V A9H A2V', 'D2V F5V D3H C6H'), // 34. Weightless
+  layout('A3V E1H I4V D2V', 'D2V F5V D3H C6H'), // 34. Weightless
   layout('G3V A8H I6V A1H', 'G3V F5V F5H A3H', 0), // 35. High Water
-  layout('D1H D9H I3V A2V', 'G2V B7H C2V C4H'), // 36. A Kitchen
+  layout('A5V I5V B1H E9H', 'G2V B8H B4H D4V'), // 36. A Kitchen
   layout('I6V A1V C4V C1H D9H', 'F3H C5H C4V B7H H2V', 2), // 37. Older
   layout('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H'), // 38. The Table
-  layout('D3H B1H D9H I4V A2V', 'D3H G2V E3V A7H C5V', 0), // 39. Look Up
+  layout('I6V C9H E1H A4V F3H', 'I6V E6H A2H E2V D4H', 0), // 39. Look Up
   layout('C3H C9H A3V A1H I5V', 'C3H G1V C7H E2V C3V', 0), // 40. The Drop
   layout('D9H A4V A2H I6V D1H', 'C4V C7H F3V E3H C5H'), // 41. Landing
-  layout('H6V B1H A3V I2V', 'D5H C7H F2V D3H'), // 42. Dawn
-  layout('I2V B1H E9H A3V C5H', 'B8H C3H C5V F3V C5H'), // 43. Breakfast
-  layout('D1H A1V I4V A9H F9H', 'G3V C2V C6H E3H E6V'), // 44. A Small Habit
+  layout('H6V D3H A3V I2V', 'D5H C7H F2V D3H'), // 42. Dawn
+  layout('C1H C9H A1V I1V I6V', 'H4V A6H E5H E3V C3V'), // 43. Breakfast
+  layout('B1H C9H I4V D4V A2V', 'D5H B3V B7H D4V H1V'), // 44. A Small Habit
   layout('D9H A2V I5V C3V B1H', 'H1V C3H B5H C3V B7H', 3), // 45. Three Summers
   layout('B9H H6V A3V I1V B2H', 'F5V D5H D1V G1V B2H', 4), // 46. Upstairs
   layout('B9H G8H B1H I3V B5H A2V', 'B7H D5V F2V C3H B5H F2H', 4), // 47. Our Turn
