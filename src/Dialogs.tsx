@@ -158,6 +158,7 @@ export function Victory({
   onRead,
   onReplay,
   custom,
+  shared,
   onEdit,
 }: {
   progress: Progress
@@ -166,6 +167,7 @@ export function Victory({
   onRead: () => void
   onReplay: () => void
   custom?: Level
+  shared?: boolean
   onEdit: () => void
 }) {
   const id = progress.current
@@ -227,7 +229,9 @@ export function Victory({
       </p>
       <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
         {custom
-          ? 'Back to editor'
+          ? shared
+            ? 'Make your own'
+            : 'Back to editor'
           : finished
             ? 'Keep playing'
             : free

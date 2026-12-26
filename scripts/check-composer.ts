@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict'
 import { arrange, choices, draftFor, layoutsFor, makePuzzle, modes, readDraft } from '../src/game/composer.ts'
+import { puzzleHash, parsePuzzleHash } from '../src/game/share.ts'
 import { levels } from '../src/game/levels.ts'
 import { getHint } from '../src/game/hints.ts'
 import { intact, partner, placed } from '../src/game/pieces.ts'
 import { analyze, canPlace, slotMoves, visibleSlots } from '../src/game/rules.ts'
 import type { Level } from '../src/game/types.ts'
 
+const stars = draftFor('Stars shine over the sea.')
+assert.deepEqual(stars.words, ['STARS', 'SHINE', 'OVER', 'THE', 'SEA'])
+for (const mode of modes) assert.equal(typeof makePuzzle({ ...stars, mode }), 'object')
+const badLink = (data: unknown) => '#play=1.' + Buffer.from(JSON.stringify(data)).toString('base64url')
+for (const hash of [
+  '',
+  '#play=1.',
+  '#play=2.AAAA',
+  '#play=1.%',
+  '#play=1.' + 'a'.repeat(1600),
+  badLink(['', stars.line, 9, [0, 162]]),
+  badLink(['', stars.line, 0, [-1, 400]]),
+  badLink(['', stars.line, 0, [1, 1]]),
+  badLink(['', stars.line, 0, [0, 99999]]),
+  badLink(['', stars.line, 0, [0, 162]]),
+  badLink(['', stars.line, 0, [0, 162.1]]),
+])
+  assert.equal(parsePuzzleHash(hash), undefined)
 const sample = draftFor('Wish you were here.')
 assert.deepEqual(choices('Wish, wish! YOU... were here.'), ['WISH', 'YOU', 'WERE', 'HERE'])
 assert.deepEqual(sample.words, ['WISH', 'WERE', 'HERE'])
@@ -39,6 +58,7 @@ function solve(level: Level) {
 }
 let checked = 0
 for (const line of [
+  stars.line,
   'Wish you were here.',
   'Meet me by the sea.',
   'Light follows the moon.',
@@ -58,6 +78,10 @@ for (const line of [
         continue
       }
       assert.deepEqual(readDraft(JSON.parse(JSON.stringify(d))), d)
+      const share = { ...d, title: '🌙 Nuit d’été' }
+      const hash = puzzleHash({ ...share, id: 'local-only' })
+      assert.match(hash, /^#play=1\.[A-Za-z0-9_-]+$/)
+      assert.deepEqual(parsePuzzleHash(hash), share)
       solve(level)
       checked++
     }

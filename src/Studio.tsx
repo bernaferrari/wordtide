@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { Miniature } from './LevelMenu'
 import { Board } from './Board'
+import { SharePuzzle, canLink } from './SharePuzzle'
 import { arrange, choices, draftFor, makePuzzle, modes, readDraft, type Draft } from './game/composer'
 import { placed } from './game/pieces'
 import { playSound } from './audio'
@@ -46,7 +47,7 @@ function download(draft: Draft) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-const sample = draftFor('Wish you were here.')
+const sample = draftFor('Stars shine over the sea.')
 const label = (d: Draft) =>
   d.title.trim() ||
   d.words
@@ -230,6 +231,7 @@ export function Studio({
                 </>
               ) : (
                 <>
+                  <SharePuzzle draft={d} label={label(d)} />
                   <button title="Export" aria-label={'Export ' + label(d)} onClick={() => download(d)}>
                     <Download />
                   </button>
@@ -251,45 +253,43 @@ export function Studio({
               )}
             </div>
           ))}
-          {saved.length > 0 && (
-            <p className="shelf-note">Saved on this device. Export a file to share or back up a puzzle.</p>
-          )}
+          {saved.length > 0 && <p className="shelf-note">Saved on this device. Download a file for backup.</p>}
         </div>
       ) : (
         <div className="draft" data-style={draft.mode}>
           <div className="writing">
-            <div className="title-line">
-              <input
-                aria-label="Puzzle title"
-                placeholder="Untitled puzzle"
-                value={draft.title}
-                maxLength={18}
-                onChange={e => change({ ...draft, title: e.target.value }, past)}
-              />
-              <button onClick={() => open(draftFor(''))}>
-                <Plus />
-                New
-              </button>
+            <div className="compose">
+              <label className="studio-label" htmlFor="editor-message">
+                Hidden message
+              </label>
+              <div className="message-fields">
+                <textarea
+                  id="editor-message"
+                  rows={2}
+                  value={line}
+                  maxLength={110}
+                  placeholder="Write a line for someone to uncover…"
+                  onFocus={e => {
+                    if (draft.line === sample.line && !draft.id) e.target.select()
+                  }}
+                  onChange={e => {
+                    const next = e.target.value
+                    if (choices(next).join() === choices(line).join()) change({ ...draft, line: next }, past)
+                    else change({ ...draft, ...draftFor(next), mode: draft.mode, title: draft.title })
+                  }}
+                />
+                <input
+                  className="title-field"
+                  aria-label="Puzzle title"
+                  placeholder="Title"
+                  value={draft.title}
+                  maxLength={18}
+                  onChange={e => change({ ...draft, title: e.target.value }, past)}
+                />
+              </div>
             </div>
-            <label className="compose">
-              <span className="studio-label">Hidden message</span>
-              <textarea
-                rows={2}
-                value={line}
-                maxLength={110}
-                placeholder="Write a line for someone to uncover…"
-                onFocus={e => {
-                  if (draft.line === sample.line && !draft.id) e.target.select()
-                }}
-                onChange={e => {
-                  const next = e.target.value
-                  if (choices(next).join() === choices(line).join()) change({ ...draft, line: next }, past)
-                  else change({ ...draft, ...draftFor(next), mode: draft.mode, title: draft.title })
-                }}
-              />
-            </label>
             <div className="piece-choice">
-              <span className="studio-label">Choose pieces · 2–6</span>
+              <span className="studio-label">Pieces · {words.length} selected</span>
               <div className="tokens">
                 {options.map(w => {
                   const i = words.indexOf(w)
@@ -329,9 +329,9 @@ export function Studio({
                 onClick={() => change({ ...draft, solution: past[past.length - 1] }, past.slice(0, -1))}>
                 <Undo2 />
               </button>
-              <button disabled={words.length < 2} onClick={shuffle}>
+              <button aria-label="Arrange" disabled={words.length < 2} onClick={shuffle}>
                 <Shuffle />
-                Arrange
+                <span>Arrange</span>
               </button>
             </div>
             <div className="design-board">
@@ -358,9 +358,17 @@ export function Studio({
             </p>
           </div>
           <div className="studio-actions">
-            <button aria-label="Export puzzle" title="Export puzzle" disabled={!ready} onClick={() => download(draft)}>
-              <Download />
-            </button>
+            {canLink ? (
+              <SharePuzzle draft={draft} disabled={!ready} />
+            ) : (
+              <button
+                aria-label="Export puzzle"
+                title="Export puzzle"
+                disabled={!ready}
+                onClick={() => download(draft)}>
+                <Download />
+              </button>
+            )}
             <button disabled={!ready || unchanged} onClick={save}>
               {unchanged ? (
                 <>

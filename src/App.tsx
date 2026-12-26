@@ -16,7 +16,8 @@ import {
   Sparkle,
 } from 'lucide-react'
 import { Studio } from './Studio'
-import { type Draft } from './game/composer'
+import { draftFor, makePuzzle, type Draft } from './game/composer'
+import { parsePuzzleHash } from './game/share'
 import { placed as applyMove } from './game/pieces'
 import type { Level, Placement } from './game/types'
 import { Board } from './Board'
@@ -36,10 +37,26 @@ import { currentPlay, freeSlot, loadProgress, puzzleAt, progressReducer, savePro
 
 type Modal = 'studio' | 'help' | 'levels' | 'journal' | 'win'
 
+type CustomPlay = { level: Level; board: Placement[]; history: Placement[][]; shared: boolean }
+
+function incomingPuzzle(): CustomPlay | undefined {
+  const draft = parsePuzzleHash(window.location.hash)
+  if (!draft) return
+  const level = makePuzzle(draft)
+  if (typeof level !== 'string') return { level, board: level.start, history: [], shared: true }
+}
+
+function clearLink() {
+  if (window.location.hash.startsWith('#play='))
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+}
+
 function App() {
   const [progress, dispatch] = useReducer(progressReducer, undefined, loadProgress)
   const [draft, setDraft] = useState<Draft>()
-  const [custom, setCustom] = useState<{ level: Level; board: Placement[]; history: Placement[][] }>()
+  const [custom, setCustom] = useState<CustomPlay | undefined>(incomingPuzzle)
+  const [invalidAtStart] = useState(() => window.location.hash.startsWith('#play=') && !custom)
+  const preview = custom && !custom.shared
   const { board, history } = custom ?? currentPlay(progress)
   const { current, music, effects } = progress
   const sound = progress.sound && (music > 0 || effects > 0)
@@ -112,13 +129,36 @@ function App() {
     message()
   }
 
+  useEffect(() => {
+    const invalid = () => {
+      clearLink()
+      message('This puzzle link is incomplete or invalid.')
+    }
+    if (invalidAtStart) invalid()
+    function follow() {
+      if (window.location.hash && !window.location.hash.startsWith('#play=')) return
+      const incoming = incomingPuzzle()
+      clear()
+      if (window.location.hash && !incoming) invalid()
+      stopFlight.current?.()
+      setCustom(incoming)
+      setPulse(null)
+      setModal(null)
+      setFlight({ kind: 'intro', from: [] })
+      setDeal(n => n + 1)
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [invalidAtStart])
+
   function open(kind: Modal | null) {
     if (dialog.current?.dataset.leaving) return
     clear()
     stopFlight.current?.()
     playSound('tap')
     leave(dialog.current, undefined, () => {
-      if (kind === 'levels' && custom) {
+      if ((kind === 'levels' && custom) || (kind === 'studio' && custom?.shared)) {
+        clearLink()
         setCustom(undefined)
         setDeal(n => n + 1)
         setPulse(null)
@@ -152,7 +192,7 @@ function App() {
     clear()
     playSound('next')
     leave(dialog.current, undefined, () => {
-      setCustom({ level: puzzle, board: puzzle.start, history: [] })
+      setCustom({ level: puzzle, board: puzzle.start, history: [], shared: custom?.shared ?? false })
       setPulse(null)
       setFlight({ kind: 'intro', from: [] })
       setDeal(n => n + 1)
@@ -346,7 +386,13 @@ function App() {
         <div key={'heading-' + deal} className="heading" aria-live="polite">
           <div className="eyebrow stage-name">
             <span className="level-title">
-              {custom ? 'Custom' : current === freeSlot ? 'Free play' : 'Level ' + number(current)}
+              {custom?.shared
+                ? 'Shared'
+                : custom
+                  ? 'Custom'
+                  : current === freeSlot
+                    ? 'Free play'
+                    : 'Level ' + number(current)}
             </span>
             {level.linked && (
               <span className="extra-name">
@@ -410,9 +456,9 @@ function App() {
             )}
           </div>
           <nav className="toolbar" aria-label="Puzzle controls">
-            <button className="levels-action" onClick={() => open(custom ? 'studio' : 'levels')}>
-              <span className="round">{custom ? <PenLine /> : <LayoutGrid />}</span>
-              {custom ? 'Editor' : 'Levels'}
+            <button className="levels-action" onClick={() => open(preview ? 'studio' : 'levels')}>
+              <span className="round">{preview ? <PenLine /> : <LayoutGrid />}</span>
+              {preview ? 'Editor' : 'Levels'}
             </button>
             <button onClick={undo} className="undo-action" disabled={!history.length && !hint}>
               <span className="round">
@@ -490,7 +536,11 @@ function App() {
               onMenu={() => open('levels')}
               onRead={() => open('journal')}
               custom={custom?.level}
-              onEdit={() => open('studio')}
+              shared={custom?.shared}
+              onEdit={() => {
+                if (custom?.shared && !draft) setDraft(draftFor(''))
+                open('studio')
+              }}
               onReplay={() => (custom ? playCustom(level) : visit(current, true))}
             />
           )}

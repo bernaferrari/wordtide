@@ -27,7 +27,7 @@ export function selectWords(line: string) {
     const group = [root]
     for (const s of group)
       for (const word of options) {
-        if (group.length === 4) break
+        if (group.length === 6) break
         if (!group.includes(word) && [...s].some(c => word.includes(c))) group.push(word)
       }
     if (group.length > best.length) best = group
@@ -137,6 +137,13 @@ export function arrange(words: string[], current?: Placement[]) {
 
 export function draftFor(line: string): Draft {
   const words = selectWords(line)
+  // Give the entire connected set a chance before dropping a piece from
+  // a crowded layout. The remaining tokens stay selectable in the editor.
+  while (words.length > 2) {
+    const solution = layoutsFor(words)[0]
+    if (solution) return { line, title: '', words, solution, mode: 'Classic' }
+    words.pop()
+  }
   return { line, title: '', words, solution: arrange(words), mode: 'Classic' }
 }
 

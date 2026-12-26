@@ -25,18 +25,22 @@ Completion marks and preferences carry forward. An unfinished story board can re
 
 ## Make a puzzle
 
-1. Open **Levels → Create**. Try the example, or choose **New** to start from scratch.
-2. Give the puzzle an optional title. Write a message of up to 110 characters, then select two to six different words. Puzzle pieces use 2–8 letters from A–Z. Other text stays in the reveal.
+1. Open **Levels → Create**. Try the example, or choose **My puzzles → New puzzle** to start from scratch.
+2. Write a message of up to 110 characters. The editor picks up to six connected words. Tap the colored pieces to change the selection. Add a title if you like. Puzzle pieces use 2–8 letters from A–Z. Other text stays in the reveal.
 3. Use **Arrange** to cycle through possible solutions. You can also drag the words or tap to turn them. Leave space between parallel words. Use the curved arrow to undo a layout change.
 4. Choose a style. The editor checks that the pieces connect and that there’s room to deal them. **Play** tests a fresh deal without changing your story. Use **Editor** to return.
 5. **Save** stores the puzzle in **My puzzles** on this device and browser. Tap its title to edit it and choose **Update** to save your changes. Drafts and test moves are temporary.
-6. Use the download button to export a `.letterdrift` file. The recipient can choose **Levels → Create → My puzzles → Import & play** to open it directly as a puzzle. Files contain the message and solution in plain text. Nothing is uploaded.
+6. Choose **Copy link** or **Share** in the web editor or **My puzzles**. Anyone who opens the link starts playing immediately. They can replay it or make their own. Later edits won’t change a link you’ve already sent.
+
+The part after `#play=` contains the message and puzzle layout. It’s encoded, readable by anyone with the link, and stays out of the web request. No database or account is needed. Use **My puzzles** to download a `.letterdrift` backup or **Import & play** to open one.
 
 [Watch the editor, Linked Words, and Fog](previews/Studio.mp4)
 
 ## Develop
 
 Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
+
+Links use the current web address, including the deployment path. A localhost link only works on the same device while the server runs. Once hosted, copy links from the public game. To point previews or the offline build to that same site, set `VITE_PUBLIC_GAME_URL` to its full URL before building. Without a site configured, the offline file offers export instead.
 
 ### Where to start
 
@@ -58,6 +62,7 @@ Use Node 24 and npm. Run `npm ci` and then `npm run dev` for the local game.
 | `npm test`                | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
 | `npm run test:game`       | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
 | `npm run test:drops`      | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
+| `npm run test:links`      | Checks sharing between isolated browser sessions, replay, manual copy, phone sharing and invalid links using the portable build.     |
 | `npm run test:studio`     | Tests the editor, custom play, file round trips, Fog and Linked Words in offline Chrome.                                             |
 | `npm run test:variations` | Checks Open Water and Star Map with real drags, undo, hints, saves and reloads.                                                      |
 | `npm run test:portable`   | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |

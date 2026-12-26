@@ -47,7 +47,8 @@ try {
     const problems = await page.locator('.studio').evaluate(d => {
       const r = sel => d.querySelector(sel).getBoundingClientRect()
       const failures = []
-      if (d.scrollWidth > d.clientWidth + 1) failures.push('horizontal scroll')
+      if (d.scrollWidth > d.clientWidth + 1 || r('.design-tools').right > innerWidth) failures.push('horizontal scroll')
+      if (r('.studio-actions').bottom > innerHeight + 1) failures.push('actions offscreen')
       if (r('.studio-top h2').right >= r('.studio-top button').left) failures.push('title')
       if (r('.studio-top button').right >= r('.close').left) failures.push('close')
       const board = r('.design-board'),
@@ -57,6 +58,10 @@ try {
     })
     assert.deepEqual(problems, [], width + ' x ' + height + ': ' + problems.join(','))
   }
+  assert.equal(await page.getByPlaceholder('Title').inputValue(), '')
+  assert.equal(await btn('SEA').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.design [data-word="SEA"]').count(), 1)
+  await page.getByLabel('Hidden message').fill('Wish you were here.')
   const sample = await words()
   // Break one arm away from the sample to verify manual editing and validation.
   const editor = page.locator('.design .board')

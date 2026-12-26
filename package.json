@@ -19,7 +19,8 @@
     "test:screens": "node scripts/check-screens.mjs",
     "test:variations": "node scripts/check-variations.mjs",
     "test:drops": "node scripts/check-drops.mjs",
-    "test:studio": "node scripts/check-studio.mjs"
+    "test:studio": "node scripts/check-studio.mjs",
+    "test:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

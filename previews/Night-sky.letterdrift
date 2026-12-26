@@ -1,1 +1,1 @@
-{"line":"Stars shine over the sea.","title":"Night sky","words":["STARS","SHINE","OVER","THE"],"solution":[{"x":3,"y":3,"vertical":true},{"x":3,"y":3,"vertical":false},{"x":0,"y":6,"vertical":false},{"x":7,"y":1,"vertical":true}],"mode":"Linked Words"}
+{"line":"Stars shine over the sea.","title":"","words":["STARS","SHINE","OVER","THE","SEA"],"solution":[{"x":3,"y":3,"vertical":false},{"x":3,"y":3,"vertical":true},{"x":6,"y":0,"vertical":true},{"x":1,"y":7,"vertical":false},{"x":7,"y":3,"vertical":true}],"mode":"Linked Words"}
