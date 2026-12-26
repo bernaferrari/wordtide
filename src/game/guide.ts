@@ -1,5 +1,5 @@
 import { getHint } from './hints.ts'
-import { cells, samePlacement, slotMoves } from './rules.ts'
+import { cells, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { alignedTurn, sameCell, turn } from './movement.ts'
 import type { Move } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
@@ -11,6 +11,31 @@ function nameLetter(word: string, i: number) {
   if (word.indexOf(letter) === word.lastIndexOf(letter)) return 'the ' + letter
   const which = word.indexOf(letter) === i ? 'first' : word.lastIndexOf(letter) === i ? 'last' : 'middle'
   return 'the ' + which + ' ' + letter
+}
+
+// The preview already shows where to put the word. Use the one line of
+// space underneath it to explain what the player can see on this board.
+export function explainFit(level: Level, board: Placement[], { index, to }: Move) {
+  const word = level.words[index]
+  const slots = slotsFor(level, index)
+  const here = cells(word, board[index])
+  const there = cells(word, to)
+  const pivot = there.findIndex((c, i) => sameCell(c, here[i]))
+  if (pivot !== -1 && board[index].vertical !== to.vertical) {
+    return 'Turn ' + word + ' around ' + nameLetter(word, pivot) + '.'
+  }
+
+  const matches = board.flatMap((p, i) => {
+    if (i === index) return []
+    const tiles = cells(level.words[i], p)
+    const k = there.findIndex(c => tiles.some(t => sameCell(t, c)))
+    return k === -1 ? [] : [{ word: level.words[i], letter: word[k] }]
+  })
+  if (matches.length > 2) return word + ' crosses ' + matches.length + ' words at once.'
+  if (matches.length === 2) return word + ' links ' + matches[0].word + ' and ' + matches[1].word + '.'
+  if (matches.length) return word + ' crosses ' + matches[0].word + ' at ' + matches[0].letter + '.'
+  if (slots.length === 1) return 'Only ' + word + ' has ' + word.length + ' letters.'
+  return 'Move ' + word + ' to the dotted outline, or tap Place.'
 }
 
 // Suggest only gestures that reach the intended slot in one move. Use a

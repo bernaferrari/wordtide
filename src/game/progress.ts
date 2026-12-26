@@ -7,7 +7,8 @@ import type { Level, Placement } from './types.ts'
 // Keep the original key so returning players retain their games and preferences.
 const storageKey = alternate ? 'letterdrift.variations.1' : 'wordtide.progress.1'
 const defaults = { music: 50, effects: 70 }
-const edition = 'letters'
+const edition = 'paper-boats'
+const revisedBoards = new Set([5, 16, 20, 31, 33, 46, 48])
 // Free play reuses one save slot. Story positions and journal entries are
 // untouched no matter how many remixes a player chooses to play.
 export const freeSlot = levels.length
@@ -57,9 +58,11 @@ export function loadProgress(): Progress {
     const games: Progress['games'] = {}
     for (const [key, value] of Object.entries(data.games)) {
       const id = Number(key)
-      // The original campaign shared only its first two boards with this edition.
-      // Keep completion marks and preferences, and discard incompatible moves.
-      if (data.edition !== edition && id >= 2) continue
+      // Preserve journal entries, preferences and compatible unfinished boards.
+      if (data.edition === 'letters') {
+        const number = id === freeSlot ? levels.findIndex(l => l.title === puzzleAt(data, id).title) + 1 : id + 1
+        if (revisedBoards.has(number)) continue
+      } else if (data.edition !== edition && id >= 2) continue
       const level = puzzleAt(data, id)
       if (!level || !Array.isArray(value?.history)) continue
       const history = value.history.filter(board => validBoard(level, board))

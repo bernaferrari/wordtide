@@ -68,9 +68,13 @@ export function deal(level: Level, starters: number[] = level.fixed) {
 
 export function linkStory(level: Level) {
   const starters = level.start.flatMap((p, i) => (samePlacement(p, level.solution[i]) ? [i] : []))
-  for (const linked of links(level.words, level.solution)) {
-    if (linked.some(i => starters.includes(i))) continue
-    const start = deal({ ...level, linked }, starters)
+  const pairs = links(level.words, level.solution)
+  // A hub may meet every other word. Deal it loose for this variation
+  // when it is movable and would otherwise prevent every possible link.
+  const seated = pairs.some(pair => pair.every(i => !starters.includes(i))) ? starters : level.fixed
+  for (const linked of pairs) {
+    if (linked.some(i => seated.includes(i))) continue
+    const start = deal({ ...level, linked }, seated)
     if (start) return { ...level, linked, start }
   }
   return level

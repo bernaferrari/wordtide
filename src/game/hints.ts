@@ -61,13 +61,14 @@ export function getHint(level: Level, board: Placement[]): Move | null {
   const target = plans[0]?.target
   if (!target) return null
 
-  // Prefer a visible join, then an easy slide over a turn.
+  // Prefer visible joins, then a word with only one possible home.
   let best: Move | null = null
   let bestScore = -Infinity
   for (const [index, to] of target.entries()) {
-    const slot = slotMoves(level, board, index).find(move => samePlacement(move.to, to))
+    const options = slotMoves(level, board, index)
+    const slot = options.find(move => samePlacement(move.to, to))
     if (!slot) continue
-    const score = 100 * slot.crossings.length - distance(board[index], to)
+    const score = 100 * slot.crossings.length + (options.length === 1 ? 40 : 0) - distance(board[index], to)
     if (score > bestScore) {
       bestScore = score
       best = { index, to }

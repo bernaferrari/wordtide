@@ -349,7 +349,7 @@ export function Studio({
                   playSound('drop')
                 }}
                 onMessage={setNotice}
-                onCancelHint={() => setNotice('')}
+                onBoardPress={() => setNotice('')}
               />
               {!words.length && <Sparkles className="blank-board" />}
             </div>

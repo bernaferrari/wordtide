@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { chapters, levels } from '../src/game/levels.ts'
 import { layouts } from '../src/game/layouts.ts'
 import { contour } from '../src/game/contour.ts'
-import { keyOf, turn } from '../src/game/movement.ts'
-import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
+import { alignedTurn, keyOf, turn } from '../src/game/movement.ts'
+import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/rules.ts'
 import { shapeFor } from '../src/game/shapes.ts'
 import type { Level, Placement, Pos } from '../src/game/types.ts'
 
@@ -104,10 +104,10 @@ for (const level of levels) {
       )
     }
     occupied.push(...tiles.map(t => ({ ...t, index: i })))
-    if (samePlacement(start[i], solution[i])) continue
+    if (solution.some((p, j) => words[j].length === word.length && samePlacement(start[i], p))) continue
     const overlaps = tiles.filter(p => shapeFor(level)[p.y][p.x])
     if (overlaps.length) {
-      // The tutorial leaves a single pivot on the outline to teach turning.
+      // A partial overlap must be an actual tap-to-fit pivot.
       const rotated = turn(level, start, i, tiles.indexOf(overlaps[0]))
       assert(overlaps.length === 1 && rotated && samePlacement(rotated, solution[i]), title + ' obscures a slot')
     }
@@ -157,3 +157,28 @@ assert.equal(graphs[11].solutions, 2)
 assert.equal(graphs[14].solutions, 2)
 assert.equal(graphs[14].falseStarts, 0)
 console.log('Distinct patterns of slot choices:', new Set(graphs.map(g => g.pattern)).size)
+
+// Physical arrangements matter too. Two graphs can look alike while one
+// board swings shut and the other asks the player to find a bridge.
+const key = levels[15]
+assert.deepEqual(
+  key.words.filter((_, i) => slotMoves(key, key.start, i).length),
+  ['KEY'],
+)
+assert.deepEqual(key.start[key.words.indexOf('KEY')], key.solution[key.words.indexOf('POT')])
+for (const [id, word] of [
+  [23, 'FIGHT'],
+  [38, 'PAPER'],
+] as const) {
+  const level = levels[id - 1]
+  const i = level.words.indexOf(word)
+  assert(level.solution.some(p => samePlacement(level.start[i], p)))
+  assert.deepEqual(alignedTurn(level, level.start, i), level.solution[i])
+}
+for (const n of [20, 31, 46]) {
+  const l = levels[n - 1]
+  assert.equal(analyze(l, l.solution).crossings.length, l.words.length)
+  assert.equal(contour(shapeFor(l)).split('M').length - 1, 2)
+}
+assert.deepEqual(levels.at(-1)!.words.slice(0, 3), levels[0].words)
+assert.deepEqual(levels.at(-1)!.solution.slice(0, 3), levels[0].solution)

@@ -31,7 +31,7 @@ import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
 import { chapters } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
-import { guideMove } from './game/guide'
+import { explainFit, guideMove } from './game/guide'
 import { getHint } from './game/hints'
 import type { LightPulse } from './refractionGL'
 import { sameCell, type Move } from './game/movement'
@@ -62,10 +62,13 @@ function App() {
   const preview = custom && !custom.shared
   const { board, history } = custom ?? currentPlay(progress)
   const { current, music, effects } = progress
+  const story = !custom && current !== freeSlot
+  const ending = story && current === freeSlot - 1
   const sound = progress.sound && (music > 0 || effects > 0)
   const level = custom?.level ?? puzzleAt(progress)
   const result = analyze(level, board)
   const { won } = result
+  const [revealing, setRevealing] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
   const [pulse, setPulse] = useState<LightPulse | null>(null)
   const boardArea = useRef<HTMLDivElement>(null)
@@ -129,6 +132,7 @@ function App() {
 
   function clear() {
     window.clearTimeout(victory.current)
+    setRevealing(false)
     setHint(null)
     message()
   }
@@ -245,9 +249,10 @@ function App() {
     }
     if (outcome.won) {
       playSound('win')
+      setRevealing(true)
       victory.current = window.setTimeout(
         () => setModal('win'),
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760,
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : ending && !progress.still ? 1450 : 760,
       )
     } else if (match) {
       playSound('match')
@@ -314,7 +319,8 @@ function App() {
       if (!slotsFor(level, hint.index).some(p => samePlacement(p, hint.to))) {
         return 'Set ' + word + ' aside to make room. Tap Place to move it.'
       }
-      return 'Move ' + word + ' to the dotted outline, or tap Place.'
+      if (level.linked) return 'Move ' + word + ' to the dotted outline, or tap Place.'
+      return explainFit(level, board, hint)
     }
     if (guide) {
       if (progress.guide) return guide.text
@@ -358,7 +364,6 @@ function App() {
   if (route) return <Currents route={route} sound={sound} toggleSound={toggleSound} still={progress.still} />
 
   const prompt = instructions()
-  const story = !custom && current !== freeSlot
   const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
   const menuLabel = preview ? 'Editor' : 'Levels'
   const undoLabel = hint ? 'Cancel' : 'Undo'
@@ -374,11 +379,11 @@ function App() {
           still={progress.still}
           obscured={modal === 'studio' || modal === 'levels' || modal === 'journal' || modal === 'win'}
         />
-        {won && <VictorySky chapter={chapter} stage={stage} />}
+        {won && <VictorySky chapter={chapter} stage={stage} ending={ending} />}
         {pulse && <Starburst key={pulse.id} pulse={pulse} />}
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
-      <header className="topbar" inert={!!modal}>
+      <header className="topbar" inert={!!modal || revealing}>
         <div className="brand">
           <img src="./letterdrift.svg" alt="" />
           <span className={story && current > 0 ? 'sr-only' : undefined}>Letterdrift</span>
@@ -396,7 +401,7 @@ function App() {
           </button>
         </div>
       </header>
-      <div className="play" inert={!!modal}>
+      <div className="play" data-echo={ending && pulse?.win && !progress.still ? true : undefined} inert={!!modal}>
         <div key={'heading-' + deal} className="heading" aria-live="polite">
           <div className={simple ? 'sr-only' : 'eyebrow stage-name'}>
             <span className="level-title">
@@ -443,13 +448,13 @@ function App() {
           hint={hint}
           guide={guide}
           onMove={move}
-          onCancelHint={clear}
+          onBoardPress={won ? () => open('win') : clear}
           onMessage={message}
           blocked={!!modal || won}
         />
-        <div className="under-board">
+        <div className="under-board" inert={revealing}>
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
-            {won ? (
+            {revealing ? null : won ? (
               <button className="continue" onClick={() => open('win')}>
                 Read the line <ArrowRight size={19} />
               </button>

@@ -55,28 +55,29 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 
 ### Commands
 
-| Command                   | Result                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run lint`            | Runs Oxlint with warnings treated as errors.                                                                                         |
-| `npm run format`          | Formats source and documentation with Oxfmt. Use `npm run format:check` to verify without writing.                                   |
-| `npm run build`           | Type-checks the app and writes the static site to `dist/`.                                                                           |
-| `npm run portable`        | Builds the site and regenerates the offline `Letterdrift.html` with art, fonts, audio, and license notices embedded.                 |
-| `npm test`                | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
-| `npm run test:game`       | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
-| `npm run test:drops`      | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
-| `npm run test:links`      | Checks sharing between isolated browser sessions, replay, manual copy, phone sharing and invalid links using the portable build.     |
-| `npm run test:studio`     | Tests the editor, custom play, file round trips, Fog and Linked Words in offline Chrome.                                             |
-| `npm run test:variations` | Checks Open Water and Star Map with real drags, undo, hints, saves and reloads.                                                      |
-| `npm run test:portable`   | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |
-| `npm run test:motion`     | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes.                      |
-| `npm run test:screens`    | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K.                                       |
-| `npm run layouts`         | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving.                   |
+| Command                    | Result                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run lint`             | Runs Oxlint with warnings treated as errors.                                                                                         |
+| `npm run format`           | Formats source and documentation with Oxfmt. Use `npm run format:check` to verify without writing.                                   |
+| `npm run build`            | Type-checks the app and writes the static site to `dist/`.                                                                           |
+| `npm run portable`         | Builds the site and regenerates the offline `Letterdrift.html` with art, fonts, audio, and license notices embedded.                 |
+| `npm test`                 | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
+| `npm run test:game`        | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
+| `npm run test:discoveries` | Plays the authored story sequences by touch with hints off, including both orders of the first double turn.                          |
+| `npm run test:drops`       | Exercises off-center grabs, turns, slight movement on release, overlapping hints, cancellation and rapid joins on the offline build. |
+| `npm run test:links`       | Checks sharing between isolated browser sessions, replay, manual copy, phone sharing and invalid links using the portable build.     |
+| `npm run test:studio`      | Tests the editor, custom play, file round trips, Fog and Linked Words in offline Chrome.                                             |
+| `npm run test:variations`  | Checks Open Water and Star Map with real drags, undo, hints, saves and reloads.                                                      |
+| `npm run test:portable`    | Plays the offline build in Chrome using hints. Verifies every reveal, saved progress, journal chapters and free play.                |
+| `npm run test:motion`      | Tests the offline build with normal and reduced motion, including interrupted resets, replay and level changes.                      |
+| `npm run test:screens`     | Checks puzzle, help, chapter and story completion layouts from the smallest phones through 4K.                                       |
+| `npm run layouts`          | Rebuilds the fitted crosswords after editing puzzle words. Pass `-- --preview` to print the boards without saving.                   |
 
 ### Puzzle design
 
-Edit `src/game/verses.ts` for the story and word choices. The generator searches for clean crossings, then arranges the loose words outside the outline. It writes `src/game/layouts.ts` using spreadsheet coordinates from A1 to I9. C3H starts at C3 and runs across. Only the second tutorial deliberately leaves a loose word on a pivot point.
+Edit `src/game/verses.ts` for the story and word choices. The generator searches for clean crossings, then arranges the loose words outside the outline. It writes `src/game/layouts.ts` using spreadsheet coordinates from A1 to I9. C3H starts at C3 and runs across. The `composed` entries in [generate-layouts.mjs](scripts/generate-layouts.mjs) pin down specific turns, crossings and story images. The same geometry checks apply to these and generated boards.
 
-The generator uses [story-graph.ts](scripts/story-graph.ts) to compare how puzzles branch as each open slot is filled. It ignores temporary parking and turning. The tests check that no three consecutive boards repeat the same pattern and that alternate solutions survive hints.
+The generator uses [story-graph.ts](scripts/story-graph.ts) to compare how puzzles branch when each piece may move once. A word already inside the outline can still move. The analysis ignores temporary parking and treats a turn and a drag to the same slot as equivalent. The tests check that no three consecutive boards repeat the same pattern and that alternate solutions survive hints.
 
 In the optional variations, Star Maps use the original crossings as their targets. Open Water accepts any connected arrangement with legal crossings. The solver in `src/game/water.ts` builds possible crosswords from shared letters and tries to keep the player's existing joins.
 

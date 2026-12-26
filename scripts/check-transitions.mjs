@@ -112,6 +112,39 @@ async function play(reduce) {
   assert(await button('Undo').isDisabled())
   await activate(/^CALL, across/)
   assert(await button('Undo').isEnabled())
+  await activate('Levels')
+  await page.locator('[data-level="4"]').click()
+  await heading('Instructions')
+  await settled()
+  if (!reduce) {
+    // A tap on the far end still pivots about the letter over the slot.
+    const slip = await page.locator('[data-word="TWELVE"]').evaluate(async el => {
+      const joint = el.querySelectorAll('.tile')[2]
+      const center = () => {
+        const r = joint.getBoundingClientRect()
+        return [r.x + r.width / 2, r.y + r.height / 2]
+      }
+      const start = center()
+      const cell = joint.getBoundingClientRect().width
+      el.click()
+      await new Promise(requestAnimationFrame)
+      const animations = el.getAnimations({ subtree: true })
+      for (const a of animations) a.pause()
+      let peak = 0
+      for (const t of [20, 40, 60, 85, 125, 190]) {
+        for (const a of animations) a.currentTime = t
+        const [x, y] = center()
+        peak = Math.max(peak, Math.hypot(x - start[0], y - start[1]))
+      }
+      for (const a of animations) a.finish()
+      return peak / cell
+    })
+    assert(slip < 0.1, 'Pivot moved by ' + slip + ' cells')
+  } else {
+    await activate(/^TWELVE, down/)
+    await checkReduced()
+  }
+  await button(/^TWELVE, across/).waitFor()
   assert.deepEqual(errors, [])
   await page.close()
   console.log((reduce ? 'Reduced motion' : 'Normal motion') + ' transitions passed.')

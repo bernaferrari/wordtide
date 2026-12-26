@@ -245,3 +245,17 @@ export function land(shell: HTMLElement, index: number, vertical: boolean) {
     { duration: 240, easing: 'ease-out' },
   )
 }
+
+// The word button travels between the old and new origins in a straight
+// line. Offset that translation before rotating the strip about its joint.
+// Reuse the CSS transition's clock so the upright faces track it exactly.
+export function swing(grid: HTMLElement, index: number, joint: number, vertical: boolean) {
+  const strip = words(grid)[index].querySelector('.strip')!
+  const turn = strip.getAnimations().find(a => 'transitionProperty' in a && a.transitionProperty === 'transform')
+  if (!(turn?.effect instanceof KeyframeEffect)) return
+  const offset = `calc(${joint} * var(--cell))`
+  const frame = (down: boolean) => ({
+    transform: `translate${down ? 'Y' : 'X'}(${offset}) rotate(${down ? 90 : 0}deg) translateX(calc(-1 * ${offset}))`,
+  })
+  turn.effect.setKeyframes([frame(!vertical), frame(vertical)])
+}

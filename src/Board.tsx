@@ -8,6 +8,7 @@ import { analyze, cells, samePlacement } from './game/rules'
 import { keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
+import { swing } from './motion'
 import { dragTargets, getDrag, litCells } from './game/drag'
 import type { Gesture, Drag } from './game/drag'
 import type { Guide } from './game/guide'
@@ -20,7 +21,7 @@ type Props = {
   guide: Guide | null
   onMove: (move: Move) => void
   onMessage: (message: string) => void
-  onCancelHint: () => void
+  onBoardPress: () => void
   blocked: boolean
   editing?: boolean
   design?: Level
@@ -45,7 +46,7 @@ export function Board({
   guide,
   onMove,
   onMessage,
-  onCancelHint,
+  onBoardPress,
   blocked,
   editing,
   design,
@@ -61,24 +62,52 @@ export function Board({
     setHeld(null)
     setDrag(null)
   }
+  const cancelled = useRef<number | null>(null)
+  function cancel() {
+    if (gesture.current?.dragging) cancelled.current = gesture.current.index
+    stop()
+  }
+  // A cancelled pointer is often followed immediately by a new grab at
+  // the original position. Restore the painted hit area before that event.
+  useLayoutEffect(() => {
+    if (drag || cancelled.current === null) return
+    const word = grid.current!.querySelectorAll('.word')[cancelled.current]
+    cancelled.current = null
+    for (const animation of word?.getAnimations({ subtree: true }) ?? []) {
+      if ('transitionProperty' in animation && animation.transitionProperty === 'transform') animation.finish()
+    }
+  }, [drag])
+
   useEffect(() => {
     const abort = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') stop()
+      if (e.key === 'Escape') cancel()
     }
     window.addEventListener('keydown', abort)
-    window.addEventListener('blur', stop)
+    window.addEventListener('blur', cancel)
     return () => {
       window.removeEventListener('keydown', abort)
-      window.removeEventListener('blur', stop)
+      window.removeEventListener('blur', cancel)
     }
   }, [])
   // Cancel any active grab when the board is replaced or a dialog opens.
   useLayoutEffect(() => stop, [board, blocked])
 
+  // Drag previews already follow the pointer. For a tap, keep the actual
+  // shared letter still, even when a different letter received the tap.
+  const turnInPlace = useRef<{ index: number; joint: number } | null>(null)
+  useLayoutEffect(() => {
+    const pending = turnInPlace.current
+    turnInPlace.current = null
+    if (pending) swing(grid.current!, pending.index, pending.joint, board[pending.index].vertical)
+  }, [board])
+
   function rotate(index: number, pivot: number) {
     const to = turn(level, board, index, pivot)
-    if (to) onMove({ index, to })
-    else onMessage('Make room to turn this word.')
+    if (!to) return onMessage('Make room to turn this word.')
+    const end = cells(level.words[index], to)
+    const joint = cells(level.words[index], board[index]).findIndex((p, i) => sameCell(p, end[i]))
+    if (joint > 0 && !editing) turnInPlace.current = { index, joint }
+    onMove({ index, to })
   }
 
   function start(e: PointerEvent<HTMLButtonElement>, index: number) {
@@ -182,7 +211,7 @@ export function Board({
         (drag ? ' dragging' : '')
       }
       onPointerDown={e => {
-        if ((e.target as HTMLElement).closest('button') === null) onCancelHint()
+        if ((won && !editing) || (e.target as HTMLElement).closest('button') === null) onBoardPress()
       }}>
       <div
         ref={grid}
@@ -243,10 +272,10 @@ export function Board({
               onPointerMove={move}
               onPointerUp={release}
               onPointerCancel={e => {
-                if (gesture.current?.pointer === e.pointerId) stop()
+                if (gesture.current?.pointer === e.pointerId) cancel()
               }}
               onLostPointerCapture={e => {
-                if (gesture.current?.pointer === e.pointerId) stop()
+                if (gesture.current?.pointer === e.pointerId) cancel()
               }}
               onKeyDown={e => key(e, index)}
               onClick={e => {

@@ -11,6 +11,7 @@
     "format": "oxfmt --write",
     "format:check": "oxfmt --check",
     "test": "node --experimental-strip-types scripts/check-levels.ts && node --experimental-strip-types scripts/check-rules.ts && node --experimental-strip-types scripts/check-guides.ts && node --experimental-strip-types scripts/check-freeplay.ts && node --experimental-strip-types scripts/check-water.ts && node --experimental-strip-types scripts/check-composer.ts",
+    "test:discoveries": "node --experimental-strip-types scripts/check-discoveries.mjs",
     "test:game": "node scripts/check-game.mjs",
     "portable": "npm run build && node scripts/standalone.mjs",
     "test:portable": "node --experimental-strip-types scripts/check-portable.mjs",

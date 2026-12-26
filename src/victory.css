@@ -66,6 +66,20 @@
 .glitter:nth-child(3n) {
   animation: shimmer 2.7s ease-in-out -2s infinite alternate-reverse;
 }
+.paper-drift {
+  animation: drift-out 9s cubic-bezier(0.15, 0.6, 0.32, 1) both;
+}
+.paper-drift .skiff {
+  animation-delay: -1.5s;
+}
+@keyframes drift-out {
+  from {
+    transform: translateX(-28px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
 .skiff {
   animation: bob 3.9s ease-in-out infinite;
 }

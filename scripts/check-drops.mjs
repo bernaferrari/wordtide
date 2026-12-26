@@ -93,7 +93,10 @@ async function play(touch) {
   await check('TIDE', 'across from row 1, column 3', 'intentional move out of slot')
   await reset()
 
+  // Cancel after the word reaches the preview. A quick retry at its
+  // original spot must work even on a slow display.
   await grabMatch()
+  await settle()
   if (touch) await send('touchCancel')
   else {
     await page.keyboard.press('Escape')

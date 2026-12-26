@@ -24,13 +24,13 @@ export const verses = [
   verse('Platform Four', 'He’s grown a beard. I have one too.', 'GROWN BEARD ONE TOO'),
   verse('Peace Offering', 'He offers me the bigger half of a pear.', 'OFFERS BIGGER HALF PEAR'),
   verse('Shortcut', 'Our shortcut home is a street now. It even has a name.', 'HOME STREET EVEN NAME'),
-  verse('Still There', 'The spare key is still under the wrong pot.', 'SPARE KEY STILL POT'),
+  verse('Still There', 'The spare key is still beneath the wrong pot.', 'SPARE KEY BENEATH POT'),
 
   // In the Attic
   verse('Local Weather', 'The attic has its own small weather.', 'ATTIC SMALL WEATHER'),
   verse('Snowfall', 'One sneeze and the whole room snows.', 'ONE WHOLE ROOM SNOWS'),
   verse('Inventory', 'Six odd socks. A tooth in a tin.', 'SIX SOCKS TOOTH TIN'),
-  verse('The Map', 'A map of the moon shows our house.', 'MAP MOON SHOWS HOUSE'),
+  verse('The Map', 'On a map of the moon, a small blue dot marks our house.', 'MOON HOUSE SMALL BLUE'),
   verse('Under Cover', 'Under the map, a streak of red.', 'UNDER MAP STREAK RED'),
   verse('The Wreck', 'Two snapped sticks and a torn paper wing.', 'SNAPPED TORN PAPER WING'),
   verse('The Secret', '“I found it the day after our fight.”', 'FOUND DAY AFTER FIGHT'),
@@ -43,7 +43,7 @@ export const verses = [
   verse('Take Two', 'This time I say it out loud.', 'THIS SAY OUT LOUD'),
   verse('An Answer', 'He pulls me close, glue and all.', 'PULLS CLOSE GLUE ALL'),
   verse('Eleven Fifty', 'We reach the beach with ten minutes to spare.', 'REACH BEACH TEN SPARE'),
-  verse('Dead Calm', 'Not a breath of wind. Not even a ripple.', 'BREATH WIND EVEN RIPPLE'),
+  verse('Dead Calm', 'No wind. The sea is as still as the sand.', 'WIND STILL SEA SAND'),
   verse('The Run', 'We run until the wet sand gives way to stars.', 'RUN WET SAND GIVES STARS'),
 
   // The Other End
@@ -62,7 +62,11 @@ export const verses = [
   verse('Breakfast', 'We eat fresh bread on the steps of the bakery.', 'EAT FRESH BREAD STEPS BAKERY'),
   verse('A Small Habit', 'Every Sunday after that, we meet for tea.', 'EVERY SUNDAY AFTER MEET TEA'),
   verse('Three Summers', 'Three summers pass. He shaves off his beard.', 'THREE SUMMERS PASS SHAVES BEARD'),
-  verse('Upstairs', 'A red kite knocks on the kitchen window.', 'RED KITE KNOCKS KITCHEN WINDOW'),
-  verse('Our Turn', 'He finds a pen. I tear blue paper in two.', 'FINDS PEN TEAR BLUE PAPER TWO'),
-  verse('First Light Again', 'At low tide, we send two letters out to sea.', 'LOW TIDE SEND TWO LETTERS SEA'),
+  verse('Upstairs', 'The tail of a red kite knocks twice on the kitchen window.', 'TAIL KITE KNOCKS TWICE WINDOW'),
+  verse('Our Turn', 'He finds a pen. I tear blue paper in two. Seven words on each.', 'FINDS PEN TEAR BLUE PAPER TWO'),
+  verse(
+    'First Light Again',
+    'At low tide, two paper boats drift out through the foam.',
+    'TIDE DRIFT FOAM TWO OUT PAPER',
+  ),
 ]

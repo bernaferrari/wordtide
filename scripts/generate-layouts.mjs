@@ -40,10 +40,31 @@ const count = bits => {
   }
   return n
 }
-const tutorial = [
-  { start: read('A1H E3V F9H'), solution: read('C3H E3V E6H'), fixed: [] },
-  { start: read('D5H F2H A9H'), solution: read('D5H F2V D5V'), fixed: [] },
-]
+// These arrangements depend on a particular gesture or story image.
+// Keep them authored. The same geometry checks apply to all 48 boards.
+function board(start, solution, anchor) {
+  return { start: read(start), solution: read(solution), fixed: anchor == null ? [] : [anchor] }
+}
+const composed = {
+  1: board('A1H E3V F9H', 'C3H E3V E6H'),
+  2: board('D5H F2H A9H', 'D5H F2V D5V'),
+  // Both words turn in place. Either order works.
+  5: board('D3V G4H B3V', 'B5H G4V B3V'),
+  // The key starts in the pot's place. The E in BENEATH gives it away.
+  16: board('I2V C5V F2V C9H', 'B5H E3H F2V C5V', 2),
+  19: board('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
+  // A first closed loop, then one with no anchor, then a window.
+  20: board('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
+  31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
+  46: board('B9H H6V A3V I1V B2H', 'F5V D5H D1V G1V B2H', 4),
+  // Revisit the key's discovery. FIGHT can turn on its F, PAPER on its E.
+  23: board('E9H F1H A2V D3H', 'D3H H3V B7H D3V'),
+  38: board('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H'),
+  // The kite takes off with the same turn that unfolded the instructions.
+  33: board('E2V B4V I3V G4V', 'E2V B4H E2H D7H'),
+  // At the other end of the story, the whole first puzzle fits inside the last.
+  48: board('I2V D1H A4V I7V B1V A9H', 'C3H E3V E6H C5V C7H G5V'),
+}
 
 // Make one proposal per meeting between a new word and an existing letter.
 // Keeping coordinates relative to one fixed word removes translations from
@@ -284,12 +305,11 @@ const openings = {
   15: { seat: 'EVEN', falseStarts: 0, solutions: 2 },
   24: { seat: 'THOUGHT', falseStarts: 2 },
   26: { seat: 'THREE', falseStarts: 3 },
-  33: { seat: 'TWELVE', falseStarts: 2 },
   43: { seat: 'BAKERY', falseStarts: 4 },
 }
 
 function makeLayout(verse, number) {
-  if (tutorial[number - 1]) return tutorial[number - 1]
+  if (composed[number]) return composed[number]
   const words = verse.words
   const plain = crosswords(words)
   const shapes = plain.length ? plain : crosswords(words, true)
@@ -297,8 +317,8 @@ function makeLayout(verse, number) {
   const candidates = designs(words, shapes, number)
   // The first chapter teaches crossings with a movable word already in
   // place. Occasional fixed words break up the loose-board challenges.
-  const lock = [9, 12, 16, 20, 24, 27, 32, 35, 37, 39, 40, 45, 46, 47].includes(number)
-  const seated = number <= 16 || lock || [19, 21, 23, 25].includes(number)
+  const lock = [9, 12, 24, 27, 32, 35, 37, 39, 40, 45, 47].includes(number)
+  const seated = number <= 16 || lock || [21, 25].includes(number)
   const opening = openings[number]
   const anchors = opening ? [words.indexOf(opening.seat)] : seated ? words.map((_, i) => i) : [-1]
   let best = null
@@ -349,9 +369,13 @@ function validate({ words }, { start, solution, fixed }) {
     assert(ps.every(valid))
     const bits = mask(ps)
     assert(!(bits & free), 'staged words overlap or touch')
-    // CALL starts on its pivot as part of the second tutorial.
-    const pivot = start === tutorial[1].start && i === 1
-    if (!equal(p, solution[i])) assert.equal(count(bits & occupied), pivot ? 1 : 0)
+    const seated = solution.some((q, j) => equal(p, q) && words[j].length === words[i].length)
+    if (!seated && bits & occupied) {
+      // A staged word may rest on one pivot if turning puts it in its slot.
+      const target = cells(words[i], solution[i])
+      assert.equal(count(bits & occupied), 1)
+      assert(p.vertical !== solution[i].vertical && ps.some((c, k) => c.x === target[k].x && c.y === target[k].y))
+    }
     free |= bits | mask(ps.flatMap(neighbors))
   }
   for (const i of fixed) assert(equal(start[i], solution[i]))

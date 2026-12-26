@@ -485,3 +485,31 @@
   stroke-width: 2;
   animation: ink-in 0.12s ease-out;
 }
+
+/* Leave the board and sky alone for the beat before the sentence arrives. */
+.under-board {
+  transition: opacity 0.18s ease;
+}
+.under-board[inert],
+.scene:has(.under-board[inert]) .topbar {
+  opacity: 0;
+}
+
+/* Let the first crossword show through the completed last one. */
+.play[data-echo] .solved .word:is([data-word='TIDE'], [data-word='DRIFT'], [data-word='FOAM']) {
+  z-index: 3;
+}
+.play[data-echo] .solved :is(.contour, .word[data-word='TWO'], .word[data-word='OUT'], .word[data-word='PAPER']) {
+  animation: first-light-again 1.42s ease-in-out;
+}
+@keyframes first-light-again {
+  0%,
+  19%,
+  100% {
+    opacity: 1;
+  }
+  42%,
+  74% {
+    opacity: 0.18;
+  }
+}
