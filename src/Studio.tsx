@@ -41,7 +41,7 @@ function load() {
 function download(draft: Draft) {
   const data = JSON.stringify({ ...draft, id: undefined })
   const a = document.createElement('a')
-  a.download = (draft.title.trim().replace(/[^a-z\d -]/gi, '') || 'My puzzle') + '.letterdrift'
+  a.download = (draft.title.trim().replace(/[^a-z\d -]/gi, '') || 'My puzzle') + '.wordtide'
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
@@ -134,7 +134,7 @@ export function Studio({
       onChange(d)
       onPlay(level)
     } catch {
-      setNotice('Choose a valid Letterdrift puzzle file.')
+      setNotice('Choose a valid Wordtide puzzle file.')
     }
   }
   function build() {
@@ -206,7 +206,7 @@ export function Studio({
               type="file"
               ref={importer}
               hidden
-              accept=".letterdrift,.json,application/json"
+              accept=".wordtide,.letterdrift,.json,application/json"
               onChange={e => {
                 const file = e.target.files?.[0]
                 if (file) void read(file)

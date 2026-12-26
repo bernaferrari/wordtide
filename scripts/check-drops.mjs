@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-const url = process.env.LETTERDRIFT_URL || new URL('../Letterdrift.html', import.meta.url).href
+const url = process.env.WORDTIDE_URL || process.env.LETTERDRIFT_URL || new URL('../Wordtide.html', import.meta.url).href
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 const failures = []
 
@@ -65,7 +65,7 @@ async function play(touch) {
   await page.goto(url)
   await click('Mute sound')
   await settle()
-  await click('Letterdrift menu')
+  await click('Wordtide menu')
   await button('Create').waitFor()
   await click('Close')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })

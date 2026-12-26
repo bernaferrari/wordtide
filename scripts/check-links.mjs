@@ -3,8 +3,8 @@ import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
 
 // Serve the built game under a subpath, wholly inside isolated browser contexts.
-const game = 'https://letterdrift.test/games/letterdrift/'
-const path = fileURLToPath(new URL('../Letterdrift.html', import.meta.url))
+const game = 'https://wordtide.test/games/wordtide/'
+const path = fileURLToPath(new URL('../Wordtide.html', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90000 })
 const errors = []
 const button = (page, name) => page.getByRole('button', { name, exact: true })

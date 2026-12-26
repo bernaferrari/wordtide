@@ -284,8 +284,8 @@ function Passage({
         <div aria-hidden className="prism-sweep" />
       </div>
       <header className="topbar" inert={!!modal}>
-        <button className="brand" aria-label="Letterdrift menu" onClick={toMap}>
-          <img src="./letterdrift.svg" alt="" draggable={false} /> Letterdrift
+        <button className="brand" aria-label="Wordtide menu" onClick={toMap}>
+          <img src="./wordtide.svg" alt="" draggable={false} /> Wordtide
         </button>
         <div className="options">
           {speaker}

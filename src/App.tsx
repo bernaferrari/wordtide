@@ -384,9 +384,9 @@ function App() {
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal || revealing}>
-        <button className="brand" aria-label="Letterdrift menu" aria-haspopup="dialog" onClick={() => open('levels')}>
-          <img src="./letterdrift.svg" alt="" draggable={false} />
-          <span className={story && current > 0 ? 'sr-only' : undefined}>Letterdrift</span>
+        <button className="brand" aria-label="Wordtide menu" aria-haspopup="dialog" onClick={() => open('levels')}>
+          <img src="./wordtide.svg" alt="" draggable={false} />
+          <span className={story && current > 0 ? 'sr-only' : undefined}>Wordtide</span>
         </button>
         <div className="options">
           <button

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-const target = new URL(process.env.LETTERDRIFT_URL || new URL('../Letterdrift.html', import.meta.url))
+const target = new URL(
+  process.env.WORDTIDE_URL || process.env.LETTERDRIFT_URL || new URL('../Wordtide.html', import.meta.url),
+)
 target.searchParams.set('variations', '1')
 const url = target.href
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })

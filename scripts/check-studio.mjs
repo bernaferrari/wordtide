@@ -26,7 +26,7 @@ try {
     await page.locator('.win').waitFor()
     assert.equal(await page.locator('.poem').getAttribute('aria-label'), line)
   }
-  await page.goto(new URL('../Letterdrift.html?variations', import.meta.url).href)
+  await page.goto(new URL('../Wordtide.html?variations', import.meta.url).href)
   await tap('Mute sound')
   await tap('Hint')
   await tap('Place')
@@ -150,7 +150,7 @@ try {
   const importPuzzle = buffer =>
     page.locator('[type=file]').setInputFiles({ name: 'test.letterdrift', mimeType: 'application/json', buffer })
   await importPuzzle(Buffer.from('{}'))
-  await page.getByText('Choose a valid Letterdrift puzzle file.').waitFor()
+  await page.getByText('Choose a valid Wordtide puzzle file.').waitFor()
   await importPuzzle(data)
   await page.locator('.custom-title').waitFor()
   assert(!(await page.getByText(line).count()))

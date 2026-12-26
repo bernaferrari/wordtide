@@ -2,5 +2,5 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react"],
   "categories": { "correctness": "error" },
-  "ignorePatterns": ["dist/", "test-results/", "previews/", "public/", "Letterdrift.html", "src/game/layouts.ts"]
+  "ignorePatterns": ["dist/", "test-results/", "previews/", "public/", "Wordtide.html", "src/game/layouts.ts"]
 }

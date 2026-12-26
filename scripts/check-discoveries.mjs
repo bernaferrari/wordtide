@@ -38,7 +38,7 @@ try {
     if (process.argv.includes('--preview'))
       await page.screenshot({ path: 'test-results/story-' + name + '.jpg', quality: 94 })
   }
-  await page.goto(new URL('../Letterdrift.html', import.meta.url).href)
+  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
   await btn('Mute sound').tap()
   let chapter = 0
   for (const [number, route] of routes) {

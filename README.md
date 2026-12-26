@@ -1,8 +1,8 @@
-# Letterdrift
+# Wordtide
 
-Letterdrift is a free React and TypeScript word game. A letter arrives from three summers in the future. Each crossword reveals one line of an original story. After the last line, you can keep playing for as long as you like.
+Wordtide is a free React and TypeScript word game. A letter arrives from three summers in the future. Each crossword reveals one line of an original story. After the last line, you can keep playing for as long as you like.
 
-Open **Letterdrift.html** in a browser to play offline. The game saves progress on this device. Switching browsers, moving the offline file, or switching from the local server to the offline file can start a separate save.
+Open **Wordtide.html** in a browser to play offline. The game saves progress on this device. Switching browsers, moving the offline file, or switching from the local server to the offline file can start a separate save.
 
 ## Play
 
@@ -11,7 +11,7 @@ Open **Letterdrift.html** in a browser to play offline. The game saves progress 
 - Tap to rotate. If one letter is already lined up for a turn, tapping anywhere on the word uses it as the pivot.
 - An anchor holds a word in place. All other words can move, including ones that start inside the outline.
 - Guided play highlights the first two puzzles by default. Change it in **How to play**. **Hint** previews a move, and **Place** makes it. Hints are unlimited.
-- Tap the Letterdrift icon or **Levels** to open the menu. Swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
+- Tap the Wordtide icon or **Levels** to open the menu. Swipe, drag sideways, use the arrows or select a dot to change chapters. Horizontal trackpad gestures work too. A soft tint and check mark show which ones you've solved. An outline marks your current puzzle. **Journal** collects each line as you solve it.
 - Finish the story to unlock **Free play**. Choose **Keep playing** after the last line or **Free play** in Levels. The game reshuffles the story puzzles with new starting positions, orientations and anchors. You can revisit a chapter and pick up your current remix later.
 - Tab chooses a word. Arrow keys move it, Enter turns it, Z undoes a move, H previews or applies a hint, and Escape cancels.
 - Use the speaker icon for one-tap mute. **How to play** has independent **Music** and **Effects** sliders. The game remembers the mix on this device and shuffles three original pieces with gentle crossfades.
@@ -28,7 +28,7 @@ All 48 story puzzles use the same goal. Some outlines have more than one solutio
 5. **Save** stores the puzzle in **My puzzles** on this device and browser. Tap its title to edit it and choose **Update** to save your changes. Drafts and test moves are temporary.
 6. Choose **Copy link** or **Share** in the web editor or **My puzzles**. Anyone who opens the link starts playing immediately. They can replay it or make their own. Later edits won’t change a link you’ve already sent.
 
-The part after `#play=` contains the message and puzzle layout. It’s encoded, readable by anyone with the link, and stays out of the web request. No database or account is needed. Use **My puzzles** to download a `.letterdrift` backup or **Import & play** to open one.
+The part after `#play=` contains the message and puzzle layout. It’s encoded, readable by anyone with the link, and stays out of the web request. No database or account is needed. Use **My puzzles** to download a `.wordtide` backup or **Import & play** to open one. Older `.letterdrift` puzzles still work.
 
 [Watch the editor, Linked Words, and Fog](previews/Studio.mp4)
 
@@ -60,7 +60,7 @@ Run `npm run test:currents` to play the prototypes in Chrome. Run `npm run graph
 | `npm run lint`             | Runs Oxlint with warnings treated as errors.                                                                                         |
 | `npm run format`           | Formats source and documentation with Oxfmt. Use `npm run format:check` to verify without writing.                                   |
 | `npm run build`            | Type-checks the app and writes the static site to `dist/`.                                                                           |
-| `npm run portable`         | Builds the site and regenerates the offline `Letterdrift.html` with art, fonts, audio, and license notices embedded.                 |
+| `npm run portable`         | Builds the site and regenerates the offline `Wordtide.html` with art, fonts, audio, and license notices embedded.                 |
 | `npm test`                 | Checks level geometry, progression, reachability, rules, hint paths, guided gestures and free play deals.                            |
 | `npm run test:game`        | Tests mouse, keyboard and touch with Google Chrome and an isolated production preview.                                               |
 | `npm run test:discoveries` | Plays the authored story sequences by touch with hints off, including both orders of the first double turn.                          |

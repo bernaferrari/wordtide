@@ -284,7 +284,7 @@ async function play(browser, url, mobile) {
 }
 
 // Isolate the production preview from running dev servers and existing dist files.
-const outDir = await mkdtemp(join(tmpdir(), 'letterdrift-test-'))
+const outDir = await mkdtemp(join(tmpdir(), 'wordtide-test-'))
 const config = { logLevel: 'error', build: { outDir } }
 let server, browser
 try {

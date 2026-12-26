@@ -16,13 +16,13 @@ try {
   const btn = name => page.getByRole('button', { name, exact: true })
   const tap = name => btn(name).tap()
   const story = () => page.evaluate(() => localStorage.getItem('wordtide.progress.1'))
-  await page.goto(new URL('../Letterdrift.html', import.meta.url).href)
+  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
   await tap('Hint')
   await tap('Place')
   const save = await story()
   await tap('Levels')
   assert.equal(await btn('Currents').count(), 0)
-  await page.goto(new URL('../Letterdrift.html#currents', import.meta.url).href)
+  await page.goto(new URL('../Wordtide.html#currents', import.meta.url).href)
   await btn('Play mix').waitFor()
   for (const [width, height] of [
     [320, 568],

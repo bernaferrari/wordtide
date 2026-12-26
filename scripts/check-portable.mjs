@@ -22,9 +22,9 @@ try {
   const button = name => page.getByRole('button', { name, exact: true })
   const click = name => button(name).click()
   const dialog = page.getByRole('dialog')
-  await page.goto(new URL('../Letterdrift.html', import.meta.url).href)
-  assert.match(await page.title(), /^Letterdrift\b/)
-  assert.equal(await page.locator('.brand').textContent(), 'Letterdrift')
+  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
+  assert.match(await page.title(), /^Wordtide\b/)
+  assert.equal(await page.locator('.brand').textContent(), 'Wordtide')
   assert(await page.locator('.brand img').evaluate(img => img.naturalWidth > 0))
   await click('Mute sound')
   for (const [id, level] of levels.entries()) {

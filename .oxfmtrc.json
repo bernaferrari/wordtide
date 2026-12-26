@@ -11,7 +11,7 @@
     "test-results/",
     "previews/",
     "public/",
-    "Letterdrift.html",
+    "Wordtide.html",
     "package-lock.json",
     "src/game/layouts.ts"
   ]

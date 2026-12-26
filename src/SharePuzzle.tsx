@@ -36,7 +36,7 @@ export function SharePuzzle({ draft, disabled, label }: { draft: Draft; disabled
   async function share() {
     if (nativeShare) {
       try {
-        await navigator.share({ title: 'Letterdrift', url })
+        await navigator.share({ title: 'Wordtide', url })
         return
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
