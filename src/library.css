@@ -84,6 +84,7 @@
   transition: opacity 0.13s ease;
 }
 .panorama {
+  mask-image: linear-gradient(black 94%, transparent);
   position: absolute;
   z-index: -1;
   top: 0;
@@ -102,6 +103,15 @@
   height: 100%;
   width: calc(var(--panorama) * 8);
   overflow: visible;
+}
+@media (max-width: 480px), (max-height: 420px) {
+  .library > .panorama::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 82px;
+    background: linear-gradient(#0805214a, #08052142 50%, transparent);
+  }
 }
 @keyframes dusk {
   from {
@@ -534,6 +544,16 @@ a.journal-toggle {
 .two-lines svg {
   vertical-align: middle;
   color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .library:not(.still) .two-lines > span {
+    animation: turn-line 260ms var(--ease);
+  }
+}
+@keyframes turn-line {
+  from {
+    opacity: 0.15;
+  }
 }
 
 .library-actions {

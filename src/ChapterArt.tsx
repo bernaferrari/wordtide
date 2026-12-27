@@ -1,5 +1,8 @@
 // A panoramic illustration with a common waterline. The middle 410 units
 // contain the subject, so a phone can crop the scenery at either end.
+import { Garden, NightBus, PocketTime } from './DailyArt'
+import { LowWater, UpstairsSea } from './DailyCoast'
+
 export const skies = [
   ['#141342', '#6043aa', '#f17daf', '#ffbc90', '#fff7c7', '#58419c', '#131134'],
   ['#061b43', '#156a98', '#4bcccb', '#c6ffc9', '#fbffd3', '#18517c', '#071b34'],
@@ -349,6 +352,11 @@ function Emmaus() {
 }
 
 const scenes = {
+  watch: PocketTime,
+  garden: Garden,
+  tea: UpstairsSea,
+  bell: LowWater,
+  bus: NightBus,
   dawn: Dawn,
   linen: Linen,
   ark: Ark,
@@ -357,6 +365,18 @@ const scenes = {
   storm: Storm,
   emmaus: Emmaus,
 }
+
+// A week can also borrow a whole scene, such as the train or sealed letter.
+export const weekArt: { sky: number; subject?: keyof typeof scenes }[] = [
+  { sky: 2 },
+  { sky: 1 },
+  { sky: 5, subject: 'watch' },
+  { sky: 1, subject: 'garden' },
+  { sky: 4, subject: 'tea' },
+  { sky: 0 },
+  { sky: 5, subject: 'bell' },
+  { sky: 4, subject: 'bus' },
+]
 
 export function ChapterArt({ chapter, subject }: { chapter: number; subject?: keyof typeof scenes }) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
@@ -368,7 +388,9 @@ export function ChapterArt({ chapter, subject }: { chapter: number; subject?: ke
         ? [0, 155, 45]
         : subject === 'shepherd'
           ? [84, 138, 42]
-          : suns[chapter]
+          : subject === 'garden'
+            ? [105, 127, 48]
+            : suns[chapter]
   return (
     <div aria-hidden="true" className="panorama">
       <svg viewBox="-1200 0 2400 300" width="2400" height="300">

@@ -43,7 +43,7 @@ try {
   const letters = page.getByRole('switch', { name: 'Show letters' })
   async function solve() {
     for (let i = 0; i < 8 && !(await page.locator('.solved').count()); i++) {
-      await click('Hint')
+      await page.keyboard.press('Shift+h')
       await click('Place')
     }
     await page.locator('.win').waitFor()

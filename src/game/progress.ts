@@ -38,7 +38,10 @@ const bookRevisions: Record<string, number[][]> = {
 }
 const revisions = book ? (bookRevisions[book.id] ?? []) : []
 const bookEdition = (revision: number) => book!.id + '.' + levels.length + (revision ? '.' + (revision + 1) : '')
-const edition = book ? bookEdition(revisions.length) : 'crossings'
+const edition = book ? bookEdition(revisions.length) : daily || cut ? 'crossings' : 'higher'
+// Earlier coordinates on revised outlines could fit physically but change
+// which letter the player picked up. Keep their journal and all other games.
+const changedScenes = new Set(alternate ? [4] : [4, 6, 8, 27, 29])
 const newOutlines = new Set([7, 14, 22, 32, 39, 41, 46])
 const redesigned = new Set([10, 13, 14, 18, 20, 24, 26, 28, 29, 35, 37, 39, 40, 41, 45, 46, 47, 48])
 const newLayouts = new Set([11, 22, 25, 29, 36, 39, 43, 44])
@@ -125,7 +128,8 @@ function loadGame(): Progress {
     for (const [key, value] of Object.entries(data.games)) {
       const id = Number(key)
       // Preserve journal entries, preferences and compatible unfinished boards.
-      if (!daily && data.edition !== edition) {
+      if (edition === 'higher' && data.edition !== edition && (id === freeSlot || changedScenes.has(id + 1))) continue
+      if (!daily && data.edition !== edition && data.edition !== 'crossings') {
         // The free play order has changed. Director’s cut IDs refer to a
         // shorter list, so compare the source scene rather than its index.
         if (id === freeSlot) continue
@@ -137,7 +141,13 @@ function loadGame(): Progress {
       if (data.edition === 'letters' || data.edition === 'paper-boats') {
         const number = id === freeSlot ? levels.findIndex(l => l.title === puzzleAt(data, id).title) + 1 : id + 1
         if (newLayouts.has(number) || (data.edition === 'letters' && revisedBoards.has(number))) continue
-      } else if (data.edition !== edition && data.edition !== 'two-letters' && data.edition !== 'last-bite' && id >= 2)
+      } else if (
+        data.edition !== edition &&
+        data.edition !== 'crossings' &&
+        data.edition !== 'two-letters' &&
+        data.edition !== 'last-bite' &&
+        id >= 2
+      )
         continue
       const level = puzzleAt(data, id)
       if (!level || !Array.isArray(value?.history)) continue
@@ -162,8 +172,8 @@ function loadGame(): Progress {
   }
 }
 
-// A change of language should never turn music or motion back on.
-const sharedSettings = !daily && !cut && !alternate
+// Opening the daily or changing language should never turn music or motion back on.
+const sharedSettings = !cut && !alternate
 const settingsKey = 'wordtide.settings.1'
 export function loadProgress(): Progress {
   const state = loadGame()

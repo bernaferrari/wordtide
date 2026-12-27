@@ -1,5 +1,5 @@
 import { book, bookLevels } from '../books/index.ts'
-import { week } from './daily.ts'
+import { days, weekTitles } from './daily.ts'
 import { deal, linkStory } from './deal.ts'
 import { layout } from './layout.ts'
 import { layouts } from './layouts.ts'
@@ -21,7 +21,6 @@ function scene(number: number, line?: string): Level {
   const level = story[number - 1]
   return { ...level, line: line ?? level.line }
 }
-const hug = scene(29, 'I say I’m sorry. He pulls me close. Now we’re both stuck together with glue.')
 export const directorsCut: Level[] = [
   scene(1),
   scene(5, 'My handwriting, dated three summers from now. “Fly the red kite at twelve tonight.”'),
@@ -29,8 +28,7 @@ export const directorsCut: Level[] = [
   scene(12),
   scene(16),
   scene(25, 'In the attic we mend the torn kite with our map of the moon.'),
-  // Two separate pairs. One word joins the brothers.
-  { ...hug, start: hug.solution.map((p, i) => (i === 2 ? hug.start[i] : p)) },
+  scene(29, 'I say I’m sorry. He pulls me close. Now we’re both stuck together with glue.'),
   scene(30),
   scene(33),
   scene(42, 'At dawn the kite is gone. My brother is here.'),
@@ -38,11 +36,12 @@ export const directorsCut: Level[] = [
   scene(48),
 ]
 const cutChapters = [0, 2, 5]
-export const chapterArt = (chapter: number) => book?.chapters[chapter]?.art ?? (cut ? cutChapters[chapter] : chapter)
+export const chapterArt = (chapter: number) =>
+  book?.chapters[chapter]?.art ?? (cut ? cutChapters[chapter] : daily ? chapter % 6 : chapter)
 export const chapters = book
   ? book.chapters.map(c => c.title)
   : daily
-    ? ['The Blue Trail']
+    ? weekTitles
     : cut
       ? cutChapters.map(i => storyChapters[i])
       : storyChapters
@@ -65,6 +64,16 @@ const constellations: Record<number, string> = {
 // Fog, Star Map and Open Water need a single connected target. Keep
 // their original deals where a story board has split or starts blocked.
 const variantBoards: Record<number, Partial<Level>> = {
+  6: {
+    ...layout('A8H H1V D6H', 'D3V F3V D6H'),
+    words: ['LOST', 'WHEN', 'TEN'],
+    line: 'We lost that kite when I was ten.',
+  },
+  8: {
+    ...layout('I4V C5H A2H B6V', 'F1V C5H E5V D7H'),
+    words: ['PICKS', 'FIRST', 'RING', 'ENDS'],
+    line: 'He picks up before the first ring ends.',
+  },
   10: layout('D9H E3V A1H', 'G2V E3V C5H'),
   13: layout('B1H I4V D3V A8H', 'F4V C5H D3V B3H'),
   14: {
@@ -75,7 +84,13 @@ const variantBoards: Record<number, Partial<Level>> = {
   20: layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
   22: { ...layout('A3V I3V E9H C1V', 'F1V D5H C7H D5V'), words: story[21].words.slice(0, 4) },
   24: { ...layout('G1V B9H A2H I2V', 'G1V D6H D4V B4H', 0), words: ['THOUGHT', 'MIGHT', 'COME', 'BACK'] },
+  27: {
+    ...layout('A2H B9H E2V I2V', 'E7H G3V E2V B6H', 2),
+    words: ['SAY', 'SORRY', 'PASSES', 'GLUE'],
+    line: 'I try to say sorry. He passes the glue.',
+  },
   28: layout('E1H A5V G3H D9H', 'E4V E7H C4H C3V'),
+  29: layout('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'),
   32: { ...layout('D9H A3V I5V A1H C5H', 'F5V D3V D7H G1V C5H', 4), words: ['RUN', 'WET', 'SAND', 'GIVES', 'STARS'] },
   37: layout('I6V A1V C4V C1H D9H', 'F3H C5H C4V B7H H2V', 2),
   39: { ...layout('F3H C9H E1H A4V C4V', 'I6V E6H A2H E2V D4H'), words: story[38].words.slice(1) },
@@ -119,7 +134,7 @@ export const variations: Level[] = story.map((base, i) => {
 export const levels = book
   ? bookLevels(book)
   : daily
-    ? week.map(d => d.level)
+    ? days.map(d => d.level)
     : alternate
       ? variations
       : cut
@@ -129,13 +144,18 @@ export const levels = book
 // The exchanged words occur in the opposite order in the second telling.
 // The choice is made entirely on the board, never in a separate prompt.
 const echoes: Record<string, [string, string, string]> = {
+  Missing: ['LOST', 'LAST', 'I was ten. The last thing I said before we lost the kite was “Higher.”'],
   'Same Train': ['TAKE', 'SAME', 'On the same train, we take opposite ends of one bench.'],
   Shortcut: ['HOME', 'NAME', 'He gives our street a name. Even the long way feels like home.'],
+  'The Wreck': ['TORN', 'TAIL', 'No tail. Two bent sticks. My name on the torn paper wing.'],
+  'The Run': ['GIVES', 'STARS', 'We run until the stars come loose. The wet sand gives up the sky.'],
   'A Kitchen': ['ONE', 'SEE', 'I see a kitchen table. One of us is writing.'],
+  Landing: ['EACH', 'BOTH', 'We both land in the dunes, one sock each. His is on my left foot.'],
   'A Small Habit': ['EVERY', 'EARLY', 'Early every Sunday after that, we meet to bake our own rolls.'],
+  Upstairs: ['TIP', 'TAP', 'The tip of a kite at our kitchen window. Two knocks. I tap back.'],
 }
 export const otherReadings = levels.map((level, id) => {
-  if (daily) return week[id].reverse
+  if (daily) return days[id].reverse
   if (book || alternate || !echoes[level.title]) return
   const [a, b, line] = echoes[level.title]
   const i = level.words.indexOf(a),

@@ -1,5 +1,6 @@
 import { memo, type CSSProperties } from 'react'
 import { skies } from './ChapterArt'
+import { ChapterEnding, PaperBoat } from './ChapterEnding'
 import type { LightPulse } from './refractionGL'
 import './victory.css'
 
@@ -46,32 +47,14 @@ function NorthernLights() {
 
 // The sun travels across the inlet over eight puzzles. Keep the disc, boat
 // and their reflections near the center so they survive the portrait crop.
-function PaperBoat({ x, y, scale }: { x: number; y: number; scale: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <g className="paper-drift">
-        <path fill="#c3ddff" opacity=".5" d="M-27 3H24L15 5H-30ZM-14 9H30L16 11H-20Z" />
-        <g className="skiff">
-          <path fill="#6f91d2" d="M-36-19L0-6L36-19L17-1H-17Z" />
-          <path fill="#bde5ff" d="M-17-7L0-31L16-7Z" />
-          <path fill="#8caff2" d="M0-31L16-7H3Z" />
-          <path fill="#e7f3ff" d="M-36-19L17-1H-17Z" />
-          <path fill="#a6d4ff" d="M36-19L17-1H-17Z" />
-          <path fill="#fff4d9" d="M36-19L-17-1L-12-1Z" />
-        </g>
-      </g>
-    </g>
-  )
-}
-
-function Inlet({ chapter, stage, ending }: Props) {
+function Inlet({ chapter, stage, ending, chapterEnd }: Props) {
   const [, mid, dawn, edge, sun, sea, ink] = skies[chapter]
   const phase = (stage % 8) / 7
-  const x = (phase - 0.5) * 218,
+  const x = chapterEnd ? [-10, 72, 138, 6, -99, 89][chapter] : (phase - 0.5) * 218,
     y = 148 - 30 * Math.sin(phase * Math.PI)
   const boat = x > 0 ? -104 : 104
   return (
-    <svg className="inlet" viewBox="-1200 0 2400 260">
+    <svg className="inlet" data-finale={chapterEnd ? chapter + 1 : undefined} viewBox="-1200 0 2400 260">
       <defs>
         <linearGradient id="tide-light" x2="0" y2="1">
           <stop stopColor={mid} stopOpacity="0" />
@@ -130,7 +113,9 @@ function Inlet({ chapter, stage, ending }: Props) {
         fill={ink}
         d="M-3600 52-719 121-560 98-477 128-389 119-253 154-211 156-143 169-375 187-505 183-748 230-3600 237ZM3600 84 714 107 603 133 431 110 280 137 216 161 166 170 356 185 606 189 798 234 3600 260Z"
       />
-      {ending ? (
+      {chapterEnd ? (
+        <ChapterEnding chapter={chapter} />
+      ) : ending ? (
         <>
           <PaperBoat x={-97} y={182} scale={0.73} />
           <PaperBoat x={-14} y={210} scale={1.06} />
@@ -149,9 +134,9 @@ function Inlet({ chapter, stage, ending }: Props) {
   )
 }
 
-type Props = { chapter: number; stage: number; ending?: boolean }
+type Props = { chapter: number; stage: number; ending?: boolean; chapterEnd?: boolean }
 
-export const VictorySky = memo(function VictorySky({ chapter, stage, ending }: Props) {
+export const VictorySky = memo(function VictorySky({ chapter, stage, ending, chapterEnd }: Props) {
   const [top, mid, dawn, , , , ink] = skies[chapter]
   return (
     <div
@@ -186,7 +171,7 @@ export const VictorySky = memo(function VictorySky({ chapter, stage, ending }: P
             style={{ left: left + '%', top: top + '%', animationDelay: -i * 0.68 + 's' }}
           />
         ))}
-        <Inlet chapter={chapter} stage={stage} ending={ending} />
+        <Inlet chapter={chapter} stage={stage} ending={ending} chapterEnd={chapterEnd} />
       </div>
     </div>
   )

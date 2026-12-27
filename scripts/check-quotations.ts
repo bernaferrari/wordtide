@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { books } from '../src/books/catalog.ts'
 import { pt } from '../src/books/copy.ts'
-import { week } from '../src/game/daily.ts'
+import { days } from '../src/game/daily.ts'
 import { otherReadings, story } from '../src/game/levels.ts'
 
 // Check the combined offline edition. Count each passage on every level
@@ -12,7 +12,7 @@ const total = words([
   ...Object.entries(pt).flat(),
   ...story.flatMap(level => [level.title, level.line]),
   ...otherReadings.map(level => level?.line),
-  ...week.flatMap(day => [day.level.title, day.level.line, day.nudge, day.reverse?.line]),
+  ...days.flatMap(day => [day.level.title, day.level.line, day.nudge, day.reverse?.line]),
   ...books.flatMap(book =>
     book.chapters.flatMap(chapter =>
       chapter.pages.flatMap(([title, line, , reference, verse, reflection]) => [

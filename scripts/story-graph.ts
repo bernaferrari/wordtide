@@ -1,3 +1,4 @@
+import { deductions } from './deduction.ts'
 import { explore, position } from '../src/trials/graph.ts'
 import { analyze, conflicts, samePlacement, slotMoves } from '../src/game/rules.ts'
 import { links } from '../src/game/deal.ts'
@@ -74,6 +75,55 @@ export function storyGraph(level: Level) {
     falseStarts,
     pattern,
     positions: graph.states.length,
+    // Defer the editorial analysis. Layout search can compare thousands
+    // of candidate boards before a single one is selected for a book.
+    decisions() {
+      // A forced fit takes one gesture but no choice. Count a decision
+      // for a fork on the word actually picked, or for unseating a word.
+      const cost = new Map<number, number>()
+      function choicesLeft(id: number): number {
+        if (!graph.distance[id]) return 0
+        const cached = cost.get(id)
+        if (cached !== undefined) return cached
+        const state = graph.states[id]
+        const count = Math.min(
+          ...graph.closer[id].map(next => {
+            const i = graph.states[next].findIndex((p, j) => p !== state[j])
+            const fork = graph.edges[id].filter(n => graph.states[n][i] !== state[i]).length > 1
+            return Number(state[i] >= 0 || fork) + choicesLeft(next)
+          }),
+        )
+        cost.set(id, count)
+        return count
+      }
+      // A false start can look fine until the last crossing. Stop counting
+      // as soon as any loose piece has no legal destination. Ignore the
+      // order of unrelated moves by taking the shortest such continuation.
+      function depth(id: number): number {
+        const queue = [id],
+          seen = new Set(queue)
+        for (const n of queue) {
+          const open = looseWords.filter(i => graph.states[n][i] < 0)
+          if (open.some(i => !graph.edges[n].some(m => graph.states[m][i] >= 0))) {
+            return looseWords.length - open.length
+          }
+          for (const m of graph.edges[n]) {
+            if (!seen.has(m) && open.some(i => graph.states[m][i] >= 0)) {
+              seen.add(m)
+              queue.push(m)
+            }
+          }
+        }
+        return 0
+      }
+      const endings = graph.goals.map(i => graph.states[i])
+      const recovery = graph.states.reduce((worst, state, id) => {
+        if (Number.isFinite(graph.distance[id]) || graph.edges[id].length) return worst
+        const misplaced = endings.map(goal => state.filter((s, i) => s >= 0 && s !== goal[i]).length)
+        return Math.max(worst, Math.min(...misplaced))
+      }, 0)
+      return { decisions: choicesLeft(0), depth: Math.max(0, ...wrong.map(depth)), recovery }
+    },
     solutions: graph.goals.length,
     finishes: graph.goals.map(id => graph.states[id].map(slot => solution[slot])),
   }
@@ -138,4 +188,53 @@ export function discoveries(level: Level) {
     )
   })
   return { ...visit(level.start), doubleChecks, deadEnds: [...memo.values()].filter(v => v.signature === '-').length }
+}
+
+// A familiar silhouette can ask a very different question. Group outlines
+// by the lengths and crossing counts a player can see, ignoring the letters.
+export function chapterReview(levels: Level[]) {
+  const shapes = new Map<string, { index: number; signature: string }>()
+  const patterns = new Map<string, number>()
+  return levels.map((level, i) => {
+    const g = storyGraph(level)
+    const d = discoveries(level)
+    const marks = deductions(level, g.finishes)
+    const { decisions, depth, recovery } = g.decisions()
+    const edges = links(level.words, level.solution)
+    const shape = level.words
+      .map((w, j) => w.length + '/' + edges.filter(e => e.includes(j)).length)
+      .sort()
+      .join(',')
+    const earlier = shapes.get(shape)
+    // A search restricted to loose pieces may immediately stop. Compare
+    // the full graph too, so parking cycles differ from a simple lift.
+    const signature = decisionSignature(d, g)
+    const similar = patterns.get(signature)
+    // Use both reachability and the simpler shape. Exact repeats and
+    // reinterpretations are two different editorial signals.
+    const echo = earlier && earlier.signature !== signature ? earlier.index + 1 : undefined
+    shapes.set(shape, { index: i, signature })
+    patterns.set(signature, i)
+    return {
+      title: level.title,
+      depth,
+      recovery,
+      decisions,
+      moves: g.loose,
+      density: decisions / g.loose,
+      rounds: marks.rounds,
+      forced: marks.forced,
+      pairs: marks.pairs,
+      revisit: !d.keep,
+      park: g.park,
+      shared: g.shared,
+      solutions: g.solutions,
+      similar: similar === undefined ? undefined : similar + 1,
+      echo,
+    }
+  })
+}
+
+export function decisionSignature(d: ReturnType<typeof discoveries>, g: ReturnType<typeof storyGraph>) {
+  return d.keep ? d.signature : d.signature + ':' + g.pattern
 }

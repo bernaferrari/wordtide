@@ -50,11 +50,20 @@ const count = (bits: bigint) => {
 const composed: Partial<Record<number, Layout>> = {
   1: board('A1H E3V F9H', 'C3H E3V E6H'),
   2: board('D5H F2H A9H', 'D5H F2V D5V'),
+  // The date is out of place. FROM fits immediately, but THREE has
+  // to leave the top bar before the two five-letter words can cross.
+  4: board('C1H C3H C9H', 'C3H E3V D5H'),
   // Both words turn in place. Either order works.
   5: board('D3V G4H B3V', 'B5H G4V B3V'),
+  // The shape of the kite string forms an L. LOST and LAST share
+  // both ends and either arrangement describes the day of the loss.
+  6: board('C1H D9H G2V A3H', 'D4H D4V G2V D7H'),
   // One end of the call is already in place. YEARS fits either outline
   // until FIRST claims the long vertical slot.
   7: board('G2V A1V C1H I5V', 'G2V C4V C8H E3H'),
+  // A ring closes around two empty squares. Every loose word has
+  // two plausible seats. Only RING can complete the top right corner.
+  8: board('A3V C4H I4V C1H', 'F4V C4H C6H C3V'),
   // Give the first empty board a single long spine. On the platform,
   // even the order of the two long pieces is an open question.
   10: board('A1H I3V B9H', 'F2V D3V B5H'),
@@ -68,7 +77,7 @@ const composed: Partial<Record<number, Layout>> = {
   // Move WHOLE to free the first letter of SNOWS.
   18: board('I4V C3V C9H C1H', 'G4V C6H E4V C3V'),
   19: board('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
-  // Three closed loops, ending with a window.
+  // The first ring returns as a moon map, the beach and finally a window.
   20: board('C1H A3V I3V D9H', 'D4H F3V D3V C7H'),
   31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
   // After the three-way exchange, TIP and TAP can stay either way round.
@@ -87,10 +96,14 @@ const composed: Partial<Record<number, Layout>> = {
   25: board('A3V I5V C1H F4H', 'F4V C6H C4V F4H'),
   // PAIR gives the A and TIE gives the E. Either clue alone fits two words.
   26: board('C1H D9H A3H I5V E4V', 'B6H G3V E4H C5V E4V', 4),
+  // SORRY is in the wrong place. The first attempt at an apology
+  // goes sideways, echoing the much earlier date on the envelope.
+  27: board('I5V E3V C1H C9H', 'E7H D4H E3V B6H'),
   // Two similar crosses have different offsets. The next puzzle joins the halves.
   28: board('C1H A4V I4V E9H', 'D3H G3V C7H D5V'),
-  // STUCK is the only bridge between the two sides of the hug.
-  29: board('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'),
+  // Let the player finish the hug in one gesture before the exchange
+  // on the beach. STUCK bridges both pairs at the same instant.
+  29: board('A3H E6H D1H C2V G5V', 'A3H E6H E3V C2V G5V'),
   // REACH and BEACH cross perfectly at C, but the R belongs at the top.
   30: board('C6H F3V I7V A1V', 'F3V C6H D5V C3H'),
   // Three steps into the air. Either long word can end at the shared S.

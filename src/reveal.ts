@@ -1,7 +1,8 @@
 // Move the background of each word and its individual letters separately.
 // A vertical strip can turn into place without tilting or stretching its type.
 export function revealLine(dialog: HTMLDialogElement) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (reduced.matches) return
   const finished = dialog.querySelectorAll<HTMLElement>('[data-reveal]')
   const sources = document.querySelectorAll<HTMLElement>('.board .word')
   const animations: Animation[] = []
@@ -41,5 +42,14 @@ export function revealLine(dialog: HTMLDialogElement) {
       )
     })
   }
-  return () => animations.forEach(animation => animation.cancel())
+  // Flight paths are measured in screen coordinates. If the user turns
+  // the phone mid-flight, settle on the newly wrapped sentence immediately.
+  function settle() {
+    animations.forEach(animation => animation.cancel())
+    window.removeEventListener('resize', settle)
+    reduced.removeEventListener('change', settle)
+  }
+  window.addEventListener('resize', settle)
+  reduced.addEventListener('change', settle)
+  return settle
 }

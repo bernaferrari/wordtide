@@ -11,6 +11,8 @@ import {
   CircleHelp,
   LayoutGrid,
   Lightbulb,
+  Scan,
+  Eye,
   RotateCcw,
   Undo2,
   Volume2,
@@ -33,10 +35,12 @@ import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
 import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
-import { weekdays, week } from './game/daily'
-import { chapters, chapterArt, daily, levels } from './game/levels'
+import { weekdays, days, dayIndex, dayKey } from './game/daily'
+import { chapters, chapterArt, daily, levels, otherReadings, alternate } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { explainFit, guideMove } from './game/guide'
+import { anotherLine, openingQuestions } from './game/opening'
+import { clueFor, type Assistance } from './game/clues'
 import { getHint } from './game/hints'
 import type { LightPulse } from './refractionGL'
 import { sameCell, type Move } from './game/movement'
@@ -93,12 +97,12 @@ function App() {
   const [deal, setDeal] = useState(0)
   const stopFlight = useRef<(() => void) | undefined>(undefined)
   const serial = useRef(0)
-  const [hint, setHint] = useState<Move | null>(null)
+  const [hint, setHint] = useState<Assistance | null>(null)
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
   const victory = useRef<number | undefined>(undefined)
   const chapter = isDaily
-    ? [0, 1, 2, 3, 4, 5, 0][current]
+    ? [0, 1, 2, 3, 4, 5, 0][current % 7]
     : chapterArt(current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize))
   const stage = current === freeSlot ? progress.freeRound : current
   const skyStage = current === freeSlot ? stage : Math.round(((current % chapterSize) * 7) / (chapterSize - 1))
@@ -114,6 +118,7 @@ function App() {
     />
   )
   const atStart = board.every((p, i) => samePlacement(p, level.start[i]))
+  const secondLine = atStart && story && progress.readings?.[current]?.length === 1 && otherReadings[current]
 
   useLayoutEffect(() => {
     if (route) return
@@ -203,20 +208,27 @@ function App() {
   function visit(id: number, replay = false) {
     if (dialog.current?.dataset.leaving) return
     clear()
-    const journey = dialog.current ? departing(dialog.current, id) : returning(boardArea.current!, 'next')
+    const carry = isDaily && modal === 'win' && id === current + 1 ? levels[id].words : undefined
+    const journey = dialog.current ? departing(dialog.current, id, carry) : returning(boardArea.current!, 'next')
     playSound(!dialog.current || journey.kind === 'next' ? 'next' : 'tap')
     leave(dialog.current, journey, () => {
       const game = progress.games[id]
       const solved = game && analyze(puzzleAt(progress, id), game.board).won
+      const review = isDaily && solved && !replay
+      if (isDaily && !replay && window.location.protocol !== 'file:') {
+        const address = new URL(window.location.href)
+        address.searchParams.set('daily', id === dayIndex(null) ? '' : dayKey(id))
+        window.history.replaceState(window.history.state, '', address)
+      }
       if (id === freeSlot && solved && !replay) dispatch({ type: 'another' })
       else {
         dispatch({ type: 'open', id })
-        if (solved) dispatch({ type: 'replay' })
+        if (solved && !review) dispatch({ type: 'replay' })
       }
       setPulse(null)
       setFlight(journey)
       setDeal(n => n + 1)
-      setModal(null)
+      setModal(review ? 'win' : null)
     })
   }
 
@@ -302,16 +314,27 @@ function App() {
     playSound('reset')
   }
 
-  function suggest() {
+  function suggest(skip = false) {
     if (won) return
-    if (hint) {
-      move(hint)
+    if (hint?.step === 'preview') {
+      move(hint.move)
       return
     }
     message()
-    const next = getHint(level, board)
-    if (!next) message(t('Try resetting this puzzle for a fresh start.'))
-    setHint(next)
+    const next = hint?.move ?? getHint(level, board)
+    if (!next) return message(t('Try resetting this puzzle for a fresh start.'))
+    const direct = skip || showGuide || preview || level.openWater || level.stars || level.fog || level.linked
+    if (direct || hint?.step === 'focus') setHint({ step: 'preview', move: next })
+    else if (hint) setHint({ ...hint, step: 'focus' })
+    else {
+      const clue = clueFor(level, board, next, portuguese)
+      if (secondLine) {
+        const [a, b] = level.words.filter((_, i) => !samePlacement(levels[current].solution[i], secondLine.solution[i]))
+        clue.question = `What if ${a} and ${b} traded places?`
+      } else if (atStart && story && !daily && !book && !alternate)
+        clue.question = openingQuestions[level.title] ?? clue.question
+      setHint({ step: 'question', move: next, clue })
+    }
     playSound('hint')
   }
 
@@ -324,7 +347,7 @@ function App() {
       }
       if (e.metaKey || e.ctrlKey) return
       if (e.key === 'Escape') clear()
-      if (e.key.toLowerCase() === 'h') suggest()
+      if (e.key.toLowerCase() === 'h') suggest(e.shiftKey)
       if (e.key === '?') open('help')
     }
     window.addEventListener('keydown', shortcuts)
@@ -333,20 +356,23 @@ function App() {
 
   function instructions() {
     if (notice) return notice
+    if (hint?.step === 'question') return hint.clue.question
+    if (hint?.step === 'focus') return hint.clue.focus.text
     if (hint) {
-      const word = level.words[hint.index]
+      const placement = hint.move
+      const word = level.words[placement.index]
       if (level.openWater || level.stars) return 'Move ' + word + ' to the highlighted spot, or tap Place.'
-      if (!slotsFor(level, hint.index).some(p => samePlacement(p, hint.to))) {
+      if (!slotsFor(level, placement.index).some(p => samePlacement(p, placement.to))) {
         if (portuguese) return 'Afaste ' + word + ' para abrir espaço.'
         const displaced = level.solution.findIndex(
-          (p, i) => level.words[i].length === word.length && samePlacement(p, board[hint.index]),
+          (p, i) => level.words[i].length === word.length && samePlacement(p, board[placement.index]),
         )
-        if (displaced >= 0 && displaced !== hint.index)
+        if (displaced >= 0 && displaced !== placement.index)
           return 'Set ' + word + ' aside to make room for ' + level.words[displaced] + '.'
         return 'Set ' + word + ' aside to make room. Tap Place to move it.'
       }
       if (level.linked) return 'Move ' + word + ' to the dotted outline, or tap Place.'
-      return explainFit(level, board, hint)
+      return explainFit(level, board, placement)
     }
     if (guide) {
       if (progress.guide || book) return guide.text
@@ -354,16 +380,8 @@ function App() {
       if (atStart && current === 1) return guide.text
       return ''
     }
-    if (isDaily) {
-      if (!atStart) return ''
-      const day = week[current]
-      const found = progress.readings?.[current]
-      if (day.reverse && found?.length === 1) {
-        const subject = day.level.words[1 - found[0]]
-        return 'Try ' + subject + (current === 0 ? ' on the left.' : ' at the top.')
-      }
-      return day.nudge
-    }
+    if (secondLine) return anotherLine[level.title] ?? 'Can you find a different crossing?'
+    if (isDaily) return atStart ? days[current].nudge : ''
     if (level.openWater) {
       if (result.groups.length === board.length) return 'Build your own crossword. Join matching letters anywhere.'
       if (result.groups.length === 2) return 'Connect the two groups at a matching letter.'
@@ -404,14 +422,22 @@ function App() {
 
   const prompt = instructions()
   const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
-  const menuLabel = preview ? 'Editor' : daily ? 'This week' : t('Levels')
+  const menuLabel = preview ? 'Editor' : daily ? 'Daily archive' : t('Levels')
   const undoLabel = hint ? t('Cancel') : t('Undo')
   function shareResult() {
     if (dialog.current?.dataset.leaving) return
     playSound('tap')
     setSharing(true)
   }
-  const hintLabel = won ? t('Share result') : hint ? t('Place') : t('Hint')
+  const hintLabel = won
+    ? t('Share result')
+    : !hint
+      ? t('Hint')
+      : hint.step === 'question'
+        ? t('Highlight')
+        : hint.step === 'focus'
+          ? t('Preview')
+          : t('Place')
 
   return (
     <main data-chapter={chapter + 1} className="scene" onPointerDownCapture={initAudio} onKeyDownCapture={initAudio}>
@@ -423,7 +449,14 @@ function App() {
           still={progress.still}
           obscured={sharing || modal === 'studio' || modal === 'levels' || modal === 'journal' || modal === 'win'}
         />
-        {won && <VictorySky chapter={chapter} stage={skyStage} ending={ending} />}
+        {won && (
+          <VictorySky
+            chapter={chapter}
+            stage={skyStage}
+            ending={ending}
+            chapterEnd={!book && !daily && story && chapterSize === 8 && skyStage === 7}
+          />
+        )}
         {pulse && <Starburst key={pulse.id} pulse={pulse} />}
         {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
       </div>
@@ -450,7 +483,7 @@ function App() {
           <div className={simple && !isDaily ? 'sr-only' : 'eyebrow stage-name'}>
             <span className="level-title">
               {isDaily
-                ? weekdays[current] + ' · Daily'
+                ? weekdays[current % 7] + ' · Daily'
                 : custom?.shared
                   ? 'Shared'
                   : custom
@@ -491,8 +524,8 @@ function App() {
           key={deal}
           level={level}
           board={board}
-          hint={hint}
-          guide={guide}
+          hint={hint?.step === 'preview' ? hint.move : null}
+          guide={hint?.step === 'focus' ? hint.clue.focus : guide}
           onMove={move}
           onBoardPress={won ? () => open('win') : clear}
           onMessage={message}
@@ -551,11 +584,23 @@ function App() {
               </span>
             </button>
             <button
-              onClick={won ? shareResult : suggest}
+              onClick={won ? shareResult : e => suggest(e.shiftKey)}
               className="hint-button"
               title={hintLabel}
               aria-label={hintLabel}>
-              <span className="round">{won ? <Share2 /> : hint ? <Check /> : <Lightbulb />}</span>
+              <span className="round">
+                {won ? (
+                  <Share2 />
+                ) : !hint ? (
+                  <Lightbulb />
+                ) : hint.step === 'question' ? (
+                  <Scan />
+                ) : hint.step === 'focus' ? (
+                  <Eye />
+                ) : (
+                  <Check />
+                )}
+              </span>
               {hint && <span className="action-label">{hintLabel}</span>}
             </button>
           </nav>

@@ -82,7 +82,7 @@ try {
       await page.getByRole('heading', { name: level.title, exact: true }).waitFor()
       assert(!/TIDE/.test(await page.locator('.guidance').innerText()))
       for (let m = 0; m <= level.words.length; m++) {
-        await page.keyboard.press('h')
+        await page.keyboard.press('Shift+h')
         await btn(pt ? /^Colocar .+ aqui$/ : /^Place .+ here$/).waitFor()
         await page.keyboard.press('h')
         if (await page.locator('.board-shell.solved').count()) break

@@ -148,17 +148,23 @@ console.log(`Checked ${levels.length} playable puzzles and distinct outlines in 
 // Keep the opening easy. Check difficulty with two things a player actually
 // sees: how many pieces are loose, and how many same-size slots compete.
 const loose = levels.map(({ start, solution }) => start.filter((p, i) => !samePlacement(p, solution[i])).length)
-assert(loose.slice(0, 6).every(n => n === 2))
-assert(loose.every((n, i) => !i || Math.abs(n - loose[i - 1]) <= 1))
+assert.deepEqual(loose.slice(0, 8), [2, 2, 2, 3, 2, 3, 3, 3])
+// The hug is the single interlude. Keep the boards immediately before
+// and after it within the same difficulty band.
+const interlude = 28
+assert.equal(loose[interlude], 1)
+const regular = loose.filter((_, i) => i !== interlude)
+assert(regular.every((n, i) => !i || Math.abs(n - regular[i - 1]) <= 1))
 assert.equal(loose.at(-1), 7)
 const totals = chapters.map((_, i) => loose.slice(i * 8, i * 8 + 8).reduce((a, b) => a + b))
-assert(totals.every((n, i) => !i || (n > totals[i - 1] && n <= totals[i - 1] + 7)))
+const means = totals.map((sum, i) => (i === Math.floor(interlude / 8) ? (sum - 1) / 7 : sum / 8))
+assert(means.every((n, i) => !i || (n > means[i - 1] && n <= means[i - 1] + 1)))
 for (const [i, level] of levels.entries()) {
   const { start, solution, words } = level
   const ambiguous = words.filter((_, j) => !samePlacement(start[j], solution[j]))
   for (const word of ambiguous) {
     const competing = ambiguous.filter(w => w.length === word.length)
-    assert(competing.length <= (i < 10 ? 2 : i < 25 ? 3 : 4), 'Too many equal-length choices in ' + level.title)
+    assert(competing.length <= (i < 7 ? 2 : i < 25 ? 3 : 4), 'Too many equal-length choices in ' + level.title)
   }
 }
 console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
@@ -206,7 +212,7 @@ for (const [id, word] of [
   assert(level.solution.some(p => samePlacement(level.start[i], p)))
   assert.deepEqual(alignedTurn(level, level.start, i), level.solution[i])
 }
-for (const n of [20, 31, 46]) {
+for (const n of [8, 20, 31, 46]) {
   const l = levels[n - 1]
   assert.equal(analyze(l, l.solution).crossings.length, l.words.length)
   assert.equal(contour(shapeFor(l)).split('M').length - 1, 2)
@@ -217,19 +223,28 @@ assert.deepEqual(levels.at(-1)!.solution.slice(0, 3), levels[0].solution)
 // Keep the opening kind. Later chapters should need more than following
 // forced fits, with a breather after the double reversal on the beach.
 const decisions = levels.map(discoveries)
-assert(decisions.slice(0, 6).every(result => result.single))
-assert(decisions.filter(result => result.single).length <= 20)
-assert(decisions.filter(result => !result.keep).length >= 10)
+assert(decisions.slice(0, 3).every(result => result.single))
+// The postmark is already in the wrong place. Unfold both arms of the
+// instruction, then discover the first two readings of the lost kite.
+assert.deepEqual(levels[3].start[1], levels[3].solution[0])
+assert(!decisions[3].keep && decisions[4].safe)
+assert(graphs[5].solutions === 2 && decisions[5].safe)
+assert(!decisions[7].single && graphs[7].forks === 3)
+assert.deepEqual(levels[26].start[1], levels[26].solution[2])
+assert(!decisions[26].keep)
+assert(decisions[interlude].safe && graphs[interlude].loose === 1)
+assert(decisions.filter(result => result.single).length <= 14)
+assert(decisions.filter(result => !result.keep).length >= 12)
 assert(decisions[31].safe && decisions[32].safe)
 assert.deepEqual(decisions[25].doubleChecks, ['MAKE'])
 assert.deepEqual(decisions[34].doubleChecks, ['SEE'])
 assert.deepEqual(decisions[42].doubleChecks, ['SWEET'])
-assert(graphs.filter(graph => graph.solutions > 1).length >= 10)
+assert(graphs.filter(graph => graph.solutions > 1).length >= 11)
 assert.equal(graphs[6].shared, 1)
 assert.equal(graphs[13].shared, 3)
 assert.equal(graphs[46].shared, 5)
 assert.equal(graphs[38].solutions, 3)
-for (const number of [22, 32, 39, 41, 46]) {
+for (const number of [6, 22, 32, 39, 41, 46]) {
   const puzzle = levels[number - 1]
   const { finishes, forks } = graphs[number - 1]
   assert(finishes.length >= 2 && forks >= 2, puzzle.title)
@@ -258,8 +273,8 @@ for (const number of [22, 32, 39, 41, 46]) {
     }
   }
 }
-assert(new Set(decisions.map(result => result.signature)).size >= 36)
-assert.equal(otherReadings.filter(Boolean).length, 4)
+assert(new Set(decisions.map(result => result.signature)).size >= 38)
+assert.equal(otherReadings.filter(Boolean).length, 9)
 for (const [i, other] of otherReadings.entries()) {
   if (!other) continue
   assert.equal(graphs[i].solutions, 2)
@@ -287,7 +302,8 @@ for (const level of directorsCut) {
   }
   assert(analyze(level, board).won, level.title)
 }
-const hug = directorsCut[6]
+const hug = levels[interlude]
+assert.deepEqual(directorsCut[6].start, hug.start)
 assert.deepEqual(
   analyze(hug, hug.start)
     .groups.map(g => g.length)

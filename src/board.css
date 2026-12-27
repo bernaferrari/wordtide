@@ -255,6 +255,16 @@
   outline: 1.5px solid #fffe;
   outline-offset: 2px;
 }
+.word.suggested:has(.vacating) .strip::before {
+  opacity: 0.38;
+}
+.word.suggested:has(.vacating) .tile:not(.vacating, .joined) .face {
+  opacity: 0.48;
+}
+.vacating .face {
+  opacity: 0;
+  transition: none;
+}
 .solved .strip::before {
   animation: glow 0.85s var(--ease);
 }

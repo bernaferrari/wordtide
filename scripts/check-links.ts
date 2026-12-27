@@ -47,7 +47,7 @@ async function open(url: string, phone = false) {
 }
 async function solve(page: Page) {
   for (let n = 0; n < 8 && !(await page.locator('.solved').count()); n++) {
-    await click(page, 'Hint')
+    await page.keyboard.press('Shift+h')
     await click(page, 'Place')
   }
   await page.locator('.win').waitFor()

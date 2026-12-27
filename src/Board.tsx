@@ -321,6 +321,10 @@ export function Board({
   const outline = hint ?? guide?.outline
   const otherHint = outline && partner(level, outline.index, outline.to)
   const guidance = !held && !outline ? guide : null
+  // A turning or sliding word may cover its own destination with a
+  // different letter. Only a stationary crossing can supply a preview glyph.
+  const destination = outline && cells(level.words[outline.index], outline.to)
+  const covered = destination && !held ? new Set(destination.map(keyOf)) : null
 
   return (
     <div
@@ -418,14 +422,21 @@ export function Board({
                       guidance &&
                       !guidance.whole &&
                       ((guidance.index === index && sameCell(guidance.start, pos)) ||
-                        (guidance.end && sameCell(guidance.end, pos)))
+                        (guidance.end && sameCell(guidance.end, pos)) ||
+                        guidance.also?.some(p => sameCell(p, pos)))
                     return (
                       <span
                         key={i}
                         aria-hidden="true"
                         data-letter={i}
                         data-cell={id}
-                        className={['tile', star && 'sky-letter', joint && 'joined', focus && 'focus-pair']
+                        className={[
+                          'tile',
+                          star && 'sky-letter',
+                          joint && 'joined',
+                          focus && 'focus-pair',
+                          suggested && covered?.has(id) && 'vacating',
+                        ]
                           .filter(Boolean)
                           .join(' ')}
                         style={at({ x: i, y: 0 })}>
@@ -498,16 +509,18 @@ export function Board({
             }
             onClick={() => onMove(outline)}
             style={{ ...at(outline.to), '--length': level.words[outline.index].length } as CSSProperties}>
-            {cells(level.words[outline.index], outline.to).map((p, i) => {
-              const overlap = board.findIndex((from, j) => cells(level.words[j], from).some(c => sameCell(c, p)))
-              const mode = overlap === outline.index ? ' behind' : overlap === -1 ? '' : ' existing'
+            {destination?.map((p, i) => {
+              const overlap = (j: number) => tiles[j].some(c => sameCell(c, p))
+              const crossing = tiles.some((_, j) => j !== outline.index && j !== otherHint?.index && overlap(j))
+              const behind = overlap(outline.index) || (otherHint && overlap(otherHint.index))
+              const mode = crossing ? ' existing' : behind ? ' behind' : ''
               return (
                 <span
                   key={i}
                   className={'ghost' + mode}
                   aria-hidden="true"
                   style={at({ x: p.x - outline.to.x, y: p.y - outline.to.y })}>
-                  {overlap === -1 ? level.words[outline.index][i] : null}
+                  {!crossing && !(held && behind) ? level.words[outline.index][i] : null}
                 </span>
               )
             })}

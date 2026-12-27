@@ -48,27 +48,36 @@ function distance(a: Placement, b: Placement) {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + (a.vertical === b.vertical ? 0 : 20)
 }
 
-// Count misplaced words first, then blocked slots. A direct placement removes
-// one misplaced word and cannot block another target in a valid layout.
-export function getHint(level: Level, board: Placement[]): Move | null {
-  if (analyze(level, board).won) return null
-  if (level.openWater || level.stars) return waterHint(level, board)
+// Use the same reading for the clue, highlighted letters and final move.
+// In a tie, layouts lists the requested reading first.
+export function closestReading(level: Level, board: Placement[]) {
   const plans = layouts(level).map(target => ({
     target,
     cost: board.reduce((sum, p, i) => sum + (samePlacement(p, target[i]) ? 0 : 100 + blocks(level, target, i, p)), 0),
   }))
   plans.sort((a, b) => a.cost - b.cost)
-  const target = plans[0]?.target
+  return plans[0]?.target
+}
+
+// Count misplaced words first, then blocked slots. A direct placement removes
+// one misplaced word and cannot block another target in a valid layout.
+export function getHint(level: Level, board: Placement[]): Move | null {
+  if (analyze(level, board).won) return null
+  if (level.openWater || level.stars) return waterHint(level, board)
+  const target = closestReading(level, board)
   if (!target) return null
 
-  // Prefer visible joins, then a word with only one possible home.
+  // A convincingly seated word that blocks a better fit is harder to
+  // notice than a loose word. Prefer freeing it over an unrelated move.
   let best: Move | null = null
   let bestScore = -Infinity
   for (const [index, to] of target.entries()) {
     const options = slotMoves(level, board, index)
     const slot = options.find(move => samePlacement(move.to, to))
     if (!slot) continue
-    const score = 100 * slot.crossings.length + (options.length === 1 ? 40 : 0) - distance(board[index], to)
+    const unseat = slotsFor(level, index).some(p => samePlacement(p, board[index]))
+    const score =
+      (unseat ? 80 : 0) + 100 * slot.crossings.length + (options.length === 1 ? 40 : 0) - distance(board[index], to)
     if (score > bestScore) {
       bestScore = score
       best = { index, to }

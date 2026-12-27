@@ -31,7 +31,7 @@ try {
   await click('Mute sound')
   async function solve(level: Level) {
     for (let i = 0; i < 8; i++) {
-      await page.keyboard.press('h')
+      await page.keyboard.press('Shift+h')
       await button(/^Place \w+ here$/).waitFor()
       await page.keyboard.press('h')
       if (await page.locator('.board-shell.solved').count()) break
@@ -73,7 +73,7 @@ try {
   await page.locator('.level-title').getByText('Free play').waitFor()
   const first = await page.locator('h1').textContent()
   for (let i = 0; i < 8; i++) {
-    await page.keyboard.press('h')
+    await page.keyboard.press('Shift+h')
     await button('Place').waitFor()
     await page.keyboard.press('h')
     if (await page.locator('.board-shell.solved').count()) break
@@ -82,6 +82,8 @@ try {
   const second = await page.locator('h1').textContent()
   assert.notEqual(first, second)
   await click('Hint')
+  await click('Highlight')
+  await click('Preview')
   await click('Place')
   const positions = () => page.locator('.word').evaluateAll(els => els.map(el => el.getAttribute('aria-label')))
   const moved = await positions()

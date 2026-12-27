@@ -1,0 +1,172 @@
+.inlet[data-finale] {
+  height: min(30%, 61vw);
+}
+@media (min-height: 541px), (max-width: 509px) {
+  .scene:has(.chapter-ending) .dialog.win[open] {
+    padding-bottom: max(17svh, env(safe-area-inset-bottom));
+  }
+  .scene:has(.chapter-ending) .win .poem {
+    margin-block: clamp(18px, 4svh, 56px);
+  }
+}
+@media (max-height: 690px) {
+  .inlet[data-finale] {
+    height: 24%;
+  }
+  .scene:has(.chapter-ending) .win .poem {
+    margin-block: 14px;
+    line-height: 2.29;
+  }
+  .scene:has(.chapter-ending) .end-options {
+    margin-top: 9px;
+  }
+}
+@media (max-height: 540px) and (min-width: 510px) {
+  .inlet[data-finale] {
+    height: 21%;
+  }
+}
+
+.signal-crossing,
+.falling-thread {
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+}
+.signal-crossing {
+  opacity: 0;
+  animation:
+    follow-thread 1.45s 0.65s ease-in-out,
+    passing-light 1.45s 0.65s ease-in-out;
+}
+@keyframes follow-thread {
+  from {
+    offset-distance: 0%;
+  }
+}
+@keyframes passing-light {
+  20%,
+  80% {
+    opacity: 1;
+  }
+}
+.signal-reply {
+  animation: answer-call 0.42s 1.75s ease-out backwards;
+}
+@keyframes answer-call {
+  from {
+    opacity: 0.05;
+  }
+}
+.signal-rings {
+  opacity: 0;
+  animation: ring-once 0.95s 1.75s ease-out;
+}
+@keyframes ring-once {
+  0% {
+    transform: translateX(-6px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(9px);
+  }
+}
+.homeward-train {
+  animation: pull-in 3.7s 0.23s cubic-bezier(0.15, 0.5, 0.15, 1) backwards;
+}
+@keyframes pull-in {
+  from {
+    transform: translateX(-442px);
+    opacity: 0.24;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.attic-motes {
+  animation: motes 6s ease-in-out infinite alternate;
+}
+@keyframes motes {
+  to {
+    transform: translate(5px, -17px);
+  }
+}
+.signal-star {
+  animation: signal-star 2.7s ease-in-out infinite alternate;
+}
+@keyframes signal-star {
+  to {
+    opacity: 0.63;
+    transform: scale(0.7);
+  }
+}
+.red-kite {
+  transform-origin: -55px 199px;
+  animation:
+    catch-the-wind 2.3s 0.22s cubic-bezier(0.16, 0.68, 0.2, 1) backwards,
+    hold-the-wind 4s 2.52s ease-in-out infinite alternate;
+}
+@keyframes catch-the-wind {
+  0% {
+    transform: rotate(41deg);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  67% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes hold-the-wind {
+  to {
+    transform: rotate(3deg);
+  }
+}
+.sand-star {
+  animation: answer-call 0.4s ease-out backwards;
+}
+.sky-window {
+  animation: sky-open 1.8s ease-out backwards;
+}
+@keyframes sky-open {
+  from {
+    opacity: 0.15;
+    transform: translateY(22px);
+  }
+}
+.falling-thread {
+  animation:
+    follow-thread 2.7s 0.55s ease-in-out backwards,
+    answer-call 0.35s 0.55s ease-out backwards;
+}
+@supports not (offset-path: path('M0 0L1 1')) {
+  .signal-crossing {
+    display: none;
+  }
+  .falling-thread {
+    transform: translate(-69px, 234px);
+  }
+}
+.beacon-sweep {
+  transform-origin: 0 67px;
+  animation: sweep-shore 7s ease-in-out infinite alternate;
+}
+@keyframes sweep-shore {
+  from {
+    transform: rotate(-8deg);
+    opacity: 0.6;
+  }
+  to {
+    transform: rotate(15deg);
+  }
+}
+.return-gulls {
+  animation: homeward 8s ease-out backwards;
+}
+@keyframes homeward {
+  from {
+    transform: translate(-62px, 14px);
+  }
+}

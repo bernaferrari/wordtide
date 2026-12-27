@@ -247,6 +247,8 @@ async function play(browser: Browser, url: string, mobile: boolean) {
   assert.equal(await page.locator('[data-word]').count(), 7)
   for (let i = 0; i < 8; i++) {
     await activate('Hint')
+    await activate('Highlight')
+    await activate('Preview')
     await button(/^Place \w+ here$/).waitFor()
     await activate('Place')
     await page.locator('.suggestion').waitFor({ state: 'detached' })

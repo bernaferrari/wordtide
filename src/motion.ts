@@ -1,6 +1,6 @@
 // A strip has three lives: the miniature in Levels, the word on the board
 // and a word in the story. Keep its center and direction across each handoff.
-type Origin = { x: number; y: number; length: number; width: number; angle: number }
+type Origin = { x: number; y: number; length: number; width: number; angle: number; carry?: boolean }
 export type Flight = { kind: 'intro' | 'preview' | 'next' | 'reset' | 'undo'; from: Origin[] }
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const glide = 'cubic-bezier(.2,.78,.25,1)'
@@ -39,7 +39,7 @@ export function returning(board: HTMLElement, kind: 'reset' | 'undo' | 'next'): 
   return { kind, from }
 }
 
-export function departing(dialog: HTMLDialogElement, id: number): Flight {
+export function departing(dialog: HTMLDialogElement, id: number, nextWords?: string[]): Flight {
   if (reduced()) return { kind: 'intro', from: [] }
   const glyph = dialog.querySelector('[data-level="' + id + '"] .miniature')
   if (glyph) {
@@ -57,10 +57,27 @@ export function departing(dialog: HTMLDialogElement, id: number): Flight {
     return { kind: 'preview', from }
   }
   const from: Origin[] = []
+  const dots: Origin[] = []
   for (const word of dialog.querySelectorAll<HTMLElement>('[data-reveal]:not([inert] *)')) {
     const rect = word.getBoundingClientRect()
-    from[Number(word.dataset.reveal)] = { ...center(rect), length: rect.height, width: rect.height, angle: 0 }
+    const start = { ...center(rect), length: rect.height, width: rect.height, angle: 0 }
+    if (!nextWords) {
+      from[Number(word.dataset.reveal)] = start
+      continue
+    }
+    // When catching up on a week, the shared word travels intact from
+    // yesterday's sentence to its own place in the next deal.
+    const letters = Array.from(word.querySelectorAll('em'), el => el.textContent)
+      .join('')
+      .toUpperCase()
+    const destination = nextWords.indexOf(letters)
+    if (destination < 0) dots.push(start)
+    else {
+      word.dataset.carry = ''
+      from[destination] = { ...start, length: rect.width, carry: true }
+    }
   }
+  if (nextWords) for (const i of nextWords.keys()) if (!from[i] && dots.length) from[i] = dots.shift()!
   return { kind: from.length ? 'next' : 'intro', from }
 }
 
@@ -75,7 +92,7 @@ export function leave(dialog: HTMLDialogElement | null, flight: Flight | undefin
   const duration = flight?.kind === 'next' ? 165 : 135
   dialog.dataset.leaving = flight?.kind ?? 'back'
   if (flight?.kind === 'next') {
-    for (const band of dialog.querySelectorAll<HTMLElement>('[data-reveal] i')) {
+    for (const band of dialog.querySelectorAll<HTMLElement>('[data-reveal]:not([data-carry]) i')) {
       const box = band.getBoundingClientRect()
       const cut = (box.width - box.height) / 2
       band.animate([{ clipPath: 'inset(0 0px round 100px)' }, { clipPath: 'inset(0 ' + cut + 'px round 100px)' }], {
@@ -125,9 +142,10 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
     const dy = (src?.y ?? middle.y) - to.y
     if (returning && (!src || (Math.hypot(dx, dy) < 0.5 && Math.abs(src.angle - to.angle) < 0.1))) return
     const side = i % 2 ? 1 : -1
-    const angle = src && kind !== 'next' ? src.angle - to.angle : side * 7
+    const circle = kind === 'next' && src && !src.carry
+    const angle = src && !circle ? src.angle - to.angle : side * 7
     const across = src ? src.width / to.width : 0.6
-    const along = kind === 'next' && src ? across : src ? src.length / to.length : 0.25
+    const along = circle ? across : src ? src.length / to.length : 0.25
     const start = src ? 1 : 0.19
     const arc = Math.min(to.width * 0.62, Math.hypot(dx, dy) * 0.16)
     const delay = (kind === 'intro' ? 43 : kind === 'undo' ? 0 : 24) * rank++
@@ -151,7 +169,7 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
         options,
       ),
     )
-    if (kind === 'next' && src) {
+    if (circle) {
       // Open the dot from its center. A uniform transform keeps the caps
       // round while the visible part of the strip grows to its full length.
       const gap = (to.width * 0.095) / 0.81
@@ -168,7 +186,7 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
         ),
       )
     }
-    if (returning && angle) {
+    if ((returning || src?.carry) && angle) {
       // Counterrotate the type so the letters stay readable in flight.
       for (const face of body.querySelectorAll('.face')) {
         animations.push(
@@ -183,7 +201,7 @@ export function arrive(shell: HTMLElement, { kind, from }: Flight) {
           ),
         )
       }
-    } else if (!returning) {
+    } else if (!returning && !src?.carry) {
       body.querySelectorAll('.face').forEach((letter, j) => {
         animations.push(
           letter.animate(

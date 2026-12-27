@@ -63,6 +63,8 @@ try {
     if (id === 7) {
       await slide(8, 6, 3, 4)
       await click('Hint')
+      await click('Highlight')
+      await click('Preview')
       assert.match((await page.locator('.guidance').textContent()) ?? '', /BEACH.*REACH/)
       await click('Cancel')
       // Slide BEACH clear, restore the shared C the other way around.
@@ -74,7 +76,7 @@ try {
     }
     if (id === 6 || id === 7) await page.locator('.board-shell.solved').waitFor()
     for (let step = 0; step <= level.words.length && !(await page.locator('.board-shell.solved').count()); step++) {
-      await page.keyboard.press('h')
+      await page.keyboard.press('Shift+h')
       await button('Place').waitFor()
       await page.keyboard.press('h')
     }

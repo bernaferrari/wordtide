@@ -12,9 +12,9 @@ export const verses = [
   verse('Familiar Hand', 'The first note is in my own hand.', 'FIRST NOTE HAND'),
   verse('Postmark', 'It’s dated three summers from now.', 'DATED THREE FROM'),
   verse('Instructions', '“Fly the red kite at twelve tonight.”', 'TWELVE RED KITE'),
-  verse('Missing', 'We lost that kite when I was ten.', 'LOST WHEN TEN'),
+  verse('Missing', 'We lost that kite on the last day I was ten.', 'LOST LAST KITE TEN'),
   verse('Long Silence', 'I call my brother for the first time in years.', 'CALL FIRST TIME YEARS'),
-  verse('One Ring', 'He picks up before the first ring ends.', 'PICKS FIRST RING ENDS'),
+  verse('One Ring', 'One ring. Then I hear that laugh.', 'RING HEAR THEN THAT'),
 
   // Two Tickets
   verse('Two of Us', '“You got a letter too?” he asks.', 'GOT LETTER TOO'),
@@ -39,8 +39,8 @@ export const verses = [
   // No Wind
   verse('Repairs', 'We mend the torn kite with our map of the moon.', 'MEND TORN KITE MAP'),
   verse('New Tail', 'We tie a pair of socks together. They make a fine tail.', 'MAKE FINE TAIL PAIR TIE'),
-  verse('Almost', 'I try to say sorry. He passes the glue.', 'SAY SORRY PASSES GLUE'),
-  verse('Take Two', 'This time I say it out loud.', 'THIS SAY OUT LOUD'),
+  verse('Almost', 'I try to say sorry. Out comes “Glue.”', 'SAY SORRY COMES GLUE'),
+  verse('Take Two', 'This time I say it out loud. “I’m sorry.”', 'THIS SAY OUT LOUD'),
   verse('An Answer', 'He pulls me close. Now we’re both stuck together with glue.', 'PULLS CLOSE STUCK GLUE BOTH'),
   verse('Eleven Fifty', 'We reach the beach with ten minutes to spare.', 'REACH BEACH TEN SPARE'),
   verse('Dead Calm', 'No wind. The sea is as still as the sand.', 'WIND STILL SEA SAND'),

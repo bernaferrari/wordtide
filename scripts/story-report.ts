@@ -2,13 +2,34 @@
 import { directorsCut, story } from '../src/game/levels.ts'
 import type { Level } from '../src/game/types.ts'
 import { analyze } from '../src/game/rules.ts'
-import { discoveries, storyGraph } from './story-graph.ts'
+import { books } from '../src/books/catalog.ts'
+import { bookLevels } from '../src/books/index.ts'
+import { chapterReview, decisionSignature, discoveries, storyGraph } from './story-graph.ts'
+import { days } from '../src/game/daily.ts'
 
 function report(name: string, levels: Level[]) {
+  if (!process.argv.includes('--detail')) {
+    const rows = chapterReview(levels)
+    console.log(name)
+    console.table(
+      rows.map(({ title, similar, echo, density, ...row }, i) => ({
+        '#': i + 1,
+        title,
+        ...row,
+        density: Math.round(density * 100) + '%',
+        similar: similar ?? '',
+        echo: echo ?? '',
+      })),
+    )
+    return
+  }
   const seen = new Map<string, number>()
   const rows = levels.map((level, i) => {
-    const { solutions, park, falseStarts, forks, shared, subtle, positions } = storyGraph(level)
-    const { signature, single, safe, keep, deadEnds, doubleChecks } = discoveries(level)
+    const g = storyGraph(level),
+      d = discoveries(level)
+    const { solutions, park, falseStarts, forks, shared, subtle, positions } = g
+    const { single, safe, keep, deadEnds, doubleChecks } = d
+    const signature = decisionSignature(d, g)
     const previous = seen.get(signature)
     seen.set(signature, i + 1)
     return {
@@ -47,3 +68,9 @@ function report(name: string, levels: Level[]) {
 }
 report('Story', story)
 report('Director’s cut', directorsCut)
+if (process.argv.includes('--books')) for (const book of books) report(book.title, bookLevels(book))
+if (process.argv.includes('--daily'))
+  report(
+    'Daily',
+    days.map(d => d.level),
+  )

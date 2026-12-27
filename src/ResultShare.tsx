@@ -28,13 +28,13 @@ async function resultPNG({ level, board, day }: Props, letters: boolean) {
   ctx.fillStyle = background
   ctx.fillRect(0, 0, 1080, 1350)
 
-  // The built-in sky layers are self-contained SVG. Resolve their two
+  // The built-in sky layers are self-contained SVG. Resolve their
   // inherited colors before loading them as local images for the canvas.
   function layer(name: string, width: number, height: number) {
     const svg = sky.querySelector<SVGSVGElement>('.' + name)!.cloneNode(true) as SVGSVGElement
     svg.setAttribute('width', String(width))
     svg.setAttribute('height', String(height))
-    for (const key of ['ray', 'dawn']) svg.style.setProperty('--' + key, color(key))
+    for (const key of ['ray', 'dawn', 'deep']) svg.style.setProperty('--' + key, color(key))
     const image = new Image()
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
     return image
@@ -57,7 +57,7 @@ async function resultPNG({ level, board, day }: Props, letters: boolean) {
   ctx.font = '400 53px Outfit'
   ctx.letterSpacing = '1px'
   const title = level.custom && !letters ? 'A puzzle for you' : level.title
-  ctx.fillText(day === undefined ? title : weekdays[day] + ' · ' + title, 540, 217, 960)
+  ctx.fillText(day === undefined ? title : weekdays[day % 7] + ' · ' + title, 540, 217, 960)
   ctx.letterSpacing = '0px'
 
   const strips = board.map((p, i) => cells(level.words[i], p))

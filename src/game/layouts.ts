@@ -5,11 +5,11 @@ export const layouts: Layout[] = [
   layout('A1H E3V F9H', 'C3H E3V E6H'), // 1. First Light
   layout('D5H F2H A9H', 'D5H F2V D5V'), // 2. Early Riser
   layout('B6H B1H E9H', 'B6H F4V D4H'), // 3. Familiar Hand
-  layout('B1H D9H D5H', 'C3H E3V D5H'), // 4. Postmark
+  layout('C1H C3H C9H', 'C3H E3V D5H'), // 4. Postmark
   layout('D3V G4H B3V', 'B5H G4V B3V'), // 5. Instructions
-  layout('A8H H1V D6H', 'D3V F3V D6H'), // 6. Missing
+  layout('C1H D9H G2V A3H', 'D4H D4V G2V D7H'), // 6. Missing
   layout('G2V A1V C1H I5V', 'G2V C4V C8H E3H'), // 7. Long Silence
-  layout('I4V C5H A2H B6V', 'F1V C5H E5V D7H'), // 8. One Ring
+  layout('A3V C4H I4V C1H', 'F4V C4H C6H C3V'), // 8. One Ring
   layout('A2H B5H H7V', 'D3V B5H E5V', 1), // 9. Two of Us
   layout('A1H I3V B9H', 'F2V D3V B5H'), // 10. His Half
   layout('C1H C9H I3V D5H', 'B7H B3H F3V D5H'), // 11. Old Habits
@@ -28,9 +28,9 @@ export const layouts: Layout[] = [
   layout('H2V A1H A9H F3V A7H', 'H2V D8H B5H B3V E2H', 0), // 24. The Wait
   layout('A3V I5V C1H F4H', 'F4V C6H C4V F4H'), // 25. Repairs
   layout('C1H D9H A3H I5V E4V', 'B6H G3V E4H C5V E4V', 4), // 26. New Tail
-  layout('A2H B9H E2V I2V', 'E7H G3V E2V B6H', 2), // 27. Almost
+  layout('I5V E3V C1H C9H', 'E7H D4H E3V B6H'), // 27. Almost
   layout('C1H A4V I4V E9H', 'D3H G3V C7H D5V'), // 28. Take Two
-  layout('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'), // 29. An Answer
+  layout('A3H E6H D1H C2V G5V', 'A3H E6H E3V C2V G5V'), // 29. An Answer
   layout('C6H F3V I7V A1V', 'F3V C6H D5V C3H'), // 30. Eleven Fifty
   layout('B9H C1H A3H I5V', 'F3V D4H D4V C6H'), // 31. Dead Calm
   layout('C1H A1V E3H A5H A7H I4V', 'G1V C3V E3H A5H C9H G5V'), // 32. The Run

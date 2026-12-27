@@ -90,11 +90,17 @@ try {
   await click('Close')
   for (let i = 0; i < 8; i++) {
     await click('Hint')
+    await click('Highlight')
+    await click('Preview')
     await click('Place')
     if (await page.locator('.board-shell.solved').count()) break
   }
   await page.getByRole('button', { name: 'Read the story' }).waitFor()
   await check('Story complete', '.win, .win .poem, .win .primary, .end-options button')
+  await click('Keep playing')
+  await click('Levels')
+  await button('Free play').waitFor()
+  await check('Unlocked chapters', '.levels, .level-list button, .library-actions > *')
   console.log('Puzzle, help, all chapters and the final reveal fit at ' + sizes.length + ' display sizes.')
 } finally {
   await browser.close()

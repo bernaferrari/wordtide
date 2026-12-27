@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import {
   ArrowUpRight,
+  CalendarDays,
   Library,
   ArrowLeftRight,
   PenLine,
@@ -15,13 +16,14 @@ import {
   LayoutGrid,
   Infinity as InfinityIcon,
 } from 'lucide-react'
-import { ChapterArt, chapterInks } from './ChapterArt'
+import './daily.css'
+import { ChapterArt, chapterInks, weekArt } from './ChapterArt'
 import { book, portuguese } from './books'
 import { Collections } from './Collections'
 import { t } from './books/copy'
 import { chapterSize, number } from './Dialogs'
 import { playSound } from './audio'
-import { weekdays, dayIndex } from './game/daily'
+import { weekdays, dayIndex, archive } from './game/daily'
 import { chapterArt, chapters, daily, levels, otherReadings } from './game/levels'
 import type { Level } from './game/types'
 import { analyze, cells } from './game/rules'
@@ -139,7 +141,7 @@ function Verse({ id, readings }: { id: number; readings?: number[] }) {
   if (readings?.length !== 2) return text
   return (
     <button className="two-lines" aria-label={line + ' Show other line'} onClick={() => setSwap(!swap)}>
-      {text} <ArrowLeftRight size={16} aria-hidden="true" />
+      <span key={line}>{text}</span> <ArrowLeftRight size={16} aria-hidden="true" />
     </button>
   )
 }
@@ -156,13 +158,24 @@ export function LevelMenu({
   onCreate: () => void
 }) {
   const complete = progress.solved.length === levels.length
-  const [chapter, setChapter] = useState(() => {
-    if (read && complete) return 0
-    return Math.min(chapters.length - 1, Math.floor(progress.current / chapterSize))
+  const [weeks] = useState(() => (daily ? archive() : null))
+  const [page, setPage] = useState(() => {
+    if (read && complete && !daily) return 0
+    const chapter = Math.min(chapters.length - 1, Math.floor(progress.current / chapterSize))
+    return weeks ? weeks.findIndex(w => w.week === chapter) : chapter
   })
+  const chapter = weeks?.[page].week ?? page
+  const today = dayIndex(null)
+  const todayBoard = daily && progress.games[today]?.board
+  const todayLabel = !todayBoard
+    ? 'Play today'
+    : analyze(levels[today], todayBoard).won
+      ? 'Today’s result'
+      : 'Resume today'
   const [browsing, setBrowsing] = useState(false)
   const [reading, setReading] = useState(read)
-  const art = chapterArt(chapter)
+  const week = daily ? weekArt[chapter] : undefined
+  const art = week?.sky ?? chapterArt(chapter)
   const first = chapter * chapterSize
   const entries = progress.solved.filter(id => id >= first && id < first + chapterSize).sort((a, b) => a - b)
   const [direction, setDirection] = useState(1)
@@ -172,18 +185,18 @@ export function LevelMenu({
   const wheel = useRef({ time: 0, distance: 0, turned: false })
   const change = useCallback(
     (i: number) => {
-      if (i < 0 || i >= chapters.length || i === chapter) return
+      if (i < 0 || i >= chapters.length || i === page) return
       playSound('page')
-      setDirection(Math.sign(i - chapter))
-      setChapter(i)
+      setDirection(Math.sign(i - page))
+      setPage(i)
     },
-    [chapter],
+    [page],
   )
   useEffect(() => {
     if (browsing) return
     function navigate(e: KeyboardEvent) {
-      if (e.key === 'ArrowRight') change(chapter + 1)
-      if (e.key === 'ArrowLeft') change(chapter - 1)
+      if (e.key === 'ArrowRight') change(page + 1)
+      if (e.key === 'ArrowLeft') change(page - 1)
     }
     // A trackpad emits a stream of shrinking wheel events after release.
     // Turn only once until the next gesture, preserving vertical scrolling.
@@ -201,7 +214,7 @@ export function LevelMenu({
       w.distance += e.deltaX * (e.deltaMode === 1 ? 16 : 1)
       if (Math.abs(w.distance) > 44) {
         w.turned = true
-        change(chapter + Math.sign(w.distance))
+        change(page + Math.sign(w.distance))
       }
     }
     window.addEventListener('keydown', navigate)
@@ -210,7 +223,7 @@ export function LevelMenu({
       window.removeEventListener('keydown', navigate)
       el.removeEventListener('wheel', glide)
     }
-  }, [change, chapter, browsing])
+  }, [change, page, browsing])
 
   function endSwipe(e: PointerEvent<HTMLDivElement>) {
     const start = swipe.current
@@ -221,7 +234,7 @@ export function LevelMenu({
     const dx = e.clientX - start.x
     if (e.type === 'pointerup' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(e.clientY - start.y) * 1.5) {
       moved.current = true
-      change(chapter - Math.sign(dx))
+      change(page - Math.sign(dx))
     }
   }
 
@@ -229,7 +242,7 @@ export function LevelMenu({
   return (
     <div
       ref={menu}
-      className={'library' + (progress.still ? ' still' : '')}
+      className={'library' + (progress.still ? ' still' : '') + (daily ? ' daily' : '')}
       style={{ '--direction': direction, '--ink': chapterInks[art], '--accent': accents[art] } as CSSProperties}
       onPointerDown={e => {
         if (e.button !== 0) return
@@ -246,7 +259,7 @@ export function LevelMenu({
           e.currentTarget.dataset.pulling = ''
           moved.current = true
         }
-        const edge = dx > 0 ? chapter === 0 : chapter === chapters.length - 1
+        const edge = dx > 0 ? page === 0 : page === chapters.length - 1
         e.currentTarget.style.setProperty('--pull', Math.tanh(dx / 220) * (edge ? 12 : 54) + 'px')
       }}
       onPointerCancel={endSwipe}
@@ -257,7 +270,7 @@ export function LevelMenu({
           e.preventDefault()
         }
       }}>
-      <ChapterArt key={'art' + chapter} chapter={art} subject={book?.chapters[chapter].subject} />
+      <ChapterArt key={'art' + chapter} chapter={art} subject={week?.subject ?? book?.chapters[chapter].subject} />
       <button
         className="journal-toggle"
         onClick={() => {
@@ -267,7 +280,7 @@ export function LevelMenu({
         {reading ? (
           <>
             <LayoutGrid />
-            {daily ? 'This week' : t('Levels')}
+            {daily ? 'Archive' : t('Levels')}
           </>
         ) : (
           <>
@@ -278,7 +291,7 @@ export function LevelMenu({
       </button>
       {daily ? (
         <a className="journal-toggle create-toggle" href={window.location.pathname}>
-          Full story
+          Main story
           <ArrowUpRight />
         </a>
       ) : book ? (
@@ -292,12 +305,7 @@ export function LevelMenu({
           Create
         </button>
       )}
-      {daily ? (
-        <div className="chapter-name">
-          <span className="eyebrow">{reading ? 'Journal' : 'A week of Wordtide'}</span>
-          <h2 id="dialog-title">{chapters[0]}</h2>
-        </div>
-      ) : book && chapters.length === 1 ? (
+      {book && chapters.length === 1 ? (
         <div className="chapter-name solo">
           <span className="eyebrow">{reading ? t('Journal') : book.category}</span>
           <h2 id="dialog-title">{book.title}</h2>
@@ -307,14 +315,14 @@ export function LevelMenu({
           <div className="chapter-navigation">
             <button
               className="round"
-              aria-label={t('Previous chapter')}
-              disabled={!chapter}
-              onClick={() => change(chapter - 1)}>
+              aria-label={daily ? 'Previous week' : t('Previous chapter')}
+              disabled={!page}
+              onClick={() => change(page - 1)}>
               <ChevronLeft />
             </button>
             <div key={chapter} className="chapter-name">
               <span className="eyebrow">
-                {reading ? t('Journal') : t('Chapter')} {number(chapter)}
+                {weeks ? weeks[page].caption : (reading ? t('Journal') : t('Chapter')) + ' ' + number(chapter)}
               </span>
               <h2 id="dialog-title" aria-live="polite">
                 {chapters[chapter]}
@@ -322,16 +330,17 @@ export function LevelMenu({
             </div>
             <button
               className="round"
-              aria-label={t('Next chapter')}
-              disabled={chapter === chapters.length - 1}
-              onClick={() => change(chapter + 1)}>
+              aria-label={daily ? 'Next week' : t('Next chapter')}
+              disabled={page === chapters.length - 1}
+              onClick={() => change(page + 1)}>
               <ChevronRight />
             </button>
           </div>
           <div className="chapter-dots">
-            {chapters.map((name, i) => (
-              <button key={name} onClick={() => change(i)} aria-label={name} aria-pressed={chapter === i} />
-            ))}
+            {chapters.map((_, i) => {
+              const name = chapters[weeks?.[i].week ?? i]
+              return <button key={name} onClick={() => change(i)} aria-label={name} aria-pressed={page === i} />
+            })}
           </div>
         </>
       )}
@@ -374,7 +383,7 @@ export function LevelMenu({
                 {level.stars && <span className="sr-only">Star Map</span>}
                 <span className="level-label">
                   <span className="level-no">
-                    {daily ? (id === dayIndex(null) ? 'Today' : weekdays[id].slice(0, 3)) : number(id)}
+                    {daily ? (id === today ? 'Today' : weekdays[id % 7].slice(0, 3)) : number(id)}
                     {level.linked && <Link2 aria-label="Linked Words" />}
                     {level.fog && <CloudFog aria-label="Fog" />}
                     {cleared && <Check aria-label={t('Solved')} strokeWidth={2.25} />}
@@ -387,6 +396,23 @@ export function LevelMenu({
         </div>
       )}
       <div className="library-actions">
+        {daily && (page < chapters.length - 1 || progress.current !== today) && (
+          <button
+            className="free-play"
+            onClick={() => {
+              if (page === chapters.length - 1) onOpen(today)
+              else change(chapters.length - 1)
+            }}>
+            <CalendarDays />
+            {page === chapters.length - 1 ? todayLabel : 'This week'}
+          </button>
+        )}
+        {!daily && !book && (
+          <a className="free-play daily-link" href="?daily">
+            <CalendarDays />
+            Daily puzzle
+          </a>
+        )}
         {!daily && !book && (
           <button className="free-play" onClick={() => setBrowsing(true)}>
             <Library />

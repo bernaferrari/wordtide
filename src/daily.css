@@ -1,0 +1,64 @@
+.library.daily .chapter-dots button {
+  width: min(11vw, 44px);
+}
+
+.library.daily .chapter-name h2 {
+  font-size: clamp(23px, min(7.5vw, 4.5dvh), 49px);
+}
+
+.library-actions .daily-link {
+  text-decoration: none;
+}
+.library.daily:not(.still) .minute {
+  animation: tick 60s steps(60) infinite;
+}
+@keyframes tick {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (max-width: 520px) {
+  .library-actions:has(.daily-link) .free-play {
+    padding-inline: 8px;
+    font-size: 14px;
+    gap: 5px;
+  }
+
+  .library-actions:has(.daily-link) svg {
+    width: 18px;
+  }
+}
+
+@media (max-height: 550px) and (orientation: landscape) {
+  .library.daily .book-art {
+    transform-origin: 0 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  .library-actions .free-play {
+    position: static;
+  }
+  .library:has(.library-actions .free-play) {
+    padding-top: clamp(58px, 100dvh - 285px, 101px);
+  }
+}
+
+@media (max-width: 359px) {
+  .library-actions:has(.daily-link:nth-last-child(3)) svg {
+    display: none;
+  }
+}
+
+@media (max-height: 365px) and (orientation: landscape) {
+  .library:has(.library-actions .free-play) {
+    --panorama: 86px;
+    padding-top: 58px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .library:has(.library-actions .free-play) .chapter-dots {
+    margin-block: -10px;
+  }
+  .library:has(.library-actions .free-play) .miniature {
+    width: 34px;
+  }
+}

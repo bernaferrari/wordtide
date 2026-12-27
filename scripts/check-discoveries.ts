@@ -3,16 +3,19 @@ import type { Pos } from '../src/game/types.ts'
 import { readSave, buttons, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { levels } from '../src/game/levels.ts'
+import { levels, reading } from '../src/game/levels.ts'
 import { cells } from '../src/game/rules.ts'
 
 // Rehearse the intended discoveries with no hints, help, or automatic moves.
 // A number is a drag into a slot. A word is a tap, away from its pivot.
 type Step = number | string | (Pos & { index: number })
 const routes: [level: number, steps: Step[], slots?: number[]][] = [
+  [4, [2, 1, 0]],
   [5, ['RED', 'TWELVE']],
   [5, ['TWELVE', 'RED']],
+  [6, [1, 3, 0], [1, 0, 2, 3]],
   [7, [3, 1, 2]],
+  [8, [0, 3, 2]],
   [10, [2, 0, 1]],
   [11, [2, 0, 1]],
   [13, [0, 1, 2, 3]],
@@ -27,8 +30,9 @@ const routes: [level: number, steps: Step[], slots?: number[]][] = [
   [24, [2, 1, 4, 3]],
   [25, [0, 1, 2]],
   [26, [3, 0, 2, 1]],
+  [27, [1, 2, 0, 3]],
   [28, [0, 1, 2, 3]],
-  [29, [1, 3, 4, 2]],
+  [29, [2]],
   [31, [2, 3, 0, 1]],
   [32, [4, 5, 0, 1], [0, 1, 2, 3, 5, 4]],
   [33, ['KITE', 'FEET', 2]],
@@ -127,7 +131,7 @@ try {
       if (number === 48 && i === 2) await capture('echo')
     }
     await page.getByRole('dialog').waitFor()
-    assert.equal(await page.locator('.poem').getAttribute('aria-label'), level.line)
+    assert.equal(await page.locator('.poem').getAttribute('aria-label'), reading(number - 1, board).line)
     assert.equal(await page.locator('.paper-drift').count(), number === 48 ? 2 : 0)
     await capture(number + '-won')
     console.log('Solved', number, level.title)
@@ -192,6 +196,8 @@ try {
   assert.deepEqual(current.solved, prior.solved)
   assert.equal(current.sound, false)
   await btn('Hint').tap()
+  await btn('Highlight').tap()
+  await btn('Preview').tap()
   assert.equal(await page.locator('.guidance').textContent(), 'KEY crosses BENEATH at E.')
   assert.deepEqual(errors, [])
 } finally {

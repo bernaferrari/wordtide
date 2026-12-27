@@ -4,7 +4,7 @@ import { t } from './books/copy'
 import { useLayoutEffect } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
-import { dayKey, weekdays, week } from './game/daily'
+import { dayIndex, dayKey, weekdays, days } from './game/daily'
 import { ShareLink } from './SharePuzzle'
 import { chapters, daily, levels, reading, otherReadings } from './game/levels'
 import { freeSlot, nextPuzzle, puzzleAt, type Progress } from './game/progress'
@@ -34,6 +34,7 @@ export function Dialog({
         dialog.style.setProperty('--origin', icon.x + icon.width / 2 + 'px ' + (icon.y + icon.height / 2) + 'px')
     }
     dialog.showModal()
+    if (kind === 'win') dialog.querySelector<HTMLButtonElement>('.primary')?.focus({ preventScroll: true })
     const cancel = kind === 'win' ? revealLine(dialog) : undefined
     return () => {
       cancel?.()
@@ -139,11 +140,11 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
           <span>
             {portuguese ? (
               <>
-                <b>Dica</b> mostra uma jogada. <b>Colocar</b> move a palavra.
+                <b>Dica</b> dá uma pista. Toque de novo para ver mais. <b>Colocar</b> move a palavra.
               </>
             ) : (
               <>
-                <b>Hint</b> previews a move. <b>Place</b> makes it.
+                <b>Hint</b> gives a clue. Tap again for more help. <b>Place</b> moves the word.
               </>
             )}
           </span>
@@ -219,26 +220,34 @@ export function Victory({
 }) {
   const id = progress.current
   if (daily && !custom) {
-    const day = week[id]
+    const day = days[id]
     const level = reading(id, progress.games[id].board)
     const found = progress.readings?.[id]?.length ?? 0
     const another = day.reverse && found === 1
+    const first = id - (id % 7)
+    const complete = weekdays.every((_, i) => progress.solved.includes(first + i))
+    const today = dayIndex(null)
+    const earlier = first !== today - (today % 7) || id < today
+    const next = earlier && id < first + 6 && !progress.solved.includes(id + 1)
+    const action = complete ? onRead : next ? () => onNext(id + 1) : another ? onReplay : onMenu
+    const label = complete ? 'Read the week' : next ? 'Next day' : another ? 'Find the other line' : 'Daily archive'
+    const offerReplay = !another || complete || next
     return (
       <>
         <span className="eyebrow">
-          {weekdays[id]}
+          {weekdays[id % 7]}
           {day.reverse ? (found === 2 ? ' · Both lines found' : ' · One of two lines') : ''}
         </span>
         <h2 id="dialog-title">{level.title}</h2>
         <Poem level={level} />
-        <button className="primary" onClick={another ? onReplay : onMenu}>
-          {another ? 'Find the other line' : 'This week'}
+        <button className="primary" onClick={action}>
+          {label}
           <ArrowRight size={21} />
         </button>
         <div className="end-options">
-          <button onClick={another ? onMenu : onReplay}>
-            {another ? <LayoutGrid size={17} /> : <RotateCw size={17} />}
-            {another ? 'This week' : t('Replay')}
+          <button onClick={offerReplay ? onReplay : onMenu}>
+            {offerReplay ? <RotateCw size={17} /> : <LayoutGrid size={17} />}
+            {!offerReplay ? 'Daily archive' : another ? 'Find the other line' : t('Replay')}
           </button>
           <ShareLink
             suffix={'?daily=' + dayKey(id)}

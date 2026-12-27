@@ -5,7 +5,15 @@ import { alignedTurn, sameCell, turn } from './movement.ts'
 import type { Move } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
-export type Guide = { index: number; start: Pos; end?: Pos; text: string; outline?: Move; whole?: boolean }
+export type Guide = {
+  index: number
+  start: Pos
+  end?: Pos
+  also?: Pos[]
+  text: string
+  outline?: Move
+  whole?: boolean
+}
 
 function nameLetter(word: string, i: number) {
   const letter = word[i]

@@ -26,6 +26,8 @@ export const pt = {
   Reset: 'Recomeçar',
   Place: 'Colocar',
   Hint: 'Dica',
+  Highlight: 'Realçar',
+  Preview: 'Mostrar',
   'Puzzle controls': 'Controles',
   Music: 'Música',
   Effects: 'Efeitos',

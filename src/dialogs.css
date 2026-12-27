@@ -554,7 +554,7 @@
   opacity: 1;
 }
 [data-leaving='preview'] :is(.library > :not(.level-list), .close, .level-list button:not([data-chosen]), .level-label),
-[data-leaving='next'] :is(.panel > :not(.poem), .connector, .poem small, .poem em) {
+[data-leaving='next'] :is(.panel > :not(.poem), .connector, .poem small, .poem b:not([data-carry]) em) {
   opacity: 0;
   transition: opacity 0.12s ease;
 }
