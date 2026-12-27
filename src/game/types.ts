@@ -7,9 +7,11 @@ export type Level = {
   scripture?: string
   reflection?: string
   words: string[]
+  tones?: number[]
   start: Placement[]
   solution: Placement[]
   fixed: number[]
+  otherLine?: boolean
   openWater?: boolean
   stars?: Pos[]
   custom?: boolean

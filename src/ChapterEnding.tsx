@@ -1,17 +1,30 @@
 import './chapter-ending.css'
 
+// The very same creases appear on the folded notes and in the inlet.
+export function FoldedPaper() {
+  return (
+    <>
+      <path fill="#6f91d2" d="M-36-19L0-6L36-19L17-1H-17Z" />
+      <g className="paper-peak">
+        <path fill="#bde5ff" d="M-17-7L0-31L16-7Z" />
+        <path fill="#8caff2" d="M0-31L16-7H3Z" />
+      </g>
+      <path className="paper-port" fill="#e7f3ff" d="M-36-19L17-1H-17Z" />
+      <g className="paper-starboard">
+        <path fill="#a6d4ff" d="M36-19L17-1H-17Z" />
+        <path fill="#fff4d9" d="M36-19L-17-1L-12-1Z" />
+      </g>
+    </>
+  )
+}
+
 export function PaperBoat({ x, y, scale }: { x: number; y: number; scale: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <g className="paper-drift">
         <path fill="#c3ddff" opacity=".5" d="M-27 3H24L15 5H-30ZM-14 9H30L16 11H-20Z" />
         <g className="skiff">
-          <path fill="#6f91d2" d="M-36-19L0-6L36-19L17-1H-17Z" />
-          <path fill="#bde5ff" d="M-17-7L0-31L16-7Z" />
-          <path fill="#8caff2" d="M0-31L16-7H3Z" />
-          <path fill="#e7f3ff" d="M-36-19L17-1H-17Z" />
-          <path fill="#a6d4ff" d="M36-19L17-1H-17Z" />
-          <path fill="#fff4d9" d="M36-19L-17-1L-12-1Z" />
+          <FoldedPaper />
         </g>
       </g>
     </g>

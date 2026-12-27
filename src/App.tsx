@@ -1,3 +1,4 @@
+import { colorClass } from './game/tones'
 import { book, portuguese } from './books'
 import { t } from './books/copy'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -36,9 +37,10 @@ import { Refraction } from './Refraction'
 import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
 import { weekdays, days, dayIndex, dayKey } from './game/daily'
-import { chapters, chapterArt, daily, levels, otherReadings, alternate } from './game/levels'
+import { chapters, chapterArt, daily, levels, story as campaign, otherReadings, alternate } from './game/levels'
 import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
 import { explainFit, guideMove } from './game/guide'
+import { bookOpening } from './books/opening'
 import { anotherLine, openingQuestions } from './game/opening'
 import { clueFor, type Assistance } from './game/clues'
 import { getHint } from './game/hints'
@@ -208,7 +210,8 @@ function App() {
   function visit(id: number, replay = false) {
     if (dialog.current?.dataset.leaving) return
     clear()
-    const carry = isDaily && modal === 'win' && id === current + 1 ? levels[id].words : undefined
+    const following = modal === 'win' && (replay || id === current + 1) ? levels[id] : undefined
+    const carry = following?.words.some(w => level.words.includes(w)) ? following.words : undefined
     const journey = dialog.current ? departing(dialog.current, id, carry) : returning(boardArea.current!, 'next')
     playSound(!dialog.current || journey.kind === 'next' ? 'next' : 'tap')
     leave(dialog.current, journey, () => {
@@ -223,7 +226,10 @@ function App() {
       if (id === freeSlot && solved && !replay) dispatch({ type: 'another' })
       else {
         dispatch({ type: 'open', id })
-        if (solved && !review) dispatch({ type: 'replay' })
+        if (solved && !review) {
+          const other = replay && otherReadings[id] && progress.readings?.[id]?.length === 1
+          dispatch({ type: other ? 'other' : 'replay' })
+        }
       }
       setPulse(null)
       setFlight(journey)
@@ -331,8 +337,8 @@ function App() {
       if (secondLine) {
         const [a, b] = level.words.filter((_, i) => !samePlacement(levels[current].solution[i], secondLine.solution[i]))
         clue.question = `What if ${a} and ${b} traded places?`
-      } else if (atStart && story && !daily && !book && !alternate)
-        clue.question = openingQuestions[level.title] ?? clue.question
+      } else if (atStart && story && !daily && !alternate)
+        clue.question = (book ? bookOpening : openingQuestions)[level.title] ?? clue.question
       setHint({ step: 'question', move: next, clue })
     }
     playSound('hint')
@@ -454,6 +460,12 @@ function App() {
             chapter={chapter}
             stage={skyStage}
             ending={ending}
+            letter={
+              story && levels === campaign ? (current === 4 ? 'kite' : current === 9 ? 'spool' : undefined) : undefined
+            }
+            subject={
+              book && story && skyStage === 7 ? book.chapters[Math.floor(current / chapterSize)].subject : undefined
+            }
             chapterEnd={!book && !daily && story && chapterSize === 8 && skyStage === 7}
           />
         )}
@@ -545,7 +557,7 @@ function App() {
                   const idx = level.words.indexOf(part)
                   const group = result.groups.find(g => g.includes(idx))
                   return group ? (
-                    <b className={'color-' + Math.min(...group)} key={i}>
+                    <b className={colorClass(level, Math.min(...group))} key={i}>
                       {part}
                     </b>
                   ) : (

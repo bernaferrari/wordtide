@@ -24,7 +24,7 @@ Progress and custom puzzles live in your browser. Keep the file in the same plac
 2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. Only anchored words stay fixed.
 3. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
 
-Each chapter closes with [an illustrated scene](previews/One-Ring.png). Every valid finish counts. Eleven story puzzles have more than one solution. When you see **Find the other line**, try another arrangement. The **Journal** keeps both readings. Tap the sentence to switch between them.
+Each chapter closes with [an illustrated scene](previews/One-Ring.png). Every valid finish counts. Eleven story puzzles have more than one solution. Choose **Find the other line** to lift just the two words that can trade places. Try them the other way around. The **Journal** keeps both readings. Tap the sentence to switch between them.
 
 <details>
 <summary>Hints, navigation, sound, and keyboard controls</summary>
@@ -49,7 +49,9 @@ Open **Levels → Collections**. Each collection has its own progress and journa
 | No princípio     | Português do Brasil |      48 | Da criação ao caminho de Emaús, na Nova Almeida Atualizada            |
 | O varal          | Português do Brasil |       8 | Um poema sobre dobrar roupa com a avó                                 |
 
-In the Bible collections, each puzzle reveals a verse or an exact excerpt. Tap its reference to read the full verse and a separate, original reflection. The words and boards differ between languages, but the two journeys share a difficulty curve.
+Look for a word that stays where you left it. On the next page, a different crossing might make you move it. Sometimes the first thing to try is the move you just undid.
+
+In the Bible collections, each puzzle reveals a verse or an exact excerpt. Tap its reference to read the full verse and a separate, original reflection. Both languages follow the same difficulty curve. In one scene the sea opens into two banks. In another, a stone moves aside. Each chapter closes with its own illustration.
 
 **Short on time?** Append `?cut` to the game address for a 12-puzzle telling of the story with its own save.
 

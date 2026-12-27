@@ -13,31 +13,32 @@ const routes: [level: number, steps: Step[], slots?: number[]][] = [
   [4, [2, 1, 0]],
   [5, ['RED', 'TWELVE']],
   [5, ['TWELVE', 'RED']],
-  [6, [1, 3, 0], [1, 0, 2, 3]],
+  [6, [2, 1, 0], [1, 0, 2, 3]],
   [7, [3, 1, 2]],
   [8, [0, 3, 2]],
   [10, [2, 0, 1]],
   [11, [2, 0, 1]],
+  [12, [0, 1, 3]],
   [13, [0, 1, 2, 3]],
-  [14, [3, 4, 1, 2]],
+  [14, [4, 3, 1, 2]],
   [16, [1, 3, 0]],
   [18, [1, 2, 3, 0]],
   [19, ['SIX', 'TIN', 2]],
-  [20, [0, 2, 3, 1]],
+  [20, [0, 1, 3, 2]],
   [21, [1, 0, 3]],
   [22, [3, 2, 1, 5], [0, 3, 2, 1, 4, 5]],
   [23, ['FIGHT', 0, 1, 2]],
   [24, [2, 1, 4, 3]],
   [25, [0, 1, 2]],
   [26, [3, 0, 2, 1]],
-  [27, [1, 2, 0, 3]],
-  [28, [0, 1, 2, 3]],
+  [27, ['SORRY', 2, 0, 3]],
+  [28, ['SORRY', 2, 3, 0]],
   [29, [2]],
   [31, [2, 3, 0, 1]],
   [32, [4, 5, 0, 1], [0, 1, 2, 3, 5, 4]],
   [33, ['KITE', 'FEET', 2]],
   [34, [3, 0, 1, 2]],
-  [35, [4, 3, 1, 0, 2]],
+  [35, [4, 3, 2, 1, 0]],
   [36, [1, 2, 0, 3]],
   [37, [{ index: 0, x: 2, y: 9 }, 4, 0, 1, 2, 3]],
   [38, [1, 'PAPER', 2, 0, 3]],
@@ -106,11 +107,18 @@ try {
         const away = a.findIndex((c, k) => c.x !== b[k].x || c.y !== b[k].y)
         await piece.locator('.tile').nth(away).tap()
       } else {
-        const grip = b.findIndex(
+        // Prefer a free letter at both ends. In High Water, the middle
+        // E of SEE already crosses ONE. Both exposed ends must land on
+        // crossings, so drag one onto its matching letter.
+        const exposed = (_: Pos, k: number) =>
+          board.every((p, j) => j === i || !cells(level.words[j], p).some(q => q.x === a[k].x && q.y === a[k].y))
+        const free = b.findIndex(
           (c, k) =>
-            board.every((p, j) => j === i || !cells(level.words[j], p).some(q => q.x === a[k].x && q.y === a[k].y)) &&
+            exposed(c, k) &&
             level.solution.every((p, j) => j === i || !cells(level.words[j], p).some(d => c.x === d.x && c.y === d.y)),
         )
+        const grip = free < 0 ? a.findIndex(exposed) : free
+        assert(grip >= 0, 'No exposed letter to pick up in ' + word)
         const start = at(a[grip]),
           end = at(b[grip])
         await send('touchStart', start)
@@ -137,8 +145,25 @@ try {
     console.log('Solved', number, level.title)
     await btn('Close').tap()
   }
-  // Upgrading the immediately preceding edition keeps the player's
-  // progress and unrelated positions, even if they last played a new board.
+  // The story player's previous save can contain coordinates from the old
+  // outline. Keep their journal, completed IDs and unrelated undo stacks.
+  const original = await page.evaluate(readSave, 'wordtide.progress.1')
+  await page.evaluate(save => {
+    localStorage.setItem('wordtide.progress.1', JSON.stringify({ ...save, edition: 'higher', current: 27 }))
+  }, original)
+  await page.reload()
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('wordtide.progress.1')!).edition === 'handoffs')
+  const upgraded = await page.evaluate(readSave, 'wordtide.progress.1')
+  assert.deepEqual(upgraded.solved, original.solved)
+  assert.deepEqual(upgraded.readings, original.readings)
+  for (const n of [6, 13, 14, 20, 21, 28, 35, 36]) {
+    assert(original.games[n - 1])
+    assert(!upgraded.games[n - 1])
+  }
+  assert.deepEqual(upgraded.games[26], original.games[26])
+  await page.evaluate(save => localStorage.setItem('wordtide.progress.1', JSON.stringify(save)), original)
+
+  // Check the older story revisions separately.
   const before = await page.evaluate(() => {
     const key = 'wordtide.progress.1'
     const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)

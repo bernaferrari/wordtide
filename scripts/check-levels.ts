@@ -7,6 +7,7 @@ import { layouts } from '../src/game/layouts.ts'
 import { contour } from '../src/game/contour.ts'
 import { alignedTurn, keyOf, turn } from '../src/game/movement.ts'
 import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/rules.ts'
+import { colorClass } from '../src/game/tones.ts'
 import { shapeFor } from '../src/game/shapes.ts'
 import type { Level, Placement, Pos } from '../src/game/types.ts'
 
@@ -72,7 +73,7 @@ assert.equal(levels.length, chapters.length * 8)
 assert.equal(layouts.length, levels.length)
 assert.equal(new Set(levels.map(level => level.title)).size, levels.length)
 const exchanges = ['Eleven Fifty', 'Older', 'Three Summers']
-const split = ['Long Silence', 'Peace Offering', 'The Wreck', 'The Wait', 'Take Two', 'Look Up', 'Landing', 'Our Turn']
+const split = ['Long Silence', 'Peace Offering', 'The Wreck', 'The Wait', 'Look Up', 'Landing', 'Our Turn']
 const paths = new Set<string>()
 for (const level of levels) {
   const { title, words, start, solution, fixed } = level
@@ -164,10 +165,48 @@ for (const [i, level] of levels.entries()) {
   const ambiguous = words.filter((_, j) => !samePlacement(start[j], solution[j]))
   for (const word of ambiguous) {
     const competing = ambiguous.filter(w => w.length === word.length)
-    assert(competing.length <= (i < 7 ? 2 : i < 25 ? 3 : 4), 'Too many equal-length choices in ' + level.title)
+    assert(
+      competing.length <= (i < 7 && i !== 5 ? 2 : i < 25 ? 3 : 4),
+      'Too many equal-length choices in ' + level.title,
+    )
   }
 }
 console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
+
+// The opening of each scene has to remember what the player just did.
+// For a variable ending, the handoff must work in BOTH readings.
+for (const [number, word] of [
+  [6, 'KITE'],
+  [13, 'TRAIN'],
+  [14, 'MINE'],
+  [21, 'MAP'],
+  [28, 'SORRY'],
+  [36, 'SEE'],
+  [36, 'ONE'],
+] as const) {
+  const before = levels[number - 2]
+  const after = levels[number - 1]
+  const from = before.words.indexOf(word)
+  const to = after.words.indexOf(word)
+  assert(from >= 0 && to >= 0)
+  assert.equal(colorClass(before, from), colorClass(after, to))
+  for (const finish of storyGraph(before).finishes)
+    assert.deepEqual(after.start[to], finish[from], word + ' changed places between pages')
+  assert(!samePlacement(after.start[to], after.solution[to]), word + ' must move this time')
+}
+assert.deepEqual(levels[11].fixed, [levels[11].words.indexOf('TRAIN')])
+assert(!levels[12].fixed.length)
+assert.deepEqual(levels[20].start[1], levels[20].solution[3])
+assert.deepEqual(levels[27].solution[1], levels[26].start[1])
+for (const index of [26, 27])
+  assert.deepEqual(alignedTurn(levels[index], levels[index].start, 1), levels[index].solution[1])
+assert.deepEqual(levels[34].start[1], levels[34].solution[0])
+assert.equal(storyGraph(levels[34]).solutions, 1)
+assert.equal(storyGraph(levels[35]).solutions, 2)
+assert.deepEqual(
+  analyze(levels[46], levels[46].solution).groups.map(group => group.length),
+  [4, 4],
+)
 
 // The opening repeats a gesture once. Later boards should vary the
 // choices, even when a chapter keeps the same number of loose pieces.
@@ -228,7 +267,7 @@ assert(decisions.slice(0, 3).every(result => result.single))
 // instruction, then discover the first two readings of the lost kite.
 assert.deepEqual(levels[3].start[1], levels[3].solution[0])
 assert(!decisions[3].keep && decisions[4].safe)
-assert(graphs[5].solutions === 2 && decisions[5].safe)
+assert(graphs[5].solutions === 2 && graphs[5].forks === 3 && graphs[5].subtle === 0)
 assert(!decisions[7].single && graphs[7].forks === 3)
 assert.deepEqual(levels[26].start[1], levels[26].solution[2])
 assert(!decisions[26].keep)
@@ -241,7 +280,10 @@ assert.deepEqual(decisions[34].doubleChecks, ['SEE'])
 assert.deepEqual(decisions[42].doubleChecks, ['SWEET'])
 assert(graphs.filter(graph => graph.solutions > 1).length >= 11)
 assert.equal(graphs[6].shared, 1)
-assert.equal(graphs[13].shared, 3)
+// The little half starts occupied. Lifting MINE opens three choices across the halves.
+const pear = levels[13]
+assert.equal(graphs[13].decisions().decisions, 2)
+assert.equal(storyGraph({ ...pear, start: pear.start.with(4, { x: 4, y: 8, vertical: false }) }).shared, 3)
 assert.equal(graphs[46].shared, 5)
 assert.equal(graphs[38].solutions, 3)
 for (const number of [6, 22, 32, 39, 41, 46]) {

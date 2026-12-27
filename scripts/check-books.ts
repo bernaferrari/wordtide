@@ -3,6 +3,7 @@ import { readSave, buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { books } from '../src/books/catalog.ts'
+import { bookOpening } from '../src/books/opening.ts'
 import { bookLevels } from '../src/books/index.ts'
 
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL })
@@ -45,6 +46,9 @@ try {
   for (const book of books) {
     const pt = book.language === 'pt-BR'
     const levels = bookLevels(book)
+    const turns: Record<number, string[]> = pt
+      ? { 2: ['LUZ'], 3: ['MANHÃ'], 21: ['NUVEM'], 42: ['PEDRA'] }
+      : { 2: ['LIGHT'], 3: ['DAY'], 21: ['CLOUD'], 42: ['AWAY', 'STONE'] }
     await page.locator('a[href="?book=' + book.id + '"]').tap()
     await page.waitForURL(url.href + '?book=' + book.id)
     assert.equal(await page.locator('html').getAttribute('lang'), book.language)
@@ -80,7 +84,26 @@ try {
     await btn(pt ? 'Fechar' : 'Close').tap()
     for (const [i, level] of levels.entries()) {
       await page.getByRole('heading', { name: level.title, exact: true }).waitFor()
-      assert(!/TIDE/.test(await page.locator('.guidance').innerText()))
+      const guidance = page.locator('.guidance')
+      assert(!/TIDE/.test(await guidance.innerText()))
+      if (level.scripture && i >= 2 && bookOpening[level.title]) {
+        await page.keyboard.press('h')
+        assert.equal(await guidance.textContent(), bookOpening[level.title])
+        await page.keyboard.press('Escape')
+      }
+      // Tap away from the pivot. These scenes should turn into place
+      // without needing a particular grip, a hint or a second try.
+      if (level.scripture) {
+        for (const word of turns[i + 1] ?? []) {
+          const index = level.words.indexOf(word)
+          await page
+            .locator('[data-word="' + word + '"] .tile')
+            .nth(1)
+            .tap()
+          const saved = await page.evaluate(readSave, 'wordtide.book.' + book.id + '.1')
+          assert.deepEqual(saved.games[i].board[index], level.solution[index], level.title)
+        }
+      }
       for (let m = 0; m <= level.words.length; m++) {
         await page.keyboard.press('Shift+h')
         await btn(pt ? /^Colocar .+ aqui$/ : /^Place .+ here$/).waitFor()
@@ -89,6 +112,11 @@ try {
       }
       const win = page.locator('dialog.win')
       await win.waitFor()
+      if ((i + 1) % 8 === 0) {
+        const subject = book.chapters[Math.floor(i / 8)].subject
+        assert.equal(await page.locator('[data-passage-ending]').getAttribute('data-passage-ending'), subject)
+        await shot(book.id + '-ending-' + (i + 1))
+      }
       assert.equal(await win.locator('.poem').getAttribute('aria-label'), level.line)
       assert.deepEqual(
         (await win.locator('[data-reveal] em').allTextContents()).join('').toUpperCase().split('').sort(),
@@ -184,7 +212,8 @@ try {
     const key = 'wordtide.book.' + book.id + '.1'
     // Upgrade the original 48-level books and the more recent Portuguese
     // edition. Keep the journal and undo history for unaffected boards.
-    for (const suffix of book.id === 'genesis-pt' ? ['.48.3', '.48.2', '.48'] : ['.48.2', '.48']) {
+    const earlierEditions = book.id === 'genesis-pt' ? ['.48.4', '.48.3', '.48.2', '.48'] : ['.48.3', '.48.2', '.48']
+    for (const suffix of earlierEditions) {
       await page.evaluate(
         ({ key, id, suffix }) => {
           const saved: SavedProgress = JSON.parse(localStorage.getItem(key)!)
@@ -203,10 +232,10 @@ try {
       assert(upgraded.games[39].history.length)
       assert(!upgraded.games[1])
       assert(!upgraded.games[48])
-      if (book.id === 'genesis-pt') {
-        assert.equal(Boolean(upgraded.games[14]), suffix === '.48.3')
-        assert.equal(Boolean(upgraded.games[15]), suffix === '.48.3')
-      } else assert.equal(Boolean(upgraded.games[15]), suffix === '.48.2')
+      assert(!upgraded.games[14])
+      assert(!upgraded.games[42])
+      const priorPromise = book.id === 'genesis-pt' ? ['.48.4', '.48.3'] : ['.48.3', '.48.2']
+      assert.equal(Boolean(upgraded.games[15]), priorPromise.includes(suffix))
     }
     await page.evaluate(
       ({ key, edition, board }) => {

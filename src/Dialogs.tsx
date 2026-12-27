@@ -1,3 +1,5 @@
+import { colorClass } from './game/tones'
+import { LastLetters } from './LastLetters'
 import { Passage } from './Passage'
 import { book, portuguese } from './books'
 import { t } from './books/copy'
@@ -6,7 +8,7 @@ import type { ReactNode, RefObject } from 'react'
 import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
 import { dayIndex, dayKey, weekdays, days } from './game/daily'
 import { ShareLink } from './SharePuzzle'
-import { chapters, daily, levels, reading, otherReadings } from './game/levels'
+import { chapters, daily, story, levels, reading, otherReadings } from './game/levels'
 import { freeSlot, nextPuzzle, puzzleAt, type Progress } from './game/progress'
 import { analyze } from './game/rules'
 import { revealLine } from './reveal'
@@ -183,7 +185,7 @@ function Poem({ level }: { level: Level }) {
             {wordId === -1 ? (
               word
             ) : (
-              <b className={'color-' + wordId} data-reveal={wordId}>
+              <b className={colorClass(level, wordId)} data-reveal={wordId}>
                 <i />
                 {prefix && <small style={{ animationDelay: delay }}>{prefix}</small>}
                 {[...letters].map((letter, j) => (
@@ -284,6 +286,7 @@ export function Victory({
       <Passage level={level}>
         <Poem level={level} />
       </Passage>
+      {!custom && levels === story && id === 46 && <LastLetters />}
       <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
         {custom
           ? shared

@@ -386,6 +386,11 @@
   --end: #6465eb;
   --light: #91d3ff;
 }
+.scene[data-chapter='2'] :is(.play, .win) .color-4 {
+  --start: #ff6481;
+  --end: #e94769;
+  --light: #ff9caf;
+}
 .scene[data-chapter='3'] :is(.play, .win) .color-1 {
   --start: #f58d39;
   --end: #f46148;

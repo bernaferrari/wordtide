@@ -1,3 +1,4 @@
+import { colorClass } from './game/tones'
 import { litCells } from './game/drag'
 import type { Drag, Gesture } from './game/drag'
 import { keyOf } from './game/movement'
@@ -23,7 +24,7 @@ export function dragView(grid: HTMLElement, { level, index, targets, guided }: P
   const stationary = grid.querySelectorAll<HTMLElement>('.word:not(.held) .tile')
   const dots = grid.querySelectorAll('.dots circle')
   const slots = grid.querySelector('.slots')
-  slots?.classList.add('color-' + index)
+  slots?.classList.add(colorClass(level, index))
   let lit = new Set<number>()
 
   function mark(options: Gesture['targets']) {
@@ -88,7 +89,7 @@ export function dragView(grid: HTMLElement, { level, index, targets, guided }: P
       for (const tile of tiles) tile.classList.remove('joining')
     }
     mark([])
-    slots?.classList.remove('color-' + index)
+    slots?.classList.remove(colorClass(level, index))
   }
   return { paint, clear }
 }

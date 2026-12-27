@@ -1,3 +1,4 @@
+import { colorClass } from './game/tones'
 import { portuguese } from './books'
 import { t } from './books/copy'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
@@ -373,7 +374,7 @@ export function Board({
                 : index
           const classes = [
             'word',
-            'color-' + tone,
+            colorClass(level, tone),
             from.vertical && 'vertical',
             pinned && 'fixed',
             moving && 'held',
@@ -470,7 +471,7 @@ export function Board({
             <span
               key={index}
               aria-hidden="true"
-              className={'anchor-marker color-' + index}
+              className={'anchor-marker ' + colorClass(level, index)}
               style={at(point ?? board[index])}>
               <span className="pin">
                 <Anchor size="72%" strokeWidth={2.5} />
@@ -500,7 +501,10 @@ export function Board({
         {outline && (!held || held.index === outline.index) && (
           <button
             className={
-              'suggestion color-' + outline.index + (outline.to.vertical ? ' vertical' : '') + (held ? ' in-use' : '')
+              'suggestion ' +
+              colorClass(level, outline.index) +
+              (outline.to.vertical ? ' vertical' : '') +
+              (held ? ' in-use' : '')
             }
             aria-label={
               portuguese

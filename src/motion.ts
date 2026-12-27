@@ -1,7 +1,7 @@
 // A strip has three lives: the miniature in Levels, the word on the board
 // and a word in the story. Keep its center and direction across each handoff.
 type Origin = { x: number; y: number; length: number; width: number; angle: number; carry?: boolean }
-export type Flight = { kind: 'intro' | 'preview' | 'next' | 'reset' | 'undo'; from: Origin[] }
+export type Flight = { kind: 'intro' | 'preview' | 'next' | 'reset' | 'undo'; from: Origin[]; fold?: boolean }
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const glide = 'cubic-bezier(.2,.78,.25,1)'
 const center = (rect: DOMRect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
@@ -56,6 +56,20 @@ export function departing(dialog: HTMLDialogElement, id: number, nextWords?: str
     })
     return { kind: 'preview', from }
   }
+  // Only advancing to the last board launches the boats. Replaying this
+  // page still deals from its sentence. Measure the fixed wrappers so a
+  // quick tap during the tear gives us the same launch points.
+  const notes = dialog.querySelector<HTMLElement>(`.last-letters[data-next="${id}"]`)
+  if (notes && !dialog.parentElement?.querySelector('.art.still')) {
+    const boats = Array.from(notes.children, paper => center(paper.getBoundingClientRect()))
+    const from = Array.from(notes.dataset.origins!, i => ({
+      ...boats[Number(i)],
+      width: 24,
+      length: 24,
+      angle: 0,
+    }))
+    return { kind: 'next', from, fold: true }
+  }
   const from: Origin[] = []
   const dots: Origin[] = []
   for (const word of dialog.querySelectorAll<HTMLElement>('[data-reveal]:not([inert] *)')) {
@@ -65,8 +79,8 @@ export function departing(dialog: HTMLDialogElement, id: number, nextWords?: str
       from[Number(word.dataset.reveal)] = start
       continue
     }
-    // When catching up on a week, the shared word travels intact from
-    // yesterday's sentence to its own place in the next deal.
+    // A shared word travels intact from the sentence to its own place
+    // on the next board, even when the author changed the piece order.
     const letters = Array.from(word.querySelectorAll('em'), el => el.textContent)
       .join('')
       .toUpperCase()
@@ -89,9 +103,10 @@ export function leave(dialog: HTMLDialogElement | null, flight: Flight | undefin
     return
   }
   if (dialog.dataset.leaving) return
-  const duration = flight?.kind === 'next' ? 165 : 135
+  if (flight?.fold) dialog.dataset.fold = ''
+  const duration = flight?.fold ? 690 : flight?.kind === 'next' ? 165 : 135
   dialog.dataset.leaving = flight?.kind ?? 'back'
-  if (flight?.kind === 'next') {
+  if (flight?.kind === 'next' && !flight.fold) {
     for (const band of dialog.querySelectorAll<HTMLElement>('[data-reveal]:not([data-carry]) i')) {
       const box = band.getBoundingClientRect()
       const cut = (box.width - box.height) / 2

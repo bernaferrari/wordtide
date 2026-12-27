@@ -850,3 +850,32 @@ a.journal-toggle {
 .art.still ~ .win:has(.passage)::backdrop {
   transition: none;
 }
+
+/* Keep the chapter illustration below both rows of actions. A long psalm
+   needs closer leading at phone sizes than a single line of the story. */
+@media (min-height: 541px) {
+  .art:has([data-passage-ending]) ~ .win:has(.passage)[open] {
+    padding-block: max(15px, env(safe-area-inset-top)) max(17svh, env(safe-area-inset-bottom));
+  }
+  .art:has([data-passage-ending]) ~ .win .passage .poem {
+    line-height: 2.46;
+    letter-spacing: 0.19em;
+  }
+}
+@media (min-height: 541px) and (max-height: 740px) {
+  .art:has([data-passage-ending]) ~ .win:has(.passage)[open] {
+    padding-bottom: max(15svh, env(safe-area-inset-bottom));
+  }
+  .art:has([data-passage-ending]) ~ .win .passage {
+    margin-block: 10px;
+  }
+  .art:has([data-passage-ending]) ~ .win .panel .passage .poem {
+    letter-spacing: 0.14em;
+    font-size: clamp(15px, 2.5svh, 18px);
+    line-height: 2.12;
+    margin-bottom: 4px;
+  }
+  .art:has([data-passage-ending]) ~ .win .end-options {
+    margin-top: 8px;
+  }
+}

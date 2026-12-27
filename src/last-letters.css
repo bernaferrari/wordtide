@@ -1,0 +1,204 @@
+.dialog.win:has(.last-letters)[open] {
+  padding-bottom: max(10svh, env(safe-area-inset-bottom));
+}
+.win .panel:has(.last-letters) .poem {
+  margin-block: clamp(10px, 3svh, 40px);
+}
+.last-letters {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  width: min(97%, 470px);
+  margin: 0 auto clamp(25px, 5svh, 56px);
+  pointer-events: none;
+}
+.paper-half {
+  width: 47.5%;
+  --turn: -3deg;
+  --join: 6.37%;
+  --delay: 0ms;
+}
+.paper-half + .paper-half {
+  --turn: 3deg;
+  --join: -6.37%;
+  --delay: 50ms;
+}
+.paper-half svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform: rotate(var(--turn));
+  animation: tear-sheet 800ms 550ms var(--ease) backwards;
+}
+.letter-ink {
+  font:
+    italic 19px Georgia,
+    'Times New Roman',
+    serif;
+}
+.letter-boat {
+  opacity: 0;
+}
+@keyframes tear-sheet {
+  from {
+    transform: translate(var(--join), 7%) scaleY(0.91);
+    opacity: 0;
+  }
+  42% {
+    transform: translateX(var(--join));
+    opacity: 1;
+  }
+  80% {
+    transform: rotate(var(--turn)) translateX(calc(-0.24 * var(--join)));
+  }
+}
+
+/* Keep both notes visible through the normal dialog exit. The two
+   folded hulls are the origins for the incoming words on the last board. */
+.win[data-fold] .panel > .last-letters {
+  opacity: 1;
+}
+.win[data-fold] .poem {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.win[data-fold] .paper-half svg {
+  animation: launch-paper 640ms var(--delay) both;
+}
+.win[data-fold] .letter-ink {
+  animation: tuck-ink 140ms var(--delay) ease-in both;
+  transform-origin: center;
+}
+.win[data-fold] .letter-sheet {
+  animation: crease-page 320ms var(--delay) both;
+}
+.win[data-fold] .letter-boat {
+  animation: lift-hull 200ms calc(var(--delay) + 85ms) both;
+}
+.win[data-fold] .paper-peak {
+  transform-origin: 0 -7px;
+  animation: fold-peak 220ms calc(var(--delay) + 85ms) both;
+}
+.win[data-fold] :is(.paper-port, .paper-starboard) {
+  transform-origin: 0 -1px;
+  animation: turn-corner 245ms calc(var(--delay) + 110ms) var(--ease) both;
+}
+.win[data-fold] .paper-starboard {
+  animation-delay: calc(var(--delay) + 155ms);
+}
+.win[data-fold] .paper-wake {
+  animation: little-wave 265ms calc(var(--delay) + 310ms) both;
+}
+@keyframes little-wave {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+  35% {
+    opacity: 0.58;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.18);
+  }
+}
+@keyframes tuck-ink {
+  to {
+    transform: scaleY(0.6);
+    opacity: 0;
+  }
+}
+@keyframes crease-page {
+  from {
+    clip-path: polygon(0 50%, 0 0, 50% 0, 100% 0, 100% 50%, 100% 100%, 0 100%);
+  }
+  52% {
+    clip-path: polygon(0 50%, 29% 24%, 50% 0, 71% 24%, 100% 50%, 88% 93%, 12% 93%);
+    opacity: 1;
+  }
+  to {
+    clip-path: polygon(0 43%, 36% 65%, 50% 13%, 64% 65%, 100% 43%, 74% 88%, 26% 88%);
+    opacity: 0;
+  }
+}
+@keyframes lift-hull {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fold-peak {
+  from {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes turn-corner {
+  from {
+    transform: scaleY(-0.18);
+  }
+}
+@keyframes launch-paper {
+  0% {
+    transform: rotate(var(--turn));
+  }
+  48% {
+    transform: translateY(-5%) rotate(calc(-1 * var(--turn))) scale(0.8);
+  }
+  78% {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.18);
+    opacity: 0.9;
+  }
+}
+.art.still ~ .win .paper-half svg {
+  animation: none;
+}
+@media (max-height: 720px) {
+  .win .panel:has(.last-letters) .poem {
+    font-size: clamp(15px, 4.5vw, 19px);
+    line-height: 2.25;
+    margin-block: 13px 18px;
+  }
+  .last-letters {
+    width: min(97%, 365px);
+    margin-bottom: 23px;
+  }
+}
+@media (max-height: 540px) and (min-width: 510px) {
+  .dialog.win:has(.last-letters)[open] {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .win .panel:has(.last-letters) {
+    padding-top: 26px;
+  }
+  .win .panel:has(.last-letters) .poem {
+    font-size: clamp(14px, 4svh, 17px);
+    margin-block: 8px 12px;
+  }
+  .last-letters {
+    margin-bottom: 17px;
+    width: min(92svh, 365px);
+  }
+}
+
+@media (max-height: 540px) and (max-width: 509px) {
+  .dialog.win:has(.last-letters)[open] {
+    padding-block: 8px;
+  }
+  .win .panel:has(.last-letters) {
+    padding-block: 32px 0;
+  }
+  .win .panel:has(.last-letters) .poem {
+    font-size: 14px;
+    margin-block: 8px 12px;
+  }
+  .last-letters {
+    width: min(95%, 316px);
+    margin-bottom: 16px;
+  }
+  .win .panel:has(.last-letters) .end-options {
+    margin-top: 6px;
+  }
+}

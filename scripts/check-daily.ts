@@ -1,11 +1,12 @@
 import type { Level } from '../src/game/types.ts'
-import { buttons } from './browser.ts'
+import { buttons, readSave } from './browser.ts'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { dayIndex, dayKey, days, archive, weekTitles } from '../src/game/daily.ts'
 import { analyze, canPlace, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
+import { otherLine } from '../src/game/otherLine.ts'
 import { decisionSignature, discoveries, storyGraph } from './story-graph.ts'
 
 declare const window: Window & { copied?: string }
@@ -138,6 +139,20 @@ try {
       await page.getByText('Copied', { exact: true }).waitFor()
       assert.equal(await page.evaluate(() => window.copied), home + '?daily=' + dayKey(id))
       await click('Find the other line')
+      await button('Hint').waitFor()
+      const attempt = otherLine(reverse, level)
+      const game = async () => (await page.evaluate(readSave, 'wordtide.blue-trail.1')).games[id]
+      assert.deepEqual((await game()).board, attempt.start)
+      assert(await button('Undo').isDisabled())
+      await page.keyboard.press('Shift+h')
+      await click('Place')
+      const midway = await game()
+      assert.equal(midway.history.length, 1)
+      await page.reload()
+      await click('Reset')
+      assert.deepEqual((await game()).board, attempt.start)
+      await click('Undo')
+      assert.deepEqual((await game()).board, midway.board)
       await solve(reverse)
       assert.match((await page.locator('.win .eyebrow').textContent()) ?? '', /Both lines/)
     }

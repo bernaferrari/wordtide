@@ -1,4 +1,4 @@
-import { partner, playRows } from './pieces.ts'
+import { partner, placed, playRows } from './pieces.ts'
 import { waterHint } from './water.ts'
 import { analyze, canPlace, cells, conflicts, samePlacement, slotMoves, slotsFor } from './rules.ts'
 import { shapeFor } from './shapes.ts'
@@ -51,6 +51,9 @@ function distance(a: Placement, b: Placement) {
 // Use the same reading for the clue, highlighted letters and final move.
 // In a tie, layouts lists the requested reading first.
 export function closestReading(level: Level, board: Placement[]) {
+  // An explicit request for the other line should survive a familiar first
+  // move. Both finishes are still legal, even when the player ignores a hint.
+  if (level.otherLine) return level.solution
   const plans = layouts(level).map(target => ({
     target,
     cost: board.reduce((sum, p, i) => sum + (samePlacement(p, target[i]) ? 0 : 100 + blocks(level, target, i, p)), 0),
@@ -71,10 +74,14 @@ export function getHint(level: Level, board: Placement[]): Move | null {
   // notice than a loose word. Prefer freeing it over an unrelated move.
   let best: Move | null = null
   let bestScore = -Infinity
+  const seekingSwap = level.otherLine && target.filter((p, i) => !samePlacement(p, board[i])).length > 1
   for (const [index, to] of target.entries()) {
     const options = slotMoves(level, board, index)
     const slot = options.find(move => samePlacement(move.to, to))
     if (!slot) continue
+    // If the player lifted a third word and restored the original pair,
+    // putting that third word back would close the book on the old line.
+    if (seekingSwap && analyze(level, placed(level, board, index, to)).won) continue
     const unseat = slotsFor(level, index).some(p => samePlacement(p, board[index]))
     const score =
       (unseat ? 80 : 0) + 100 * slot.crossings.length + (options.length === 1 ? 40 : 0) - distance(board[index], to)

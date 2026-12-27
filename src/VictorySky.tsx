@@ -1,4 +1,6 @@
 import { memo, type CSSProperties } from 'react'
+import { DriftingLetter } from './LastLetters'
+import { PassageEnding, type Subject } from './PassageEnding'
 import { skies } from './ChapterArt'
 import { ChapterEnding, PaperBoat } from './ChapterEnding'
 import type { LightPulse } from './refractionGL'
@@ -47,10 +49,17 @@ function NorthernLights() {
 
 // The sun travels across the inlet over eight puzzles. Keep the disc, boat
 // and their reflections near the center so they survive the portrait crop.
-function Inlet({ chapter, stage, ending, chapterEnd }: Props) {
+function Inlet({ chapter, stage, ending, chapterEnd, letter, subject }: Props) {
   const [, mid, dawn, edge, sun, sea, ink] = skies[chapter]
   const phase = (stage % 8) / 7
-  const x = chapterEnd ? [-10, 72, 138, 6, -99, 89][chapter] : (phase - 0.5) * 218,
+  const x =
+      subject === 'dawn'
+        ? 0
+        : subject === 'ark'
+          ? -68
+          : chapterEnd
+            ? [-10, 72, 138, 6, -99, 89][chapter]
+            : (phase - 0.5) * 218,
     y = 148 - 30 * Math.sin(phase * Math.PI)
   const boat = x > 0 ? -104 : 104
   return (
@@ -113,13 +122,17 @@ function Inlet({ chapter, stage, ending, chapterEnd }: Props) {
         fill={ink}
         d="M-3600 52-719 121-560 98-477 128-389 119-253 154-211 156-143 169-375 187-505 183-748 230-3600 237ZM3600 84 714 107 603 133 431 110 280 137 216 161 166 170 356 185 606 189 798 234 3600 260Z"
       />
-      {chapterEnd ? (
+      {subject ? (
+        <PassageEnding subject={subject} ink={ink} />
+      ) : chapterEnd ? (
         <ChapterEnding chapter={chapter} />
       ) : ending ? (
         <>
           <PaperBoat x={-97} y={182} scale={0.73} />
           <PaperBoat x={-14} y={210} scale={1.06} />
         </>
+      ) : letter ? (
+        <DriftingLetter x={boat} letter={letter} />
       ) : (
         <g transform={`translate(${boat} 182)`}>
           <path fill={edge} d="M-30 0H22L12 2H-40ZM-9 6H31L17 7H-23Z" opacity=".54" />
@@ -134,9 +147,16 @@ function Inlet({ chapter, stage, ending, chapterEnd }: Props) {
   )
 }
 
-type Props = { chapter: number; stage: number; ending?: boolean; chapterEnd?: boolean }
+type Props = {
+  chapter: number
+  stage: number
+  ending?: boolean
+  chapterEnd?: boolean
+  letter?: 'kite' | 'spool'
+  subject?: Subject
+}
 
-export const VictorySky = memo(function VictorySky({ chapter, stage, ending, chapterEnd }: Props) {
+export const VictorySky = memo(function VictorySky({ chapter, stage, ending, chapterEnd, letter, subject }: Props) {
   const [top, mid, dawn, , , , ink] = skies[chapter]
   return (
     <div
@@ -171,7 +191,14 @@ export const VictorySky = memo(function VictorySky({ chapter, stage, ending, cha
             style={{ left: left + '%', top: top + '%', animationDelay: -i * 0.68 + 's' }}
           />
         ))}
-        <Inlet chapter={chapter} stage={stage} ending={ending} chapterEnd={chapterEnd} />
+        <Inlet
+          chapter={chapter}
+          stage={stage}
+          ending={ending}
+          subject={subject}
+          chapterEnd={chapterEnd}
+          letter={letter}
+        />
       </div>
     </div>
   )

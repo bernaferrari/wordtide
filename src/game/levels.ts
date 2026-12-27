@@ -1,5 +1,6 @@
 import { book, bookLevels } from '../books/index.ts'
 import { days, weekTitles } from './daily.ts'
+import { colorChapters } from './tones.ts'
 import { deal, linkStory } from './deal.ts'
 import { layout } from './layout.ts'
 import { layouts } from './layouts.ts'
@@ -9,7 +10,10 @@ import { chapters as storyChapters, verses } from './verses.ts'
 
 // The story has one rule throughout. The old rotating rules are still
 // available for comparison by opening the game with ?variations.
-export const story: Level[] = verses.map((verse, i) => ({ ...verse, ...layouts[i] }))
+export const story: Level[] = colorChapters(
+  verses.map((verse, i) => ({ ...verse, ...layouts[i] })),
+  8,
+)
 const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
 export const alternate = params.has('variations')
 export const daily = params.has('daily') && !alternate && !params.has('cut')
@@ -75,13 +79,22 @@ const variantBoards: Record<number, Partial<Level>> = {
     line: 'He picks up before the first ring ends.',
   },
   10: layout('D9H E3V A1H', 'G2V E3V C5H'),
-  13: layout('B1H I4V D3V A8H', 'F4V C5H D3V B3H'),
+  13: {
+    ...layout('B1H I4V D3V A8H', 'F4V C5H D3V B3H'),
+    words: ['GROWN', 'BEARD', 'ONE', 'TOO'],
+    line: 'He’s grown a beard. I have one too.',
+  },
   14: {
     ...layout('A9H B7H I2V B1V', 'G3V B7H D4H E2V'),
     words: ['OFFERS', 'BIGGER', 'HALF', 'PEAR'],
     line: 'He offers me the bigger half of a pear.',
   },
-  20: layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
+  20: {
+    ...layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
+    words: ['MOON', 'HOUSE', 'SMALL', 'BLUE'],
+    line: 'On a map of the moon, a small blue dot marks our house.',
+  },
+  21: layout('D1H C4H C6H I3V', 'E2V G5V C6H C4H'),
   22: { ...layout('A3V I3V E9H C1V', 'F1V D5H C7H D5V'), words: story[21].words.slice(0, 4) },
   24: { ...layout('G1V B9H A2H I2V', 'G1V D6H D4V B4H', 0), words: ['THOUGHT', 'MIGHT', 'COME', 'BACK'] },
   27: {
@@ -89,9 +102,15 @@ const variantBoards: Record<number, Partial<Level>> = {
     words: ['SAY', 'SORRY', 'PASSES', 'GLUE'],
     line: 'I try to say sorry. He passes the glue.',
   },
-  28: layout('E1H A5V G3H D9H', 'E4V E7H C4H C3V'),
+  28: {
+    ...layout('E1H A5V G3H D9H', 'E4V E7H C4H C3V'),
+    words: ['THIS', 'SAY', 'OUT', 'LOUD'],
+    line: 'This time I say it out loud. “I’m sorry.”',
+  },
   29: layout('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'),
   32: { ...layout('D9H A3V I5V A1H C5H', 'F5V D3V D7H G1V C5H', 4), words: ['RUN', 'WET', 'SAND', 'GIVES', 'STARS'] },
+  35: layout('A7H I6V A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
+  36: layout('A5V I5V B1H E9H', 'G2V B8H B4H D4V'),
   37: layout('I6V A1V C4V C1H D9H', 'F3H C5H C4V B7H H2V', 2),
   39: { ...layout('F3H C9H E1H A4V C4V', 'I6V E6H A2H E2V D4H'), words: story[38].words.slice(1) },
   40: { ...layout('C3H C9H A3V A1H I5V', 'C3H G1V C7H E2V C3V', 0), words: story[39].words.slice(0, 5) },
@@ -114,7 +133,7 @@ const variantBoards: Record<number, Partial<Level>> = {
 }
 
 export const variations: Level[] = story.map((base, i) => {
-  const level: Level = { ...base, ...variantBoards[i + 1] }
+  const level: Level = { ...base, ...variantBoards[i + 1], tones: undefined }
   if ([13, 22, 25, 33, 40, 42].includes(i + 1)) return linkStory(level)
   if ([10, 14, 20, 26, 31, 36, 45].includes(i + 1)) level.fog = true
   if (openWater.has(i + 1)) level.openWater = true

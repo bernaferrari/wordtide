@@ -80,6 +80,19 @@ The player learns one rule about crossings. The puzzle designer gets to decide w
 
 [story-graph.ts](../scripts/story-graph.ts) tries assigning words to slots, then considers moving a fitted word aside when necessary. The tests check that the physical board has room for the move. A turn and a drag to the same slot are one placement.
 
+Six sequences connect the story boards. The links use ordinary turns, crossings and moves. For the first five, [check-levels.ts](../scripts/check-levels.ts) checks that the returning pieces start where the previous solution left them. [tones.ts](../src/game/tones.ts) keeps their colors stable without changing piece IDs in a save.
+
+| Chapter       | Boards | What to watch for                                                                                                    |
+| ------------- | ------ | -------------------------------------------------------------------------------------------------------------------- |
+| The Letter    | 5–8    | KITE stays put as the outline moves. It crosses to the far side, where CALL appears.                                 |
+| Two Tickets   | 12–14  | TRAIN loses its anchor. HANDS can take its place. MINE has to leave the smaller half.                                |
+| In the Attic  | 20–22  | MAP closes a ring. Lifting it reveals the slot for RED.                                                              |
+| No Wind       | 27–29  | SORRY turns back around the same O. SAY reaches its Y. STUCK joins two pairs.                                        |
+| The Other End | 35–37  | The windows distinguish SEE from ONE. At the kitchen table either ending works.                                      |
+| Return Post   | 46–48  | The two four-piece groups open into the seven-word letters from boards 5 and 10. Their boats launch the final board. |
+
+[LastLetters.tsx](../src/LastLetters.tsx) takes the two messages directly from the story. [check-endings.ts](../scripts/check-endings.ts) checks the art, transitions and reduced-motion reading. For a second reading, [otherLine.ts](../src/game/otherLine.ts) keeps solved pieces in place and lifts the exchanged pair into the two rows below the board. Hints follow the missing reading. Either legal finish still counts.
+
 Run `npm run story:report` for the campaign and director’s cut. Append `-- --books --daily` to include the other collections and the daily calendar. Each metric is a design aid. These measurements stay out of the game itself.
 
 | Column                          | What to look for                                                                                                                                                                                |

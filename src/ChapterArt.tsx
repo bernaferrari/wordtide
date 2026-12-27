@@ -207,7 +207,7 @@ const suns = [
 ]
 
 // Additional collections can pair a subject with any of the skies.
-function Dawn() {
+export function Dawn() {
   return (
     <g fill="currentColor">
       <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
@@ -224,7 +224,7 @@ function Dawn() {
     </g>
   )
 }
-function Linen() {
+export function Linen() {
   return (
     <g>
       <path d="M-272 76Q0 161 272 75" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -238,7 +238,7 @@ function Linen() {
     </g>
   )
 }
-function Ark() {
+export function Ark() {
   return (
     <g fill="currentColor">
       <path d="M-117 147Q-4 168 117 147Q93 191 59 198H-64Q-97 188-117 147M-75 155V129L-56 113H51L74 129V155Z" />
@@ -289,7 +289,7 @@ function Crossing() {
   )
 }
 
-function Shepherd() {
+export function Shepherd() {
   return (
     <g fill="currentColor">
       <path d="M-425 235Q-104 141 57 193Q115 151 425 235Z" />
@@ -332,7 +332,7 @@ function Storm() {
   )
 }
 
-function Emmaus() {
+export function Emmaus() {
   return (
     <g fill="currentColor">
       <path d="M-159 185H158L146 197H-149ZM-103 195H-91V226H-103ZM91 195H103V226H91Z" />

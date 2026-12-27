@@ -118,6 +118,19 @@ for (const [i, level] of story.entries()) {
 for (const level of directorsCut) follow(level, false)
 for (const level of otherReadings) if (level) follow(level, false)
 for (const book of books) for (const level of bookLevels(book)) check(level, book.language === 'pt-BR')
+for (const pages of [story, ...books.map(bookLevels)]) {
+  for (const [id, page] of pages.entries()) {
+    assert(page.tones && page.tones.length === page.words.length)
+    assert(page.tones.every(t => t >= 0 && t < 8))
+    assert.equal(new Set(page.tones).size, page.words.length, page.title)
+    if (id % 8 === 0) continue
+    const previous = pages[id - 1]
+    for (const [i, word] of page.words.entries()) {
+      const j = previous.words.indexOf(word)
+      if (j !== -1) assert.equal(page.tones[i], previous.tones?.[j], word)
+    }
+  }
+}
 for (const { level, reverse } of days) {
   check(level)
   if (reverse) follow(reverse, false)

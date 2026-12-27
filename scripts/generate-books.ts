@@ -14,7 +14,18 @@ import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/
 
 // Same sequence of decisions across translations, with room for the
 // geometry to vary. A shared outline is introduced before an empty pair.
-const introduction = [1, 3, 10, 7, 15, { moves: 4, forks: 3, subtle: 2 }, 28, 44]
+// Keep this baseline independent of rewrites to the story. A chapter can
+// still explicitly opt into a numbered scene's live profile.
+const introduction: Step[] = [
+  { moves: 2, forks: 0 },
+  { moves: 2, forks: 1 },
+  { moves: 3, forks: 2 },
+  { moves: 3, forks: 1, split: true },
+  { moves: 3, forks: 2, solutions: 2 },
+  { moves: 4, forks: 3, subtle: 2 },
+  { moves: 4, forks: 4, split: true, subtle: 4 },
+  { moves: 4, forks: 3, solutions: 2 },
+]
 function profile(step: Step): Exclude<Step, number> {
   if (typeof step !== 'number') return step
   assert(layouts[step - 1], 'Unknown story level ' + step)
@@ -194,11 +205,7 @@ for (const book of books) {
       return compile(page, i, used, (chapter.progression ?? introduction)[i], staged?.[c]?.[i])
     }),
   )
-  if (staged)
-    verifyJourney(
-      book,
-      compiled.map(x => x.g),
-    )
+  if (staged) verifyJourney(book, compiled)
   output[book.id] = compiled.map(x => x.deal)
 }
 const file = 'src/books/deals.json'

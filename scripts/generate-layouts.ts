@@ -55,9 +55,9 @@ const composed: Partial<Record<number, Layout>> = {
   4: board('C1H C3H C9H', 'C3H E3V D5H'),
   // Both words turn in place. Either order works.
   5: board('D3V G4H B3V', 'B5H G4V B3V'),
-  // The shape of the kite string forms an L. LOST and LAST share
-  // both ends and either arrangement describes the day of the loss.
-  6: board('C1H D9H G2V A3H', 'D4H D4V G2V D7H'),
+  // Leave KITE exactly where the player last saw it. It now belongs
+  // across the water. The two remaining arms accept LOST and LAST either way.
+  6: board('C1H C9H B3V D7H', 'D4H D4V G2V D7H'),
   // One end of the call is already in place. YEARS fits either outline
   // until FIRST claims the long vertical slot.
   7: board('G2V A1V C1H I5V', 'G2V C4V C8H E3H'),
@@ -67,9 +67,12 @@ const composed: Partial<Record<number, Layout>> = {
   // Give the first empty board a single long spine. On the platform,
   // even the order of the two long pieces is an open question.
   10: board('A1H I3V B9H', 'F2V D3V B5H'),
-  13: board('I3V A4V G1V C9H', 'F4V C5H D3V B3H'),
-  // PEAR, HALF and MINE all fit on either side until PIECE lands.
-  14: board('C7H A2H A6V I4V E9H', 'C7H E3H G2V C4V B5H', 0),
+  // The anchor on the train becomes movable on the platform. Put HANDS
+  // where TRAIN was and the two sides of the handshake connect.
+  13: board('E3V A1V I3V D9H', 'C4H A6H E3V G2V'),
+  // MINE is still where it was on the platform. Give it to the larger
+  // half of the pear, leaving the smaller one for HALF.
+  14: board('C7H A2H A6V I4V G2V', 'C7H E3H G2V C4V B5H', 0),
   // STILL and SMALL look alike. COAT needs the A, not the I.
   11: board('C1H C9H I3V D5H', 'B7H B3H F3V D5H'),
   // The key starts in the pot's place. The E in BENEATH gives it away.
@@ -78,12 +81,14 @@ const composed: Partial<Record<number, Layout>> = {
   18: board('I4V C3V C9H C1H', 'G4V C6H E4V C3V'),
   19: board('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
   // The first ring returns as a moon map, the beach and finally a window.
-  20: board('C1H A3V I3V D9H', 'D4H F3V D3V C7H'),
+  // MAP closes the top of a tiny square. On the next page its three
+  // letters cover RED precisely, until the player lifts it.
+  20: board('C1H A3V I3V D9H', 'D4V C6H D4H F4V'),
   31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
   // After the three-way exchange, TIP and TAP can stay either way round.
   46: board('I7V A3H E7H A5V B9H B1H', 'D5V B5V B7H G3H H3V B5H'),
   // Lift the map to uncover RED.
-  21: board('D1H C4H C6H I3V', 'E2V G5V C6H C4H'),
+  21: board('C1H D4H D6H A3V', 'F2V H5V D6H D4H'),
   // The little corner can take TORN and TAIL in either order.
   22: board('D3H C1H D9H A1V G2V D7H', 'D3H B5H H5V B5V G2V G5H'),
   // Revisit the key's discovery. FIGHT can turn on its F, PAPER on its E.
@@ -99,8 +104,9 @@ const composed: Partial<Record<number, Layout>> = {
   // SORRY is in the wrong place. The first attempt at an apology
   // goes sideways, echoing the much earlier date on the envelope.
   27: board('I5V E3V C1H C9H', 'E7H D4H E3V B6H'),
-  // Two similar crosses have different offsets. The next puzzle joins the halves.
-  28: board('C1H A4V I4V E9H', 'D3H G3V C7H D5V'),
+  // Leave SORRY exactly where the player just put it. Turn it back around
+  // the same O, this time to let SAY meet it at Y and RIGHT reach right.
+  28: board('A5V D4H C1H C9H', 'C7H E3V D4H E6H'),
   // Let the player finish the hug in one gesture before the exchange
   // on the beach. STUCK bridges both pairs at the same instant.
   29: board('A3H E6H D1H C2V G5V', 'A3H E6H E3V C2V G5V'),
@@ -112,11 +118,14 @@ const composed: Partial<Record<number, Layout>> = {
   33: board('E2V B4V I3V G4V', 'E2V B4H E2H D7H'),
   34: board('A3V E1H I4V D2V', 'D2V F5V D3H C6H'),
   // SEA fits the S and ONE fits the E. Only SEE has both.
-  35: board('A7H I6V A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
+  // SEE starts where SEA goes. Two crossings can tell them apart here.
+  35: board('A7H E7H A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
   // LOOK and GONE appear to agree on O, just like REACH and BEACH.
   37: board('A6H B1H F5V H5V B5V', 'B5V D4H D3V I3V A6H'),
   // Both versions of the kitchen work. ONE and SEE each end in E.
-  36: board('A5V I5V B1H E9H', 'G2V B8H B4H D4V'),
+  // Leave ONE and SEE hanging from their windows. This time only
+  // their final E matters, so they can trade seats at the table.
+  36: board('F5V H3V B1H D9H', 'F2V A8H A4H C4V'),
   // LOOKS, GIVES and SMALL can change places in three valid arrangements.
   39: board('A3V D6H I5V A1H A9H H1V', 'E4H F2V C8H B2H C4V H1V'),
   40: board('A4H A1H I4V G6V A9H B7H', 'A4H G1V A8H C3V A4V F2H', 0),

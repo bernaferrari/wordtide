@@ -1,10 +1,54 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { buttons, readSave, touchEvents } from './browser.ts'
-import { story } from '../src/game/levels.ts'
+import { story, otherReadings } from '../src/game/levels.ts'
+import { days } from '../src/game/daily.ts'
+import { getHint } from '../src/game/hints.ts'
+import { analyze, canPlace, samePlacement, slotMoves } from '../src/game/rules.ts'
+import { anotherLine } from '../src/game/opening.ts'
+import { otherLine } from '../src/game/otherLine.ts'
 import { bookLevels } from '../src/books/index.ts'
 import { books } from '../src/books/catalog.ts'
 import type { SavedProgress } from '../src/game/progress.ts'
+import type { Level } from '../src/game/types.ts'
+
+// Either reading can be the player's first. After lifting the pair, both
+// finishes stay playable, but a hint should always lead to the missing one.
+for (const { level, reverse } of [...days, ...story.map((level, id) => ({ level, reverse: otherReadings[id] }))]) {
+  if (!reverse) continue
+  assert(anotherLine[level.title], level.title)
+  for (const previous of [level, reverse]) {
+    const target: Level = previous === level ? reverse : level
+    const retry = otherLine(target, previous)
+    const lifted = retry.words.map((_, i) => i).filter(i => !samePlacement(retry.start[i], previous.solution[i]))
+    assert.equal(lifted.length, 2, level.title)
+    assert(
+      retry.start.every((p, i) => canPlace(retry, retry.start, i, p)),
+      level.title,
+    )
+    assert(analyze(retry, previous.solution).won && analyze(retry, target.solution).won)
+    for (const i of lifted) {
+      assert(retry.start[i].y >= 9)
+      for (const goal of [previous, target])
+        assert(slotMoves(retry, retry.start, i).some(m => samePlacement(m.to, goal.solution[i])))
+    }
+    // Try one familiar placement, then the more subtle case where both
+    // words are back in the old slots and a third piece is in the tray.
+    for (const i of retry.words.keys()) {
+      if (retry.fixed.includes(i)) continue
+      let board = lifted.includes(i)
+        ? retry.start.with(i, previous.solution[i])
+        : previous.solution.with(i, { x: 0, y: 10, vertical: false })
+      for (let n = 0; n < (lifted.includes(i) ? 2 : 4); n++) {
+        const move = getHint(retry, board)
+        assert(move && canPlace(retry, board, move.index, move.to), level.title)
+        assert(move.index === i || lifted.includes(move.index), level.title)
+        board = board.with(move.index, move.to)
+      }
+      assert.deepEqual(board, target.solution, level.title)
+    }
+  }
+}
 
 const url = new URL('../Wordtide.html', import.meta.url).href
 const browser = await chromium.launch({ channel: 'chrome' })

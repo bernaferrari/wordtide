@@ -1,5 +1,6 @@
 import { book } from '../books/index.ts'
 import { dayIndex } from './daily.ts'
+import { otherLine } from './otherLine.ts'
 import { intact } from './pieces.ts'
 import { freePlay } from './freeplay.ts'
 import { alternate, cut, daily, levels, story, reading, otherReadings } from './levels.ts'
@@ -26,6 +27,7 @@ const bookRevisions: Record<string, number[][]> = {
       1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 15, 17, 19, 20, 22, 23, 24, 26, 28, 29, 30, 33, 34, 36, 37, 41, 43, 44, 45,
       46, 47,
     ],
+    [1, 2, 3, 9, 13, 14, 15, 20, 21, 23, 28, 29, 31, 34, 35, 36, 42, 43, 44],
   ],
   'genesis-pt': [
     [16, 18, 21, 28, 33, 34, 39, 43],
@@ -34,11 +36,13 @@ const bookRevisions: Record<string, number[][]> = {
       2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 17, 19, 20, 21, 22, 23, 24, 27, 29, 30, 31, 32, 34, 35, 36, 37, 41, 42, 44,
       45, 46, 47, 48,
     ],
+    [2, 3, 9, 10, 15, 20, 21, 23, 28, 29, 35, 36, 42, 43, 44],
   ],
 }
 const revisions = book ? (bookRevisions[book.id] ?? []) : []
 const bookEdition = (revision: number) => book!.id + '.' + levels.length + (revision ? '.' + (revision + 1) : '')
-const edition = book ? bookEdition(revisions.length) : daily || cut ? 'crossings' : 'higher'
+const edition = book ? bookEdition(revisions.length) : daily || cut ? 'crossings' : alternate ? 'higher' : 'handoffs'
+const linkedScenes = new Set([6, 13, 14, 20, 21, 28, 35, 36])
 // Earlier coordinates on revised outlines could fit physically but change
 // which letter the player picked up. Keep their journal and all other games.
 const changedScenes = new Set(alternate ? [4] : [4, 6, 8, 27, 29])
@@ -49,7 +53,7 @@ const revisedBoards = new Set([5, 16, 20, 31, 33, 46, 48])
 // Free play reuses one save slot. Story positions and journal entries are
 // untouched no matter how many remixes a player chooses to play.
 export const freeSlot = levels.length
-type Play = { board: Placement[]; history: Placement[][] }
+type Play = { board: Placement[]; history: Placement[][]; other?: boolean }
 export type Progress = {
   current: number
   freeRound: number
@@ -71,6 +75,8 @@ export function puzzleAt(state: Progress, id = state.current): Level {
   // alternative still respects every matching placement already made.
   const found = state.readings?.[id]
   const second = otherReadings[id]
+  if (second && found?.length && state.games[id]?.other)
+    return found[0] === 0 ? otherLine(second, levels[id]) : otherLine(levels[id], second)
   if (found?.length === 1 && found[0] === 0 && second) return second
   return id === freeSlot ? freePlay(state.freeRound) : levels[id]
 }
@@ -128,8 +134,15 @@ function loadGame(): Progress {
     for (const [key, value] of Object.entries(data.games)) {
       const id = Number(key)
       // Preserve journal entries, preferences and compatible unfinished boards.
-      if (edition === 'higher' && data.edition !== edition && (id === freeSlot || changedScenes.has(id + 1))) continue
-      if (!daily && data.edition !== edition && data.edition !== 'crossings') {
+      if (levels === story && data.edition !== edition && (id === freeSlot || linkedScenes.has(id + 1))) continue
+      if (
+        (alternate || levels === story) &&
+        data.edition !== edition &&
+        data.edition !== 'higher' &&
+        (id === freeSlot || changedScenes.has(id + 1))
+      )
+        continue
+      if (!daily && data.edition !== edition && data.edition !== 'higher' && data.edition !== 'crossings') {
         // The free play order has changed. Director’s cut IDs refer to a
         // shorter list, so compare the source scene rather than its index.
         if (id === freeSlot) continue
@@ -144,6 +157,7 @@ function loadGame(): Progress {
       } else if (
         data.edition !== edition &&
         data.edition !== 'crossings' &&
+        data.edition !== 'higher' &&
         data.edition !== 'two-letters' &&
         data.edition !== 'last-bite' &&
         id >= 2
@@ -153,7 +167,7 @@ function loadGame(): Progress {
       if (!level || !Array.isArray(value?.history)) continue
       const history = value.history.filter(board => validBoard(level, board))
       const board = validBoard(level, value.board) ? value.board : history.pop()
-      if (board) games[id] = { board, history }
+      if (board) games[id] = { board, history, ...(value.other === true && otherReadings[id] && { other: true }) }
     }
     return {
       current: daily ? initial.current : data.current,
@@ -226,7 +240,7 @@ type Action =
   | { type: 'guide'; enabled: boolean }
   | { type: 'open'; id: number }
   | { type: 'move'; board: Placement[] }
-  | { type: 'undo' | 'sound' | 'still' | 'replay' | 'another' }
+  | { type: 'undo' | 'sound' | 'still' | 'other' | 'replay' | 'another' }
 
 export function progressReducer(state: Progress, action: Action): Progress {
   const id = state.current
@@ -245,7 +259,7 @@ export function progressReducer(state: Progress, action: Action): Progress {
     case 'open':
       return { ...state, current: action.id }
     case 'move': {
-      games[id] = { board: action.board, history: [...history.slice(-59), board] }
+      games[id] = { ...games[id], board: action.board, history: [...history.slice(-59), board] }
       const cleared = id !== freeSlot && analyze(levels[id], action.board).won
       const solved = cleared && !state.solved.includes(id) ? [...state.solved, id] : state.solved
       if (cleared && (daily || otherReadings[id])) {
@@ -259,12 +273,19 @@ export function progressReducer(state: Progress, action: Action): Progress {
     case 'another':
       delete games[freeSlot]
       return { ...state, current: freeSlot, freeRound: state.freeRound + 1, games }
+    case 'other': {
+      if (!otherReadings[id] || state.readings?.[id]?.length !== 1) return state
+      games[id] = { board, history: [], other: true }
+      const attempt = { ...state, games }
+      games[id].board = puzzleAt(attempt).start
+      return attempt
+    }
     case 'replay':
       delete games[id]
       return { ...state, games }
     case 'undo':
       if (!history.length) return state
-      games[id] = { board: history[history.length - 1], history: history.slice(0, -1) }
+      games[id] = { ...games[id], board: history[history.length - 1], history: history.slice(0, -1) }
       return { ...state, games }
   }
 }

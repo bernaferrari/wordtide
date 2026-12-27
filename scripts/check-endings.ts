@@ -72,9 +72,115 @@ try {
   const still = page.locator('.art.still .chapter-ending')
   await still.waitFor()
   assert.equal(await still.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  // The penultimate line names the two letters. Each is the exact message
+  // read earlier, even when the player opens a save with motion turned off.
+  const notes = page.locator('.last-letters')
+  const openLine = async (current: number, still: boolean) => {
+    const save = {
+      ...starting,
+      current,
+      solved: story.slice(0, current + 1).map((_, i) => i),
+      games: { [current]: { board: story[current].solution, history: [] } },
+    }
+    await page.evaluate(
+      ({ key, save, still }) => {
+        localStorage.setItem(key, JSON.stringify(save))
+        localStorage.setItem('wordtide.settings.1', JSON.stringify({ still }))
+      },
+      { key, save, still },
+    )
+    await page.reload()
+    await page.locator('.board-shell.solved .board').click({ position: { x: 4, y: 4 } })
+    await page.locator('.dialog.win').waitFor()
+  }
+  await openLine(46, true)
+  assert.equal(await notes.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [current, message] of [
+    [4, 'kite'],
+    [9, 'spool'],
+  ] as const) {
+    await openLine(current, true)
+    const glimpse = page.locator(`.inlet [data-letter="${message}"]`)
+    assert.equal(await glimpse.count(), 1)
+    assert.equal(await glimpse.locator('text').count(), 0)
+    assert.equal(await notes.count(), 0)
+    if (process.argv.includes('--preview')) await page.screenshot({ path: `test-results/ending-${message}.png` })
+  }
+  await openLine(46, false)
+  const originals = [story[4], story[9]].map(l => l.line.match(/“(.+?)”/)![1])
+  for (const [i, line] of originals.entries()) {
+    assert.equal(line.split(' ').length, 7)
+    const svg = notes.getByRole('img', { name: line, exact: true })
+    assert.equal(await svg.count(), 1)
+    assert.equal((await svg.locator('text').textContent())?.replaceAll(' ', ''), line.replaceAll(' ', ''))
+    assert.equal(await svg.evaluate(el => el.parentElement!.matches('.paper-half')), true, 'Missing half ' + i)
+  }
+  for (const [width, height] of [...sizes, [568, 320], [440, 450]]) {
+    await page.setViewportSize({ width, height })
+    const paper = await notes.boundingBox()
+    const primary = await page.locator('.win .primary').boundingBox()
+    assert(paper && primary && paper.y + paper.height < primary.y)
+    assert(
+      await page
+        .locator('.dialog.win')
+        .evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
+      'Notes overflow at ' + width,
+    )
+    if (process.argv.includes('--preview')) await page.screenshot({ path: `test-results/ending-letters-${width}.png` })
+  }
+  await page.locator('.win .primary').click()
+  await page.getByRole('heading', { name: story[47].title, exact: true }).waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // A carried word keeps its letters and its color through the turn.
+  for (const [id, expected] of [
+    [4, ['KITE']],
+    [11, ['TRAIN']],
+    [12, ['MINE']],
+    [19, ['MAP']],
+    [26, ['COMES', 'SAY', 'SORRY']],
+    [34, ['ONE', 'SEE']],
+  ] as const) {
+    await openLine(id, false)
+    const marks = await page.locator('.win').evaluate(dialog => {
+      dialog.querySelector<HTMLButtonElement>('.primary')!.click()
+      return Array.from(dialog.querySelectorAll('[data-carry]'), word => ({
+        word: Array.from(word.querySelectorAll('em'), em => em.textContent)
+          .join('')
+          .toUpperCase(),
+        ink: getComputedStyle(word).getPropertyValue('--start'),
+      }))
+    })
+    assert.deepEqual(marks.map(m => m.word).sort(), expected, story[id].title)
+    await page.getByRole('heading', { name: story[id + 1].title, exact: true }).waitFor()
+    for (const mark of marks) {
+      const ink = await page
+        .locator('[data-word="' + mark.word + '"]')
+        .evaluate(el => getComputedStyle(el).getPropertyValue('--start'))
+      assert.equal(ink, mark.ink, mark.word)
+    }
+  }
+  await openLine(46, false)
+  // Verify the actual fold and the two launch points even on a fast tap.
+  const boats = await page.locator('.win').evaluate(dialog => {
+    dialog.querySelector<HTMLButtonElement>('.primary')!.click()
+    const letters = dialog.querySelector<HTMLElement>('.last-letters')!
+    return {
+      origins: letters.dataset.origins,
+      folds: letters
+        .getAnimations({ subtree: true })
+        .filter(a => a instanceof CSSAnimation && a.animationName === 'fold-peak').length,
+    }
+  })
+  assert.equal(boats.folds, 2)
+  assert.equal(boats.origins?.length, story[47].words.length)
+  assert.equal(new Set(boats.origins).size, 2)
+  await page.getByRole('heading', { name: story[47].title, exact: true }).waitFor()
+  assert.equal(await notes.count(), 0)
   assert.deepEqual(errors, [])
   console.log(
-    'All six chapter endings passed, including short screens, reduced motion and the background motion setting.',
+    'All six chapter endings passed, including the two letters, their launch, short screens and motion settings.',
   )
 } finally {
   await browser.close()

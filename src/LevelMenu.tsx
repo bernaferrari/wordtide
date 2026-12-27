@@ -1,3 +1,4 @@
+import { colorClass } from './game/tones'
 import { Passage } from './Passage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
@@ -133,7 +134,7 @@ function Verse({ id, readings }: { id: number; readings?: number[] }) {
     return index === -1 ? (
       part
     ) : (
-      <b className={'color-' + index} key={i}>
+      <b className={colorClass(levels[id], index)} key={i}>
         {part}
       </b>
     )
