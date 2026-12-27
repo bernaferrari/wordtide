@@ -186,3 +186,9 @@ Run `npm run test:frames` after rebuilding the offline game. The test counts Rea
 The menu pairs SVG chapter illustrations with previews derived from puzzle geometry. Two painted layers slide apart as a board opens. A WebGL fragment shader bends them around a matching letter. Devices without accelerated WebGL use compositor movement and a soft wave.
 
 The last join reveals a night sky over the water. The sun moves across the inlet over eight puzzles. Each chapter ends in a scene tied to the last line, from the answering light across the water to the paper boats beneath the lighthouse. Turning off background motion or enabling device-level reduced motion leaves a still illustration.
+
+## Deploying to Vercel
+
+The Vercel project `wordtide` follows the private GitHub repository `bernaferrari/wordtide`. Push to `main` to publish the production site. Push a feature branch to get a preview URL. Check the deployment status on the GitHub commit or in the [Vercel dashboard](https://vercel.com/bernaferraris-projects/wordtide).
+
+[vercel.json](../vercel.json) runs `npm run build`, including TypeScript checks, and publishes only `dist/`. The downloadable offline edition is built separately with `npm run portable`.
