@@ -59,10 +59,12 @@ try {
     const tick = () => new Promise(requestAnimationFrame)
     await tick()
     const initial = window.commits
-    // Allow React and the browser to schedule real work, including snaps.
+    // Include both a slot snap and a swap preview with FOAM.
     for (let i = 0; i < 36; i++) {
-      send('pointermove', 2, i >= 10 && i < 20 ? 2 : 0)
+      if (i < 8) send('pointermove', 5, 8)
+      else send('pointermove', 2, i >= 10 && i < 20 ? 2 : 0)
       await tick()
+      if (i === 7 && !grid.querySelector('[data-word=FOAM][data-exchange]')) throw Error('Missing swap preview')
     }
     await Promise.allSettled(
       word
@@ -137,7 +139,10 @@ try {
   assert.equal(result.pending, 0, 'No queued paint after release')
   await page.mouse.up()
   await page.locator('[data-word=TIDE][aria-label*="across from row 3, column 3"]').waitFor()
-  assert.equal(await page.locator('.moving, .outline, .joinable, .joining, .length-match, .slots rect').count(), 0)
+  assert.equal(
+    await page.locator('.moving, [data-exchange], .outline, .joinable, .joining, .length-match, .slots rect').count(),
+    0,
+  )
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

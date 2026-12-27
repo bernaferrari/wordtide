@@ -18,7 +18,7 @@ import { Miniature } from './LevelMenu'
 import { Board } from './Board'
 import { SharePuzzle, canLink } from './SharePuzzle'
 import { arrange, choices, draftFor, makePuzzle, modes, readDraft, type Draft } from './game/composer'
-import { placed } from './game/pieces'
+import { applyMove } from './game/movement'
 import { playSound } from './audio'
 import type { Level, Placement } from './game/types'
 
@@ -389,8 +389,10 @@ export function Studio({
                   guide={null}
                   hint={null}
                   blocked={false}
-                  onMove={({ index, to }) => {
-                    design(placed(editing, solution, index, to))
+                  onMove={move => {
+                    const next = applyMove(editing, solution, move)
+                    if (!next) return
+                    design(next)
                     playSound('drop')
                   }}
                   onMessage={setNotice}

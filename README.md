@@ -22,7 +22,8 @@ Progress and custom puzzles live in your browser. Keep the file in the same plac
 
 1. **Drag a word by any letter.** On the first board, slide the **D** in **TIDE** onto the **D** in **DRIFT**. Release when the word snaps into place.
 2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. Only anchored words stay fixed.
-3. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
+3. **Swap equal-length words.** Drag one onto the other to preview the exchange. Release to trade places if both words fit their new crossings. Undo returns both words in one step.
+4. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
 
 Each chapter closes with [an illustrated scene](previews/One-Ring.png). Every valid finish counts. Eleven story puzzles have more than one solution. Choose **Find the other line** to lift just the two words that can trade places. Try them the other way around. The **Journal** keeps both readings. Tap the sentence to switch between them.
 

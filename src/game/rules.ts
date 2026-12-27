@@ -53,6 +53,17 @@ export function canPlace(level: Level, board: Placement[], index: number, to: Pl
   )
 }
 
+// Check both sides in their final positions. At a shared letter neither
+// word needs to fit while the other is still in its old place.
+export function swapped(level: Level, board: Placement[], index: number, other: number) {
+  if (index === other || !board[other] || level.words[index].length !== level.words[other].length) return
+  if ([index, other].some(i => level.fixed.includes(i) || level.linked?.includes(i))) return
+  const next = board.slice()
+  next[index] = board[other]
+  next[other] = board[index]
+  if (canPlace(level, next, index, next[index]) && canPlace(level, next, other, next[other])) return next
+}
+
 // Only use the geometry of the slots here. Every word of the same length gets
 // the same choices, including placements that might turn out to be dead ends.
 export function slotsFor(level: Level, index: number) {

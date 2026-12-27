@@ -1,8 +1,17 @@
-import { playRows } from './pieces.ts'
-import { canPlace, cells, slotMoves } from './rules.ts'
+import { placed, playRows } from './pieces.ts'
+import { canPlace, cells, samePlacement, slotMoves, swapped } from './rules.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
-export type Move = { index: number; to: Placement }
+export type Move = { index: number; to: Placement; swap?: number }
+
+export function applyMove(level: Level, board: Placement[], { index, to, swap }: Move) {
+  if (swap !== undefined) {
+    if (board[swap] && samePlacement(to, board[swap])) return swapped(level, board, index, swap)
+    return
+  }
+  if (canPlace(level, board, index, to)) return placed(level, board, index, to)
+}
+
 export const sameCell = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y
 export const keyOf = (p: Pos) => p.y * 9 + p.x
 

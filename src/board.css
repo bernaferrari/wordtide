@@ -156,6 +156,19 @@
 .vertical .strip {
   transform: rotate(90deg);
 }
+.word[data-exchange] {
+  --duration: 150ms;
+  z-index: 5;
+}
+.word[data-exchange='down'] .strip {
+  transform: rotate(90deg);
+}
+.word[data-exchange='down'] .face {
+  transform: rotate(-90deg);
+}
+.word[data-exchange='across'] :is(.strip, .face) {
+  transform: none;
+}
 .word.fixed {
   cursor: default;
   z-index: 1;
@@ -237,7 +250,8 @@
 .word.moving .strip {
   filter: brightness(1.1);
 }
-.word.snapped .strip::before {
+.word.snapped .strip::before,
+.word[data-exchange] .strip::before {
   outline: 1.5px solid #fffc;
   outline-offset: 2px;
   box-shadow: 0 0 calc(var(--cell) * 0.53) color-mix(in srgb, var(--light) 40%, transparent);

@@ -78,7 +78,7 @@ The player learns one rule about crossings. The puzzle designer gets to decide w
 
 ### Read the decision graph
 
-[story-graph.ts](../scripts/story-graph.ts) tries assigning words to slots, then considers moving a fitted word aside when necessary. The tests check that the physical board has room for the move. A turn and a drag to the same slot are one placement.
+[story-graph.ts](../scripts/story-graph.ts) tries assigning words to slots, then considers moving a fitted word aside when necessary. The tests check that the physical board has room for the move. A turn and a drag to the same slot are one placement. The graph measures single-word moves. Players can take a shortcut by swapping two equal-length words in one drag when both fit.
 
 Six sequences connect the story boards. The links use ordinary turns, crossings and moves. For the first five, [check-levels.ts](../scripts/check-levels.ts) checks that the returning pieces start where the previous solution left them. [tones.ts](../src/game/tones.ts) keeps their colors stable without changing piece IDs in a save.
 
@@ -149,7 +149,7 @@ The first Monday is December 21, 2026. The calendar converts the player’s loca
 4. Run `npm run books`. The [compiler](../scripts/generate-books.ts) scores layouts, checks moves and solutions, and verifies hint paths before writing [deals.json](../src/books/deals.json). For automatically generated layouts it allows one fork of variation. If the search fails, try different words.
 5. Keep published page order stable. If a revision changes pieces or positions, update [bookRevisions](../src/game/progress.ts) so returning players keep their journal and compatible boards. Run `npm test`, `npm run portable`, and `npm run test:books`.
 
-The [Bible boards](../scripts/bible-boards.ts) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. Levels 30, 37, and 45 require setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
+The [Bible boards](../scripts/bible-boards.ts) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. On levels 30, 37, and 45, the single-word route requires setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
 
 ## Browser tests
 

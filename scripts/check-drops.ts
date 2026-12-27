@@ -322,6 +322,59 @@ async function play(touch: boolean) {
   await check('PAPER', 'across from row 11, column 3', 'undo return to board')
   await drag(bottom([2, 9]), bottom([0, 7]))
   await check('TIDE', 'across from row 8, column 1', 'retrieve TIDE')
+  // Neither orientation nor a crossing should require parking a word.
+  // On Eleven Fifty, REACH and BEACH are in each other's slots.
+  await page.evaluate(() => {
+    const key = 'wordtide.progress.1'
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
+    save.current = 29
+    delete save.games[29]
+    localStorage.setItem(key, JSON.stringify(save))
+  })
+  await page.reload()
+  await word('REACH').waitFor()
+  await settle()
+  const beach = await grid()
+  const reachHome = 'across from row 6, column 3'
+  const beachHome = 'down from row 3, column 6'
+  await start(beach([3, 5]))
+  await move(beach([5, 3]))
+  await page.locator('[data-word="BEACH"][data-exchange="across"]').waitFor()
+  await settle()
+  const displaced = await word('BEACH').locator('.tile').first().boundingBox()
+  assert(displaced)
+  const home = beach([2, 5])
+  assert(Math.abs(displaced.x + displaced.width / 2 - home.x) < 1)
+  assert(Math.abs(displaced.y + displaced.height / 2 - home.y) < 1)
+  await move(beach([3, 5]))
+  await page.locator('[data-exchange]').waitFor({ state: 'detached' })
+  await page.keyboard.press('Escape')
+  await release()
+  await settle()
+  await check('REACH', reachHome, 'cancel exchange')
+  await check('BEACH', beachHome, 'restore partner')
+  assert(await button('Undo').isDisabled())
+
+  await drag(beach([2, 5]), beach([5, 4]))
+  await settle()
+  await check('REACH', beachHome, 'quick horizontal to vertical exchange')
+  await check('BEACH', reachHome, 'quick vertical to horizontal exchange')
+  await page.reload()
+  await word('REACH').waitFor()
+  await check('REACH', beachHome, 'saved exchange')
+  await click('Undo')
+  await settle()
+  await check('REACH', reachHome, 'undo exchange')
+  await check('BEACH', beachHome, 'undo partner')
+  assert(await button('Undo').isDisabled())
+  await start(beach([5, 2]))
+  await move(beach([4, 5]))
+  await page.locator('[data-word="REACH"][data-exchange="down"]').waitFor()
+  await release()
+  await settle()
+  await check('REACH', beachHome, 'drop after visible exchange')
+  await check('BEACH', reachHome, 'drop after visible exchange')
+  assert.equal(await page.locator('[data-exchange]').count(), 0)
   await page.close()
 }
 
@@ -330,7 +383,7 @@ try {
   await play(true)
   assert.deepEqual(failures, [])
   console.log(
-    'Mouse and touch drops passed, including edge grips, lift drift, parking, cancellation, quick joins, hints and turns.',
+    'Mouse and touch drops passed, including edge grips, lift drift, parking, cancellation, quick joins, hints, turns and swaps.',
   )
 } finally {
   await browser.close()

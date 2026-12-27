@@ -7,7 +7,7 @@ import { analyze, canPlace, cells, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
 import { guideMove } from '../src/game/guide.ts'
 import { dragTargets, getDrag, litCells, type Gesture } from '../src/game/drag.ts'
-import { sameCell, turn } from '../src/game/movement.ts'
+import { applyMove, sameCell, turn } from '../src/game/movement.ts'
 import type { Level, Placement, Pos } from '../src/game/types.ts'
 
 const across = (x: number, y: number): Placement => ({ x, y, vertical: false })
@@ -59,6 +59,29 @@ const puzzle: Level = {
   solution: [across(2, 2), down(4, 2), across(4, 5)],
 }
 const { start, solution } = puzzle
+// Loose words and the two parking rows accept a swap too. Both legs
+// have to clear the other words, even when only one leg would cross.
+for (const input of ['touch', 'mouse']) {
+  for (const board of [start, [across(0, 9), start[1], across(5, 10)]]) {
+    for (const end of cells('FOAM', board[2])) {
+      const drop = drag(puzzle, board, 0, 1, end, input)
+      assert.equal(drop.swap, 2)
+      const next = applyMove(puzzle, board, { index: 0, to: drop.target, swap: drop.swap })
+      assert.deepEqual(next, [board[2], board[1], board[0]])
+    }
+  }
+  assert.equal(drag(puzzle, start, 0, 1, start[1], input).swap, undefined)
+  assert.equal(drag({ ...puzzle, fixed: [2] }, start, 0, 1, start[2], input).swap, undefined)
+  assert.equal(drag({ ...puzzle, linked: [1, 2] }, start, 0, 1, start[2], input).swap, undefined)
+}
+const partlyFitted = [solution[0], solution[1], start[2]]
+for (const [index, swap] of [
+  [0, 2],
+  [2, 0],
+]) {
+  assert.equal(applyMove(puzzle, partlyFitted, { index, swap, to: partlyFitted[swap] }), undefined)
+}
+
 const upright = [down(0, 1), solution[1], start[2]]
 const empty = [upright[0], start[1], start[2]]
 assert.equal(litCells(dragTargets(puzzle, start, 0, 2)).size, 0)

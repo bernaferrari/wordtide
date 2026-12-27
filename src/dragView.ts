@@ -6,15 +6,15 @@ import { partner } from './game/pieces'
 import { cells, samePlacement } from './game/rules'
 import type { Level, Placement, Pos } from './game/types'
 
-export type Pickup = Pick<Gesture, 'index' | 'targets'> & { level: Level; guided: boolean }
+export type Pickup = Pick<Gesture, 'index' | 'targets'> & { level: Level; guided: boolean; from: Placement }
 
 export function translate({ x, y }: Pos) {
   return `translate3d(calc(var(--cell) * ${x}), calc(var(--cell) * ${y}), 0)`
 }
 
-// React owns the resting layout. Only the held strips and their temporary
-// marks change between pickup and release. Cache their nodes once per grab.
-export function dragView(grid: HTMLElement, { level, index, targets, guided }: Pickup) {
+// React owns the resting layout. Paint temporary placements and marks
+// between pickup and release without rerendering the board.
+export function dragView(grid: HTMLElement, { level, index, from, targets, guided }: Pickup) {
   const strips = Array.from(grid.querySelectorAll<HTMLElement>('.word.held'), word => ({
     word,
     main: Number(word.dataset.wordIndex) === index,
@@ -54,7 +54,23 @@ export function dragView(grid: HTMLElement, { level, index, targets, guided }: P
   }
   if (guided) mark(targets)
 
+  // Let the second word preview the return trip. Keep its real placement
+  // intact until release so moving away or cancelling needs no undo.
+  let displaced: HTMLElement | null = null
+  function exchange(swap?: number) {
+    if (displaced) {
+      displaced.style.removeProperty('transform')
+      delete displaced.dataset.exchange
+      displaced = null
+    }
+    if (swap === undefined) return
+    displaced = grid.querySelector<HTMLElement>('[data-word-index="' + swap + '"]')!
+    displaced.dataset.exchange = from.vertical ? 'down' : 'across'
+    displaced.style.transform = translate(from)
+  }
+
   function paint(drag: Drag, previous?: Drag) {
+    if (drag.swap !== previous?.swap) exchange(drag.swap)
     const { position, target, valid, snapped } = drag
     const changed = !previous || previous.snapped !== snapped || !samePlacement(previous.target, target)
     if (previous && !changed && samePlacement(previous.position, position)) return
@@ -84,6 +100,7 @@ export function dragView(grid: HTMLElement, { level, index, targets, guided }: P
   }
 
   function clear() {
+    exchange()
     for (const { word, tiles } of strips) {
       word.style.removeProperty('transform')
       for (const tile of tiles) tile.classList.remove('joining')

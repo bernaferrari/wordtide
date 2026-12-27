@@ -213,7 +213,7 @@ export function Board({
       targets: dragTargets(level, board, index, pivot),
       dragging: false,
     }
-    setHeld({ index, targets: gesture.current.targets, level, guided })
+    setHeld({ index, from: board[index], targets: gesture.current.targets, level, guided })
   }
 
   // Only a change of axis or an interrupted snap needs a measurement.
@@ -271,10 +271,11 @@ export function Board({
     const { preview, snap, contact } = active
     const recent =
       snap &&
+      snap.drop.swap === undefined &&
       contact &&
       e.timeStamp - snap.time < 95 &&
       Math.hypot(contact.x - snap.x, contact.y - snap.y) < active.size * 1.35
-    const { target, valid } =
+    const { target, valid, swap } =
       preview?.valid && !samePlacement(preview.target, board[index])
         ? preview
         : recent
@@ -290,7 +291,7 @@ export function Board({
       onMessage(t('Cross the words at matching letters.'))
       playSound('error')
     } else if (!samePlacement(target, board[index])) {
-      onMove({ index, to: target })
+      onMove({ index, to: target, swap })
     } else {
       playSound('drop')
     }

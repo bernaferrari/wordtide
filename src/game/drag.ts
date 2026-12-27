@@ -1,5 +1,5 @@
 import { clampPair, partner, playRows } from './pieces.ts'
-import { canPlace, cells, samePlacement, slotMoves, slotsFor } from './rules.ts'
+import { canPlace, cells, samePlacement, slotMoves, slotsFor, swapped } from './rules.ts'
 import { bounded, keyOf, sameCell } from './movement.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
@@ -16,6 +16,7 @@ export type Gesture = {
   size: number
   targets: Target[]
   dragging: boolean
+  swaps?: number[]
   locked?: Placement
   contact?: Pos
 }
@@ -25,6 +26,7 @@ export type Drag = {
   target: Placement
   valid: boolean
   snapped: boolean
+  swap?: number
 }
 
 export function dragTargets(level: Level, board: Placement[], index: number, pivot: number): Target[] {
@@ -135,6 +137,29 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
       best = score
       insideSlot = inside
       snapped = to
+    }
+  }
+  // Only a direct hit on a word can trade places. An open slot under
+  // the finger still wins at a crossing. Never magnetize a passing drag
+  // to a neighbour, or exchange two words at their original shared cell.
+  if (!insideSlot && travel >= 0.45 && distance(pointer, from, word.length) > 0.5) {
+    gesture.swaps ??= board.flatMap((_, i) => (swapped(level, board, index, i) ? [i] : []))
+    let swap: number | undefined
+    let nearest = Infinity
+    for (const i of gesture.swaps) {
+      const to = board[i]
+      const gap = distance(pointer, to, word.length)
+      const held = locked === to
+      if (gap > (held ? 0.61 : 0.5)) continue
+      const score = gap - (held ? 0.09 : 0) - (to.vertical === from.vertical ? 0.03 : 0)
+      if (score < nearest) {
+        nearest = score
+        swap = i
+      }
+    }
+    if (swap !== undefined) {
+      const target = board[swap]
+      return { index, position: target, target, valid: true, snapped: true, swap }
     }
   }
   let target = snapped ?? { ...from, x: Math.round(floating.x), y: Math.round(floating.y) }

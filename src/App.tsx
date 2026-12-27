@@ -27,7 +27,6 @@ import { ResultShare } from './ResultShare'
 import { Studio } from './Studio'
 import { draftFor, makePuzzle, type Draft } from './game/composer'
 import { parsePuzzleHash } from './game/share'
-import { placed as applyMove } from './game/pieces'
 import type { Level, Placement } from './game/types'
 import { Board } from './Board'
 import { arrive, departing, land, leave, returning, type Flight } from './motion'
@@ -38,14 +37,14 @@ import { Starburst, VictorySky } from './VictorySky'
 import { initAudio, playSound, setAudio, setMix } from './audio'
 import { weekdays, days, dayIndex, dayKey } from './game/daily'
 import { chapters, chapterArt, daily, levels, story as campaign, otherReadings, alternate } from './game/levels'
-import { analyze, canPlace, cells, samePlacement, slotsFor } from './game/rules'
+import { analyze, cells, samePlacement, slotsFor } from './game/rules'
 import { explainFit, guideMove } from './game/guide'
 import { bookOpening } from './books/opening'
 import { anotherLine, openingQuestions } from './game/opening'
 import { clueFor, type Assistance } from './game/clues'
 import { getHint } from './game/hints'
 import type { LightPulse } from './refractionGL'
-import { sameCell, type Move } from './game/movement'
+import { applyMove, sameCell, type Move } from './game/movement'
 import {
   currentPlay,
   nextPuzzle,
@@ -256,11 +255,13 @@ function App() {
     else dispatch({ type: 'move', board: next })
   }
 
-  function move({ index, to }: Move) {
-    if (won || modal || !canPlace(level, board, index, to) || samePlacement(board[index], to)) return
+  function move(action: Move) {
+    const { index, to, swap } = action
+    if (won || modal || samePlacement(board[index], to)) return
+    const next = applyMove(level, board, action)
+    if (!next) return
     clear()
     stopFlight.current?.()
-    const next = applyMove(level, board, index, to)
     const outcome = analyze(level, next)
     record(next)
     // A fit rewards the geometry the player can see. Equal-length alternatives
@@ -272,7 +273,10 @@ function App() {
     const joint = after.find(p => !before.some(q => sameCell(p, q)))
     const match =
       level.openWater || level.stars ? !!joint : fit && (!!joint || !slots.some(p => samePlacement(p, board[index])))
-    if (match && boardArea.current) land(boardArea.current, index, to.vertical)
+    if (boardArea.current && (match || swap !== undefined)) {
+      land(boardArea.current, index, to.vertical)
+      if (swap !== undefined) land(boardArea.current, swap, next[swap].vertical)
+    }
     if ((match || outcome.won) && boardArea.current && !progress.still) {
       const rect = boardArea.current.getBoundingClientRect()
       const places = cells(level.words[index], to)
