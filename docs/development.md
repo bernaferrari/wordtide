@@ -32,7 +32,7 @@ Open the URL printed by Vite. To try a different mode, append one of these suffi
 | Work on                                  | Start here                                                                                                                                                     |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Game session, undo, saves                | [App.tsx](../src/App.tsx) and [progress.ts](../src/game/progress.ts)                                                                                           |
-| Pointer input, snapping, automatic turns | [Board.tsx](../src/Board.tsx) and [drag.ts](../src/game/drag.ts)                                                                                               |
+| Pointer input, snapping, automatic turns | [Board.tsx](../src/Board.tsx), [drag.ts](../src/game/drag.ts), and [dragView.ts](../src/dragView.ts)                                                           |
 | Placement rules and hints                | [rules.ts](../src/game/rules.ts), [hints.ts](../src/game/hints.ts), and [water.ts](../src/game/water.ts)                                                       |
 | Story, layouts, alternate readings       | [verses.ts](../src/game/verses.ts), [layouts.ts](../src/game/layouts.ts), and [levels.ts](../src/game/levels.ts)                                               |
 | Collections and readings                 | [catalog.ts](../src/books/catalog.ts), [bible.ts](../src/books/bible.ts), [reflections.ts](../src/books/reflections.ts), and [Passage.tsx](../src/Passage.tsx) |
@@ -113,6 +113,7 @@ Build the offline file first with `npm run portable`. Most browser suites use Go
 | `npm run test:books`       | Collections, quote reveals, interrupted transitions, journal, and save upgrades |
 | `npm run test:game`        | Mouse, keyboard, and touch on an isolated production preview                    |
 | `npm run test:discoveries` | Authored story sequences by touch with hints off                                |
+| `npm run test:frames`      | React commits during a drag, 120 Hz input simulation, and same-frame release    |
 | `npm run test:drops`       | Off-center grabs, turns, release movement, cancellation, and rapid joins        |
 | `npm run test:motion`      | Normal and reduced motion, interrupted resets, replay, and level changes        |
 | `npm run test:screens`     | Phone through 4K layouts. Add `-- --cut` for the short story.                   |
@@ -123,6 +124,12 @@ Build the offline file first with `npm run portable`. Most browser suites use Go
 | `npm run test:cut`         | Short story, alternate solution, and save isolation                             |
 | `npm run test:variations`  | Open Water and Star Map with real drags, undo, hints, and reload                |
 | `npm run test:currents`    | Drift, Confluence, Hinges, and their guided sequence                            |
+
+### Drag performance
+
+React sets up a grab and commits the result. Between those events, [drag.ts](../src/game/drag.ts) tracks each change of snap target, even if a player lifts before the next paint. [dragFrame.ts](../src/dragFrame.ts) schedules one update per display frame. [dragView.ts](../src/dragView.ts) writes the latest transform and updates highlights when the landing cell changes. A turn or reversal measures the moving letters so the next animation starts at the angle on screen.
+
+Run `npm run test:frames` after rebuilding the offline game. The test counts React commits during real browser frames, then sends four pointer events per simulated 120 Hz frame. It checks that the grabbed letter follows the last sample within one CSS pixel. The reported time covers input handling and DOM writes. Measuring actual display cadence requires a high-refresh display.
 
 ## Light and artwork
 

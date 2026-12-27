@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { dragFrame } from '../dragFrame'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { playSound } from '../audio'
 import { withGraph } from './graph'
@@ -8,7 +9,15 @@ import './hinges.css'
 type Arm = { word: string; x: number; y: number; pin: number; down: boolean }
 type Design = { title: string; line: string; arms: Arm[]; initial?: number[] }
 type Cell = { x: number; y: number; letter: string; down: boolean }
-type Grab = { pointer: number; index: number; x: number; y: number; cell: number; reach: number; turned: boolean }
+type Grab = {
+  pointer: number
+  index: number
+  x: number
+  y: number
+  cell: number
+  frame: ReturnType<typeof dragFrame<number>>
+  clear: () => void
+}
 
 const designs: Design[] = [
   {
@@ -137,17 +146,17 @@ function makeHinge(design: Design): Trial {
     const [blockedBy, setBlockedBy] = useState<number[]>([])
     useEffect(() => () => window.clearTimeout(flashTimer.current), [])
     const [held, setHeld] = useState<number | null>(null)
-    const [angle, setAngle] = useState<number | null>(null)
-    const [preview, setPreview] = useState<number[] | null>(null)
-    const shown = preview ?? state
-    const counts = crossings(arms, shown)
+    const counts = crossings(arms, state)
+    useLayoutEffect(() => stop, [state, blocked])
     const suggested = hint?.findIndex((n, i) => n !== state[i]) ?? -1
 
     function stop() {
+      const active = grab.current
+      if (!active) return
+      active.frame.cancel()
+      active.clear()
       grab.current = null
       setHeld(null)
-      setAngle(null)
-      setPreview(null)
     }
     function turn(index: number) {
       const next = flip(state, index)
@@ -174,41 +183,62 @@ function makeHinge(design: Design): Trial {
     function start(e: PointerEvent<HTMLButtonElement>, index: number) {
       if (blocked || !e.isPrimary || e.button !== 0 || grab.current) return
       e.currentTarget.setPointerCapture(e.pointerId)
-      const board = e.currentTarget.closest('.hinge-board')!.getBoundingClientRect()
+      const arm = e.currentTarget
+      const grid = arm.closest('.hinge-board')!
+      const board = grid.getBoundingClientRect()
       const cell = board.width / 9
       const reach = Math.hypot(
         e.clientX - board.left - (arms[index].x + 0.5) * cell,
         e.clientY - board.top - (arms[index].y + 0.5) * cell,
       )
-      grab.current = { pointer: e.pointerId, index, x: e.clientX, y: e.clientY, cell, reach, turned: false }
+      const next = flip(state, index)
+      const legal = valid(arms, next)
+      const down = Boolean(state[index]) !== arms[index].down
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const future = crossings(arms, next)
+      const rings = grid.querySelectorAll('.hinge-ring')
+      const labels = grid.querySelectorAll('.hinge-target')
+      let turned = false
+      function preview(show: boolean) {
+        if (show === turned) return
+        turned = show
+        const map = show ? future : counts
+        targets.forEach((c, i) => {
+          const count = map.get(c.y * 9 + c.x) ?? 0
+          rings[i].classList.toggle('lit', count === 2)
+          labels[i].classList.toggle('occupied', count > 0)
+        })
+      }
+      const frame = dragFrame<number>(travel => {
+        const show = legal && travel > cell * 0.25
+        const fraction = Math.min(1, travel / Math.max(cell * 0.8, reach * 0.85))
+        const swing = reduce ? (show ? 90 : 0) : fraction * (legal ? 90 : 7)
+        if (!arm.classList.contains('swinging')) arm.classList.add('swinging')
+        arm.style.setProperty('--turn', (down ? 90 - swing : swing) + 'deg')
+        preview(show)
+      })
+      const clear = () => {
+        preview(false)
+        arm.classList.remove('swinging')
+        arm.style.removeProperty('--turn')
+      }
+      grab.current = { pointer: e.pointerId, index, x: e.clientX, y: e.clientY, cell, frame, clear }
       setHeld(index)
     }
-    function wantsTurn(e: PointerEvent<HTMLButtonElement>, active: Grab) {
-      const dx = e.clientX - active.x
-      const dy = e.clientY - active.y
+    function distance(e: PointerEvent<HTMLButtonElement>, active: Grab) {
       const down = Boolean(state[active.index]) !== arms[active.index].down
-      return Math.abs(down ? dx : dy) > active.cell * 0.25
+      return Math.abs(down ? e.clientX - active.x : e.clientY - active.y)
     }
     function drag(e: PointerEvent<HTMLButtonElement>) {
       const active = grab.current
       if (!active || active.pointer !== e.pointerId || blocked) return
-      const originalDown = Boolean(state[active.index]) !== arms[active.index].down
-      const travel = Math.abs(originalDown ? e.clientX - active.x : e.clientY - active.y)
-      const fraction = Math.min(1, travel / Math.max(active.cell * 0.8, active.reach * 0.85))
-      const legal = valid(arms, flip(state, active.index))
-      const swing = legal ? fraction * 90 : fraction * 7
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAngle(originalDown ? 90 - swing : swing)
-      const turned = wantsTurn(e, active)
-      if (turned === active.turned) return
-      active.turned = turned
-      const next = flip(state, active.index)
-      setPreview(turned && legal ? next : null)
+      active.frame.request(distance(e, active))
     }
     function end(e: PointerEvent<HTMLButtonElement>) {
       const active = grab.current
       if (!active || active.pointer !== e.pointerId) return
       const tap = Math.hypot(e.clientX - active.x, e.clientY - active.y) < 7
-      const shouldTurn = tap || wantsTurn(e, active)
+      const shouldTurn = tap || distance(e, active) > active.cell * 0.25
       stop()
       if (!blocked && shouldTurn) turn(active.index)
     }
@@ -224,15 +254,14 @@ function makeHinge(design: Design): Trial {
               className={'hinge-target' + (count === 2 ? ' lit' : count ? ' touched' : '')}
               style={position(c.x, c.y)}
               aria-hidden="true">
-              {!count && <b>{c.letter}</b>}
+              <b>{c.letter}</b>
             </span>
           )
         })}
         {arms.map((arm, i) => {
-          const down = shown[i] ? !arm.down : arm.down
+          const down = state[i] ? !arm.down : arm.down
           const style = {
             ...position(arm.x - arm.pin, arm.y),
-            '--turn': held === i && angle !== null ? angle + 'deg' : undefined,
             '--length': arm.word.length,
             '--pin': arm.pin,
           } as CSSProperties
@@ -245,7 +274,6 @@ function makeHinge(design: Design): Trial {
                 'color-' + i,
                 down && 'down',
                 held === i && 'held',
-                held === i && angle !== null && 'swinging',
                 suggested === i && 'suggested',
                 blockedBy.includes(i) && 'blocked-by',
               ]

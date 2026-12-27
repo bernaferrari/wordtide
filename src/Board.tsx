@@ -1,6 +1,6 @@
 import { portuguese } from './books'
 import { t } from './books/copy'
-import { useMemo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { partner, playRows } from './game/pieces'
 import { Anchor, Link2 } from 'lucide-react'
@@ -11,7 +11,9 @@ import { keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
 import { captureTurn, finishTurn } from './motion'
-import { dragTargets, getDrag, litCells } from './game/drag'
+import { dragTargets, getDrag } from './game/drag'
+import { dragFrame } from './dragFrame'
+import { dragView, translate, type Pickup } from './dragView'
 import type { Gesture, Drag } from './game/drag'
 import type { Guide } from './game/guide'
 
@@ -29,8 +31,8 @@ type Props = {
   design?: Level
 }
 
-function at({ x, y }: Pos): CSSProperties {
-  return { transform: 'translate3d(calc(var(--cell) * ' + x + '), calc(var(--cell) * ' + y + '), 0)' }
+function at(p: Pos): CSSProperties {
+  return { transform: translate(p) }
 }
 
 const directions: Record<string, [number, number]> = {
@@ -56,33 +58,33 @@ export function Board({
   const grid = useRef<HTMLDivElement>(null)
   const gesture = useRef<
     | (Gesture & {
+        frame: ReturnType<typeof dragFrame<Drag>>
         preview?: Drag
+        painted?: Drag
         snap?: { drop: Drag; x: number; y: number; time: number }
       })
     | null
   >(null)
-  const [held, setHeld] = useState<Gesture | null>(null)
-  const [drag, setDrag] = useState<Drag | null>(null)
+  const handoff = useRef<(() => void) | undefined>(undefined)
+  const [held, setHeld] = useState<Pickup | null>(null)
+  const view = useRef<ReturnType<typeof dragView> | null>(null)
   const { won, crossings, groups } = analyze(level, board)
 
   function stop() {
+    gesture.current?.frame.cancel()
     gesture.current = null
     setHeld(null)
-    setDrag(null)
   }
-  const cancelled = useRef<number | null>(null)
   function cancel() {
-    if (gesture.current?.dragging) cancelled.current = gesture.current.index
+    if (!gesture.current) return
+    const active = gesture.current
     stop()
+    // A retry can arrive before a return transition would finish.
+    if (active.painted) {
+      const heldWords = grid.current!.querySelectorAll('.word.held')
+      handoff.current = () => heldWords.forEach(finishTurn)
+    }
   }
-  // A cancelled pointer is often followed immediately by a new grab at
-  // the original position. Restore the painted hit area before that event.
-  useLayoutEffect(() => {
-    if (drag || cancelled.current === null) return
-    const word = grid.current!.querySelectorAll('.word')[cancelled.current]
-    cancelled.current = null
-    if (word) finishTurn(word)
-  }, [drag])
 
   // A rotating tile can lose capture before pointerup. Keep tracking this
   // pointer across the window until a real release, cancellation or blur.
@@ -101,36 +103,45 @@ export function Board({
     }
     window.addEventListener('keydown', abort)
     window.addEventListener('blur', cancel)
+    window.addEventListener('resize', cancel)
     return () => {
       window.removeEventListener('pointermove', track, true)
       window.removeEventListener('pointerup', track, true)
       window.removeEventListener('pointercancel', track, true)
       window.removeEventListener('keydown', abort)
       window.removeEventListener('blur', cancel)
+      window.removeEventListener('resize', cancel)
     }
   }, [])
   // Cancel any active grab when the board is replaced or a dialog opens.
   useLayoutEffect(() => stop, [board, blocked])
 
-  const handoff = useRef<(() => void) | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!held) return
+    view.current = dragView(grid.current!, held)
+    return () => {
+      view.current?.clear()
+      view.current = null
+    }
+  }, [held])
+
   useLayoutEffect(() => {
     handoff.current?.()
     handoff.current = undefined
-  }, [board, drag])
+  }, [board, held])
 
-  function carry(index: number, pivot: number, duration: number) {
+  function capture(index: number, pivot: number, duration: number) {
     const words = grid.current!.querySelectorAll<HTMLElement>('.word')
     const other = level.linked?.includes(index) && level.linked.find(i => i !== index)
     // Both arms of a linked pair rotate about their shared letter.
     if (typeof other !== 'number') {
-      handoff.current = captureTurn(words[index], pivot, duration)
-      return
+      return captureTurn(words[index], pivot, duration)
     }
     const own = tiles[index].findIndex(p => tiles[other].some(q => sameCell(p, q)))
     const turnWord = captureTurn(words[index], own, duration)
     const joint = tiles[other].findIndex(p => tiles[index].some(q => sameCell(p, q)))
     const turnOther = captureTurn(words[other], joint, duration)
-    handoff.current = () => {
+    return () => {
       turnWord?.()
       turnOther?.()
     }
@@ -141,7 +152,7 @@ export function Board({
     if (!to) return onMessage(t('Make room to turn this word.'))
     const end = cells(level.words[index], to)
     const joint = cells(level.words[index], board[index]).findIndex((p, i) => sameCell(p, end[i]))
-    carry(index, joint < 0 ? pivot : joint, 184)
+    handoff.current = capture(index, joint < 0 ? pivot : joint, 184)
     onMove({ index, to })
   }
 
@@ -188,6 +199,7 @@ export function Board({
     }
     e.currentTarget.setPointerCapture(e.pointerId)
     gesture.current = {
+      frame: dragFrame(paint),
       started: e.timeStamp,
       offset: center && { x: (e.clientX - center.x) / size, y: (e.clientY - center.y) / size },
       pointer: e.pointerId,
@@ -200,7 +212,28 @@ export function Board({
       targets: dragTargets(level, board, index, pivot),
       dragging: false,
     }
-    setHeld({ ...gesture.current })
+    setHeld({ index, targets: gesture.current.targets, level, guided })
+  }
+
+  // Only a change of axis or an interrupted snap needs a measurement.
+  // Plain sliding is one transform write per strip, at display cadence.
+  function paint(preview: Drag) {
+    const active = gesture.current
+    if (!active || !view.current) return
+    const previous = active.painted
+    const turning = (previous?.position ?? board[active.index]).vertical !== preview.position.vertical
+    const leaving = previous?.snapped && !preview.snapped
+    const interrupted =
+      !previous &&
+      grid
+        .current!.querySelectorAll('.word')
+        [active.index].getAnimations({ subtree: true })
+        .some(a => a.id === 'word-turn')
+    const resume =
+      turning || leaving || interrupted ? capture(active.index, active.pivot, preview.snapped ? 130 : 100) : undefined
+    view.current.paint(preview, previous)
+    active.painted = preview
+    resume?.()
   }
 
   function move(e: globalThis.PointerEvent) {
@@ -212,27 +245,13 @@ export function Board({
       playSound('pick')
     }
     const preview = getDrag(active, e, level, board)
-    // Don't start an animation on each pointermove. While sliding freely
-    // the button tracks the pointer, even as a prior rotation settles.
-    const previous = drag?.position ?? board[active.index]
-    const leaving = active.locked && !preview.snapped
-    if (
-      previous.vertical !== preview.position.vertical ||
-      leaving ||
-      (!drag &&
-        grid
-          .current!.querySelectorAll('.word')
-          [active.index].getAnimations({ subtree: true })
-          .some(a => a.id === 'word-turn'))
-    ) {
-      carry(active.index, active.pivot, preview.snapped ? 130 : 100)
-    }
+    // Preserve snap history even between paints and on a same-frame lift.
     active.locked = preview.snapped ? preview.target : undefined
     active.contact = { x: e.clientX, y: e.clientY }
     active.preview = preview
     if (preview.snapped) active.snap = { drop: preview, x: e.clientX, y: e.clientY, time: e.timeStamp }
     else if (preview.valid) active.snap = undefined
-    setDrag(preview)
+    active.frame.request(preview)
   }
 
   function release(e: globalThis.PointerEvent) {
@@ -246,7 +265,7 @@ export function Board({
       return
     }
     // The outline is a promise. A release may carry stale coordinates or
-    // arrive before React paints the last move. Commit the same object we
+    // arrive before the last frame. Commit the same object we
     // used for the preview. Only resolve a new drop if none was available.
     const { preview, snap, contact } = active
     const recent =
@@ -261,9 +280,10 @@ export function Board({
           ? snap.drop
           : getDrag(active, e, level, board)
     const destination = valid ? target : board[index]
+    const drag = active.painted
     const visible = drag?.position ?? board[index]
     if (visible.vertical !== destination.vertical || (drag?.snapped && !samePlacement(visible, destination))) {
-      carry(index, active.pivot, 145)
+      handoff.current = capture(index, active.pivot, 145)
     }
     if (!valid) {
       onMessage(t('Cross the words at matching letters.'))
@@ -289,27 +309,15 @@ export function Board({
   const tiles = board.map((p, i) => cells(level.words[i], p))
   const starPoints = design?.stars ?? level.stars
   const stars = starPoints && new Set(starPoints.map(keyOf))
-  const occupied = stars && new Set(tiles.flatMap((word, i) => (i === drag?.index ? [] : word.map(keyOf))))
-  const paired = drag && partner(level, drag.index, drag.position)
-  const pairedDrop = drag && partner(level, drag.index, drag.target)
-  const movingCells = drag ? [...tiles[drag.index], ...(paired ? tiles[paired.index] : [])] : []
+  const paired = held && partner(level, held.index, board[held.index])
+  const occupied =
+    stars && new Set(tiles.flatMap((word, i) => (i === held?.index || paired?.index === i ? [] : word.map(keyOf))))
+  const movingCells = held ? [...tiles[held.index], ...(paired ? tiles[paired.index] : [])] : []
   const pair = level.linked ?? design?.linked
   const pivot = pair && tiles[pair[0]].find(p => tiles[pair[1]].some(c => sameCell(p, c)))
-  const otherPreview = pairedDrop ? cells(level.words[pairedDrop.index], pairedDrop.to) : []
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
-  const preview = drag ? cells(level.words[drag.index], drag.target) : []
-  const snapped = drag?.snapped
-  // Guidance can show every fit. In ordinary play only confirm the slot
-  // actually under the hand. Never narrow the gesture's magnetic targets.
-  const activeSlot = snapped ? drag.target : null
   const guided =
     !!guide || !!hint || !!level.custom || !!level.openWater || !!level.stars || !!level.fog || !!level.linked
-  const highlight = useMemo(() => {
-    if (!held || guided) return held
-    if (!activeSlot) return null
-    return { ...held, targets: held.targets.filter(({ to }) => samePlacement(to, activeSlot)) }
-  }, [held, guided, activeSlot])
-  const lit = litCells(highlight?.targets ?? [])
   const outline = hint ?? guide?.outline
   const otherHint = outline && partner(level, outline.index, outline.to)
   const guidance = !held && !outline ? guide : null
@@ -323,7 +331,7 @@ export function Board({
         'board-shell' +
         (level.fog || design?.fog ? ' mist' : '') +
         (won && !editing ? ' solved' : '') +
-        (drag ? ' dragging' : '')
+        (held ? ' dragging' : '')
       }
       onPointerDown={e => {
         if ((won && !editing) || (e.target as HTMLElement).closest('button') === null) onBoardPress()
@@ -341,22 +349,20 @@ export function Board({
         }
         onPointerDown={start}
         onContextMenu={e => e.preventDefault()}>
-        <Contour level={level} board={board} held={highlight} />
-        {drag &&
-          [...preview, ...otherPreview].map((p, i) => (
-            <span key={i} className={'outline ' + (drag.valid ? 'allowed' : 'forbidden')} style={at(p)} />
-          ))}
+        <Contour level={level} board={board} />
+        {movingCells.map((_, i) => (
+          <span key={i} aria-hidden="true" className="outline" />
+        ))}
         {board.map((from, index) => {
           const word = level.words[index]
           const pinned = level.fixed.includes(index)
-          const moving = drag && (drag.index === index || paired?.index === index)
+          const moving = held && (held.index === index || paired?.index === index)
           const suggested = outline?.index === index || otherHint?.index === index
-          const p = paired?.index === index ? paired.to : moving ? drag.position : from
           const linked = level.linked?.includes(index)
           const other = linked && level.linked?.find(n => n !== index)
           const group = groups.find(g => g.includes(index))!
           const tone =
-            !editing && !won && !moving && group.length > 1 && (!drag || !group.includes(drag.index))
+            !editing && !won && !moving && group.length > 1 && (!held || !group.includes(held.index))
               ? Math.min(...group)
               : moving && linked
                 ? level.linked![0]
@@ -364,14 +370,12 @@ export function Board({
           const classes = [
             'word',
             'color-' + tone,
-            p.vertical && 'vertical',
+            from.vertical && 'vertical',
             pinned && 'fixed',
-            moving && 'moving',
-            moving && snapped && 'snapped',
+            moving && 'held',
             !hint && guide?.index === index && 'guided',
             guidance?.whole && guidance.index === index && 'whole',
-            suggested && !drag && 'suggested',
-            moving && !drag.valid && 'invalid',
+            suggested && !held && 'suggested',
           ]
           const status = portuguese
             ? (pinned ? 'fixa, ' : '') +
@@ -391,7 +395,8 @@ export function Board({
             <button
               key={word + index}
               className={classes.filter(Boolean).join(' ')}
-              style={{ ...at(p), '--length': word.length } as CSSProperties}
+              style={{ '--home': translate(from), '--length': word.length } as CSSProperties}
+              data-word-index={index}
               data-word={word}
               aria-label={word + ', ' + status}
               aria-disabled={blocked || pinned}
@@ -406,14 +411,9 @@ export function Board({
                 <span className="strip">
                   {tiles[index].map((pos, i) => {
                     const id = keyOf(pos)
-                    const hinge = pivot && (!editing || !drag) && sameCell(pos, pivot)
-                    const joint =
-                      hinge ||
-                      (moving
-                        ? drag.valid && lit.has(keyOf((paired?.index === index ? otherPreview : preview)[i]))
-                        : crossed.has(id))
+                    const hinge = pivot && (!editing || !held) && sameCell(pos, pivot)
+                    const joint = hinge || (!moving && crossed.has(id))
                     const star = !moving && stars?.has(id)
-                    const target = !moving && lit.has(id)
                     const focus =
                       guidance &&
                       !guidance.whole &&
@@ -424,13 +424,8 @@ export function Board({
                         key={i}
                         aria-hidden="true"
                         data-letter={i}
-                        className={[
-                          'tile',
-                          star && 'sky-letter',
-                          joint && 'joined',
-                          target && 'joinable',
-                          focus && 'focus-pair',
-                        ]
+                        data-cell={id}
+                        className={['tile', star && 'sky-letter', joint && 'joined', focus && 'focus-pair']
                           .filter(Boolean)
                           .join(' ')}
                         style={at({ x: i, y: 0 })}>
@@ -483,7 +478,7 @@ export function Board({
               <b />
             </span>
           ))}
-        {otherHint && !drag && (
+        {otherHint && !held && (
           <button
             aria-label={'Place linked pair'}
             onClick={() => onMove(otherHint)}
@@ -491,10 +486,10 @@ export function Board({
             style={{ ...at(otherHint.to), '--length': level.words[otherHint.index].length } as CSSProperties}
           />
         )}
-        {outline && (!drag || drag.index === outline.index) && (
+        {outline && (!held || held.index === outline.index) && (
           <button
             className={
-              'suggestion color-' + outline.index + (outline.to.vertical ? ' vertical' : '') + (drag ? ' in-use' : '')
+              'suggestion color-' + outline.index + (outline.to.vertical ? ' vertical' : '') + (held ? ' in-use' : '')
             }
             aria-label={
               portuguese

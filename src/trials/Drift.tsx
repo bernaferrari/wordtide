@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { dragFrame } from '../dragFrame'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { withGraph } from './graph'
 import { playSound } from '../audio'
@@ -126,7 +127,18 @@ type Flight = {
   row: number
   end: End
 }
-type Drag = { row: number; end: End; pointer: number; x: number; y: number; moved: boolean }
+type Hit = { x: number; y: number; best?: Transfer }
+type Drag = {
+  row: number
+  end: End
+  pointer: number
+  x: number
+  y: number
+  moved: boolean
+  rect: DOMRect
+  candidates: Transfer[]
+  frame: ReturnType<typeof dragFrame<Hit>>
+}
 const cell = (n: number) => (n * 100) / 9
 const percent = (n: number) => cell(n) + '%'
 const rowY = (row: number, count: number) =>
@@ -143,13 +155,22 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
   const key = state.join(',')
   const options = transfers(state)
   const [selection, select] = useState<Selection | null>(null)
-  const selected = selection?.key === key ? selection : null
-  const [dragPoint, setDragPoint] = useState<{ x: number; y: number; letter: string } | null>(null)
-  const [hover, setHover] = useState('')
+  const [held, setHeld] = useState<Selection | null>(null)
+  const selected = held ?? (selection?.key === key ? selection : null)
+  const flying = useRef<HTMLSpanElement>(null)
   const [flight, setFlight] = useState<Flight | null>(null)
   const board = useRef<HTMLDivElement>(null)
   const gesture = useRef<Drag | null>(null)
   const suppress = useRef(false)
+  function stop() {
+    if (!gesture.current) return
+    gesture.current.frame.cancel()
+    setHeld(null)
+    gesture.current = null
+    if (flying.current) flying.current.textContent = ''
+    board.current?.querySelector('.over')?.classList.remove('over')
+  }
+  useLayoutEffect(() => stop, [state, blocked])
   const serial = useRef(0)
   useEffect(() => {
     if (!flight) return
@@ -180,8 +201,7 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
       end: m.side,
     })
     select(null)
-    setHover('')
-    setDragPoint(null)
+    stop()
     onMove(m.next)
   }
 
@@ -200,15 +220,14 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
   }
 
   function nearest(clientX: number, clientY: number, source: Drag) {
-    const r = board.current?.getBoundingClientRect()
-    if (!r || !r.width) return
+    const { rect: r, candidates } = source
+    if (!r.width) return
     const x = ((clientX - r.left) * 9) / r.width
     const y = ((clientY - r.top) * 9) / r.width
     let best: Transfer | undefined
     let distance = 1.05
     // Accept the whole receiving strip. Only distinguish its two halves
     // when both transfers are legal (TONE can become STONE or TONES).
-    const candidates = options.filter(m => matches(m, source.row, source.end))
     for (const m of candidates) {
       const length = row[m.to].length
       const edge = sideX(length, m.side)
@@ -226,9 +245,37 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
   }
 
   function start(e: PointerEvent<HTMLButtonElement>, i: number, end: End) {
-    if (blocked || e.button !== 0 || !e.isPrimary || !options.some(m => matches(m, i, end))) return
+    if (gesture.current || blocked || e.button !== 0 || !e.isPrimary) return
+    const candidates = options.filter(m => matches(m, i, end))
+    if (!candidates.length) return
+    setHeld({ key, row: i, end })
     e.currentTarget.setPointerCapture(e.pointerId)
-    gesture.current = { row: i, end, pointer: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+    const rect = board.current!.getBoundingClientRect()
+    const token = flying.current!
+    const letter = row[i][end === 0 ? 0 : row[i].length - 1]
+    let over: HTMLElement | null = null
+    const frame = dragFrame<Hit>(({ x, y, best }) => {
+      if (!token.textContent) token.textContent = letter
+      token.style.transform = `translate3d(calc(var(--cell) * ${x}), calc(var(--cell) * ${y}), 0)`
+      if (over?.dataset.destination === (best && destKey(best))) return
+      const target = best
+        ? board.current!.querySelector<HTMLElement>('[data-destination="' + destKey(best) + '"]')
+        : null
+      over?.classList.remove('over')
+      over = target
+      over?.classList.add('over')
+    })
+    gesture.current = {
+      row: i,
+      end,
+      pointer: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      rect,
+      candidates,
+      frame,
+    }
     suppress.current = false
   }
   function move(e: PointerEvent<HTMLButtonElement>) {
@@ -238,27 +285,21 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
     if (!g.moved) {
       g.moved = true
       suppress.current = true
-      select({ key, row: g.row, end: g.end })
       playSound('pick')
     }
     const hit = nearest(e.clientX, e.clientY, g)
     if (!hit) return
-    setDragPoint({ x: hit.x, y: hit.y, letter: row[g.row][g.end === 0 ? 0 : row[g.row].length - 1] })
-    setHover(hit.best ? destKey(hit.best) : '')
+    g.frame.request(hit)
   }
   function finish(e: PointerEvent<HTMLButtonElement>, cancel = false) {
     const g = gesture.current
     if (!g || g.pointer !== e.pointerId) return
-    gesture.current = null
+    stop()
     if (!g.moved) return
     suppress.current = true
     const hit = !cancel && nearest(e.clientX, e.clientY, g)
     if (hit && hit.best && !blocked) commit(hit.best, hit)
-    else {
-      setDragPoint(null)
-      setHover('')
-      if (cancel) select(null)
-    }
+    else select(cancel ? null : { key, row: g.row, end: g.end })
   }
 
   return (
@@ -268,10 +309,8 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
       onKeyDown={e => {
         if (e.key === 'Escape' && (selected || gesture.current)) {
           e.preventDefault()
-          gesture.current = null
+          stop()
           select(null)
-          setDragPoint(null)
-          setHover('')
         }
       }}>
       {row.map((word, i) => {
@@ -325,7 +364,8 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
                 <button
                   key={destKey(m)}
                   type="button"
-                  className={'drift-destination' + (hover === destKey(m) ? ' over' : '')}
+                  className="drift-destination"
+                  data-destination={destKey(m)}
                   style={{ left: percent(sideX(word.length, m.side)), top: 'calc(var(--cell) * .42)' }}
                   aria-label={'Add ' + m.letter + ' to ' + word + ' on the ' + (m.side === 0 ? 'left' : 'right')}
                   disabled={blocked}
@@ -352,14 +392,7 @@ function DriftBoard({ state, hint, onMove, onMessage, blocked, puzzle }: TrialPr
           </div>
         )
       })}
-      {dragPoint && (
-        <span
-          className="drift-flying drag"
-          style={{ left: percent(dragPoint.x), top: percent(dragPoint.y) }}
-          aria-hidden="true">
-          {dragPoint.letter}
-        </span>
-      )}
+      <span ref={flying} className="drift-flying drag" aria-hidden="true" />
       {flight?.key === key && (
         <span
           key={flight.id}

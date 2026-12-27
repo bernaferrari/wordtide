@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { dragFrame } from '../dragFrame'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Link2 } from 'lucide-react'
 import { playSound } from '../audio'
@@ -103,14 +104,31 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
 
   function Board({ state, hint, onMove, onMessage, blocked }: TrialProps) {
     const board = useRef<HTMLDivElement>(null)
-    const gesture = useRef<{ i: number; id: number; x: number; y: number; dragging: boolean } | null>(null)
+    type Preview = { i: number; dx: number; dy: number; target: number | null }
+    const gesture = useRef<{
+      i: number
+      id: number
+      x: number
+      y: number
+      dragging: boolean
+      rect: DOMRect
+      frame: ReturnType<typeof dragFrame<Preview>>
+      clear: () => void
+    } | null>(null)
     const suppress = useRef(false)
     const [selected, setSelected] = useState<number | null>(null)
-    const [drag, setDrag] = useState<{ i: number; dx: number; dy: number; target: number | null } | null>(null)
-    useEffect(() => {
+    const [held, setHeld] = useState<number | null>(null)
+    function stop() {
+      const active = gesture.current
+      if (!active) return
+      active.frame.cancel()
+      active.clear()
       gesture.current = null
+      setHeld(null)
+    }
+    useLayoutEffect(() => {
       setSelected(null)
-      setDrag(null)
+      return stop
     }, [state, blocked])
 
     const select = (i: number) => {
@@ -137,15 +155,39 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
       }
     }
     const down = (e: PointerEvent<HTMLButtonElement>, i: number) => {
-      if (blocked || !e.isPrimary || e.button !== 0) return
+      if (blocked || !e.isPrimary || e.button !== 0 || gesture.current) return
       e.currentTarget.setPointerCapture(e.pointerId)
       suppress.current = false
-      gesture.current = { i, id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false }
+      const word = e.currentTarget
+      const rect = board.current!.getBoundingClientRect()
+      const buttons = board.current!.querySelectorAll('.confluence-word')
+      const [x, y] = at(state, i)
+      let hot: Element | undefined
+      const frame = dragFrame<Preview>(({ dx, dy, target }) => {
+        const docked = target !== null && join(state, i, target)
+        const [u, v] = docked ? at(docked, i) : [x + dx, y + dy]
+        const next = target === null ? undefined : buttons[target]
+        if (hot !== next) {
+          hot?.classList.remove('hot')
+          hot = next
+          hot?.classList.add('hot')
+        }
+        word.classList.toggle('docked', !!docked)
+        word.classList.toggle('floating', !docked)
+        word.style.translate = `calc(var(--cell) * ${u}) calc(var(--cell) * ${v})`
+      })
+      const clear = () => {
+        hot?.classList.remove('hot')
+        word.classList.remove('floating', 'docked')
+        word.style.removeProperty('translate')
+      }
+      gesture.current = { i, id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, rect, frame, clear }
+      setHeld(i)
     }
     const preview = (e: PointerEvent<HTMLButtonElement>) => {
       const g = gesture.current
       if (!g || g.id !== e.pointerId || !board.current) return null
-      const rect = board.current.getBoundingClientRect()
+      const { rect } = g
       const unit = rect.width / 9
       const dx = (e.clientX - g.x) / unit
       const dy = (e.clientY - g.y) / unit
@@ -176,14 +218,13 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
     }
     const move = (e: PointerEvent<HTMLButtonElement>) => {
       const p = preview(e)
-      if (p) setDrag(p)
+      if (p) gesture.current!.frame.request(p)
     }
     const up = (e: PointerEvent<HTMLButtonElement>) => {
       const g = gesture.current
       if (!g || g.id !== e.pointerId) return
       const p = preview(e)
-      gesture.current = null
-      setDrag(null)
+      stop()
       if (!p) return
       suppress.current = true
       if (state[p.i] >= 0) {
@@ -198,12 +239,11 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
         onMessage(canFinish(state) ? 'Join ' + words[p.i] + ' with a glowing word.' : guide(state))
       }
     }
-    const active = drag?.i ?? selected
+    const active = held ?? selected
     const options = active === null ? [] : words.flatMap((_, j) => (join(state, active, j) ? [j] : []))
     const hintJoin = hint && pairs.find(([a, b]) => mate(hint, a) === b && mate(state, a) !== b)
     const hintSplit = hint && state.findIndex((j, i) => j >= 0 && hint[i] < 0)
     const hintMoved = hintJoin ? (hint![hintJoin[0]] >= n ? hintJoin[0] : hintJoin[1]) : null
-    const docked = drag && drag.target !== null ? join(state, drag.i, drag.target) : null
     const hintAt = hintMoved !== null ? at(hint!, hintMoved) : null
     return (
       <div
@@ -217,7 +257,7 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
             setSelected(null)
           }
         }}>
-        {!drag && hintMoved !== null && hintAt && (
+        {held === null && hintMoved !== null && hintAt && (
           <span className="confluence-ghost" style={{ ...place(hintAt), width: width(words[hintMoved]) }}>
             {words[hintMoved]}
           </span>
@@ -227,10 +267,7 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
           const pair = j >= 0 && pairFor(i, mate(state, i))
           const isLeft = !!pair && pair[0] === i
           const isRight = !!pair && pair[1] === i
-          const target = drag?.target === i
-          const [x, y] = at(state, i)
-          const moving = drag?.i === i
-          const pos: [number, number] = moving ? (docked ? at(docked, i) : [x + drag.dx, y + drag.dy]) : [x, y]
+          const pos = at(state, i)
           const highlighted = hintJoin && hintJoin.includes(i)
           return (
             <button
@@ -241,11 +278,9 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
                 'color-' + ((pair ? pair[0] : i) % 6),
                 selected === i && 'selected',
                 options.includes(i) && 'available',
-                target && 'hot',
                 isLeft && 'left-half',
                 isRight && 'right-half',
                 highlighted && 'suggested',
-                moving && (docked ? 'docked' : 'floating'),
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -256,14 +291,8 @@ function makeTrial({ title, line, words, compounds, starts, verses }: Spec): Tri
               onPointerDown={e => down(e, i)}
               onPointerMove={move}
               onPointerUp={up}
-              onPointerCancel={() => {
-                gesture.current = null
-                setDrag(null)
-              }}
-              onLostPointerCapture={() => {
-                gesture.current = null
-                setDrag(null)
-              }}
+              onPointerCancel={stop}
+              onLostPointerCapture={stop}
               onClick={e => {
                 if (suppress.current && e.detail !== 0) {
                   suppress.current = false

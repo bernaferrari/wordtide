@@ -121,6 +121,7 @@
   transition: transform var(--duration) var(--ease);
 }
 .word {
+  transform: var(--home);
   pointer-events: none;
 }
 /* Only the painted letters receive input. A guide or an in-flight
@@ -215,6 +216,7 @@
     transform: scale(0.9);
   }
 }
+.joining .face,
 .joined .face {
   background: #fffbfe;
   font-weight: 520;
@@ -264,7 +266,7 @@
     filter: brightness(1.25) drop-shadow(0 0 12px var(--start));
   }
 }
-.outline::before {
+.outline:is(.allowed, .forbidden)::before {
   content: '';
   position: absolute;
   inset: var(--gap);
@@ -488,7 +490,7 @@
     transform: translate(calc(var(--dx) * var(--cell)), calc(var(--dy) * var(--cell))) rotate(95deg) scale(1.2);
   }
 }
-.slots {
+.slots:not(:empty) {
   fill: var(--light);
   fill-opacity: 0.13;
   stroke: var(--light);

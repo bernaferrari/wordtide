@@ -1,21 +1,10 @@
 import { memo } from 'react'
-import type { Gesture } from './game/drag'
-import { partner } from './game/pieces'
 import { cells, visibleSlots } from './game/rules'
-import { keyOf } from './game/movement'
 import { shapeFor } from './game/shapes'
 import type { Level, Placement } from './game/types'
 import { contour } from './game/contour'
 
-export const Contour = memo(function Contour({
-  level,
-  board,
-  held,
-}: {
-  level: Level
-  board: Placement[]
-  held: Gesture | null
-}) {
+export const Contour = memo(function Contour({ level, board }: { level: Level; board: Placement[] }) {
   if (level.openWater || level.stars) {
     return (
       <svg className={'contour sea-grid' + (level.stars ? ' star-grid' : '')} viewBox="0 0 900 900" aria-hidden="true">
@@ -45,13 +34,6 @@ export const Contour = memo(function Contour({
       for (const c of cells(level.words[level.solution.indexOf(p)], p)) mask[c.y][c.x] = true
     }
   const path = contour(mask)
-  // Light exactly the spaces the release logic will accept.
-  const targets = held?.targets.flatMap(({ to }) => {
-    const other = partner(level, held.index, to)
-    const first = { to, index: held.index }
-    return other ? [first, other] : [first]
-  })
-  const marks = new Set(targets?.flatMap(({ to, index }) => cells(level.words[index], to).map(keyOf)))
   return (
     <svg key={path} className="contour" data-visible={visible.length} viewBox="0 0 900 900" aria-hidden="true">
       <defs>
@@ -64,36 +46,11 @@ export const Contour = memo(function Contour({
       </defs>
       <path d={path} className="field" fillRule="evenodd" />
       <path d={path} className="edge" vectorEffect="non-scaling-stroke" stroke="url(#perimeter)" fill="none" />
-      {held && (
-        <g className={'slots color-' + held.index}>
-          {targets?.map(({ to, index }) => {
-            const length = level.words[index].length
-            return (
-              <rect
-                key={keyOf(to) + '-' + to.vertical}
-                x={to.x * 100 + 9.5}
-                y={to.y * 100 + 9.5}
-                width={(to.vertical ? 1 : length) * 100 - 19}
-                height={(to.vertical ? length : 1) * 100 - 19}
-                rx={40.5}
-              />
-            )
-          })}
-        </g>
-      )}
+      <g className="slots" />
       <g className="dots">
         {mask.map((row, y) =>
           row.map(
-            (inside, x) =>
-              inside && (
-                <circle
-                  key={x}
-                  cx={x * 100 + 50}
-                  cy={y * 100 + 50}
-                  r={4}
-                  className={marks.has(y * 9 + x) ? 'length-match' : undefined}
-                />
-              ),
+            (inside, x) => inside && <circle key={x} cx={x * 100 + 50} cy={y * 100 + 50} r={4} data-cell={y * 9 + x} />,
           ),
         )}
       </g>

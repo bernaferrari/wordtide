@@ -127,6 +127,10 @@
   place-items: center;
 }
 
+.hinge-target.occupied b {
+  visibility: hidden;
+}
+
 .hinge-target b {
   color: #d7f8ff;
   font-size: calc(var(--cell) * 0.42);

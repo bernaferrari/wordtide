@@ -22,6 +22,7 @@
     "test:motion": "node scripts/check-transitions.ts",
     "test:screens": "node scripts/check-screens.ts",
     "test:variations": "node scripts/check-variations.ts",
+    "test:frames": "node scripts/check-drag-frames.ts",
     "test:drops": "node scripts/check-drops.ts",
     "test:studio": "node scripts/check-studio.ts",
     "test:links": "node scripts/check-links.ts",
