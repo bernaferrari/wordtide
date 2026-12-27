@@ -6,7 +6,12 @@ import { partner } from './game/pieces'
 import { cells, samePlacement } from './game/rules'
 import type { Level, Placement, Pos } from './game/types'
 
-export type Pickup = Pick<Gesture, 'index' | 'targets'> & { level: Level; guided: boolean; from: Placement }
+export type Pickup = Pick<Gesture, 'index' | 'targets'> & {
+  level: Level
+  guided: boolean
+  from: Placement
+  exchanges: number[]
+}
 
 export function translate({ x, y }: Pos) {
   return `translate3d(calc(var(--cell) * ${x}), calc(var(--cell) * ${y}), 0)`
@@ -27,10 +32,15 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
   slots?.classList.add(colorClass(level, index))
   let lit = new Set<number>()
 
-  function mark(options: Gesture['targets']) {
+  function markCrossings(options: Gesture['targets']) {
     lit = litCells(options)
     for (const tile of stationary) tile.classList.toggle('joinable', lit.has(Number(tile.dataset.cell)))
-    if (!slots) return
+  }
+  if (guided) markCrossings(targets)
+
+  // Open slots stay visible for the whole grab. Only the crossing cues
+  // follow the snap, so passing over a word doesn't erase the other fits.
+  if (slots) {
     const marks = new Set<number>()
     const rects: SVGRectElement[] = []
     function add(i: number, to: Placement) {
@@ -44,7 +54,7 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
       rect.setAttribute('rx', '40.5')
       rects.push(rect)
     }
-    for (const { to } of options) {
+    for (const { to } of targets) {
       add(index, to)
       const other = partner(level, index, to)
       if (other) add(other.index, other.to)
@@ -52,7 +62,6 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
     slots.replaceChildren(...rects)
     for (const dot of dots) dot.classList.toggle('length-match', marks.has(Number(dot.getAttribute('data-cell'))))
   }
-  if (guided) mark(targets)
 
   // Let the second word preview the return trip. Keep its real placement
   // intact until release so moving away or cancelling needs no undo.
@@ -75,7 +84,7 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
     const changed = !previous || previous.snapped !== snapped || !samePlacement(previous.target, target)
     if (previous && !changed && samePlacement(previous.position, position)) return
     if (!guided && changed && (snapped || previous?.snapped)) {
-      mark(snapped ? targets.filter(t => t.to === target) : [])
+      markCrossings(snapped ? targets.filter(t => t.to === target) : [])
     }
     const pair = partner(level, index, position)
     const other = partner(level, index, target)
@@ -105,7 +114,9 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
       word.style.removeProperty('transform')
       for (const tile of tiles) tile.classList.remove('joining')
     }
-    mark([])
+    markCrossings([])
+    slots?.replaceChildren()
+    for (const dot of dots) dot.classList.remove('length-match')
     slots?.classList.remove(colorClass(level, index))
   }
   return { paint, clear }

@@ -38,6 +38,10 @@ export function dragTargets(level: Level, board: Placement[], index: number, piv
   }))
 }
 
+export function swapTargets(level: Level, board: Placement[], index: number) {
+  return board.flatMap((_, i) => (swapped(level, board, index, i) ? [i] : []))
+}
+
 type Pointer = { clientX: number; clientY: number; pointerType: string; timeStamp?: number }
 
 // Distance to the entire run of dots, including its rounded ends.
@@ -143,7 +147,7 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
   // the finger still wins at a crossing. Never magnetize a passing drag
   // to a neighbour, or exchange two words at their original shared cell.
   if (!insideSlot && travel >= 0.45 && distance(pointer, from, word.length) > 0.5) {
-    gesture.swaps ??= board.flatMap((_, i) => (swapped(level, board, index, i) ? [i] : []))
+    gesture.swaps ??= swapTargets(level, board, index)
     let swap: number | undefined
     let nearest = Infinity
     for (const i of gesture.swaps) {

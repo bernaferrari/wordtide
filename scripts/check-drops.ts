@@ -338,6 +338,7 @@ async function play(touch: boolean) {
   const reachHome = 'across from row 6, column 3'
   const beachHome = 'down from row 3, column 6'
   await start(beach([3, 5]))
+  await page.locator('[data-word="BEACH"].exchangeable').waitFor()
   await move(beach([5, 3]))
   await page.locator('[data-word="BEACH"][data-exchange="across"]').waitFor()
   await settle()
@@ -353,6 +354,7 @@ async function play(touch: boolean) {
   await settle()
   await check('REACH', reachHome, 'cancel exchange')
   await check('BEACH', beachHome, 'restore partner')
+  assert.equal(await page.locator('.exchangeable').count(), 0)
   assert(await button('Undo').isDisabled())
 
   await drag(beach([2, 5]), beach([5, 4]))

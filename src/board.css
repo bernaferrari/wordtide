@@ -156,6 +156,10 @@
 .vertical .strip {
   transform: rotate(90deg);
 }
+.word.exchangeable:not([data-exchange]) .strip::before {
+  outline: 1px solid #ffffff85;
+  outline-offset: calc(var(--gap) * 0.45);
+}
 .word[data-exchange] {
   --duration: 150ms;
   z-index: 5;

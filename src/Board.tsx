@@ -7,12 +7,12 @@ import { partner, playRows } from './game/pieces'
 import { Anchor, Link2 } from 'lucide-react'
 import { Contour } from './Contour'
 import type { Level, Placement, Pos } from './game/types'
-import { analyze, cells, samePlacement } from './game/rules'
+import { analyze, cells, samePlacement, slotsFor, visibleSlots } from './game/rules'
 import { keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
 import { captureTurn, finishTurn } from './motion'
-import { dragTargets, getDrag } from './game/drag'
+import { dragTargets, getDrag, swapTargets } from './game/drag'
 import { dragFrame } from './dragFrame'
 import { dragView, translate, type Pickup } from './dragView'
 import type { Gesture, Drag } from './game/drag'
@@ -199,6 +199,7 @@ export function Board({
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
+    const swaps = swapTargets(level, board, index)
     gesture.current = {
       frame: dragFrame(paint),
       started: e.timeStamp,
@@ -211,9 +212,16 @@ export function Board({
       origin,
       pivot,
       targets: dragTargets(level, board, index, pivot),
+      swaps,
       dragging: false,
     }
-    setHeld({ index, from: board[index], targets: gesture.current.targets, level, guided })
+    // Only mark exchanges in visible puzzle slots. Loose words can still
+    // trade places without lighting up the entire tray.
+    const visible = visibleSlots(level, board)
+    const seats = slotsFor(level, index).filter(to => visible.includes(to))
+    const exchanges =
+      editing || level.openWater || level.stars ? [] : swaps.filter(i => seats.some(to => samePlacement(to, board[i])))
+    setHeld({ index, from: board[index], targets: gesture.current.targets, exchanges, level, guided })
   }
 
   // Only a change of axis or an interrupted snap needs a measurement.
@@ -379,6 +387,7 @@ export function Board({
             from.vertical && 'vertical',
             pinned && 'fixed',
             moving && 'held',
+            held?.exchanges.includes(index) && 'exchangeable',
             !hint && guide?.index === index && 'guided',
             guidance?.whole && guidance.index === index && 'whole',
             suggested && !held && 'suggested',

@@ -43,12 +43,22 @@ try {
     }
     if (process.argv.includes('--preview'))
       await page.screenshot({ path: 'test-results/cut-' + (id + 1) + '.jpg', quality: 90 })
+    if (id === 2) {
+      // After the tutorial both seats for YEARS stay visible, even
+      // when the word snaps into one of them. Cancelling clears both.
+      await touch('touchStart', 8, 6)
+      await page.locator('.slots rect').nth(1).waitFor()
+      await touch('touchMove', 2, 5)
+      await page.locator('.word.moving.snapped').waitFor()
+      assert.equal(await page.locator('.slots rect').count(), 2)
+      await page.keyboard.press('Escape')
+      await send('touchEnd')
+      await page.locator('.slots rect').first().waitFor({ state: 'detached' })
+      assert.equal(await page.locator('.length-match, .exchangeable').count(), 0)
+    }
     if (id === 0 || id === 2) {
-      // Keep distant assistance on the tutorial, then confirm only a
-      // magnetized slot after the player approaches it.
       await touch('touchStart', 0, 0)
-      if (id === 0) await page.locator('.slots rect').waitFor()
-      else assert.equal(await page.locator('.slots rect').count(), 0)
+      await page.locator('.slots rect').waitFor()
       await touch('touchMove', 2, id === 0 ? 2 : 3)
       await page.locator('.word.moving.snapped').waitFor()
       assert.equal(await page.locator('.slots rect').count(), 1)
