@@ -1,3 +1,4 @@
+import { layout } from './layout.ts'
 import type { Level } from './types.ts'
 
 // The first two pieces can exchange places on a two-reading day. Their
@@ -11,15 +12,11 @@ function puzzle(
   nudge: string,
   other?: string,
 ) {
-  const parse = (codes: string) =>
-    codes.split(' ').map(t => ({ x: t.charCodeAt(0) - 65, y: Number(t[1]) - 1, vertical: t[2] === 'V' }))
   const level: Level = {
     title,
     line,
     words: words.split(' '),
-    start: parse(start),
-    solution: parse(solution),
-    fixed: [],
+    ...layout(start, solution),
   }
   const reverse = other
     ? { ...level, line: other, solution: [level.solution[1], level.solution[0], ...level.solution.slice(2)] }

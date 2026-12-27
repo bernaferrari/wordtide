@@ -1,3 +1,6 @@
+import type { SavedProgress } from '../src/game/progress.ts'
+import type { Pos } from '../src/game/types.ts'
+import { readSave, buttons, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { levels } from '../src/game/levels.ts'
@@ -5,7 +8,8 @@ import { cells } from '../src/game/rules.ts'
 
 // Rehearse the intended discoveries with no hints, help, or automatic moves.
 // A number is a drag into a slot. A word is a tap, away from its pivot.
-const routes = [
+type Step = number | string | (Pos & { index: number })
+const routes: [level: number, steps: Step[], slots?: number[]][] = [
   [5, ['RED', 'TWELVE']],
   [5, ['TWELVE', 'RED']],
   [7, [3, 1, 2]],
@@ -55,12 +59,12 @@ try {
     reducedMotion: 'reduce',
   })
   page.setDefaultTimeout(6000)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   const cdp = await page.context().newCDPSession(page)
-  const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
-  const btn = name => page.getByRole('button', { name, exact: true })
-  const capture = async name => {
+  const send = touchEvents(cdp)
+  const btn = buttons(page)
+  const capture = async (name: string | number) => {
     if (process.argv.includes('--preview'))
       await page.screenshot({ path: 'test-results/story-' + name + '.jpg', quality: 94 })
   }
@@ -80,7 +84,11 @@ try {
     assert.equal(await page.locator('.guidance').textContent(), '')
     await capture(number)
     const grid = await page.locator('.board').boundingBox()
-    const at = ({ x, y }) => ({ x: grid.x + ((x + 0.5) * grid.width) / 9, y: grid.y + ((y + 0.5) * grid.height) / 9 })
+    assert(grid)
+    const at = ({ x, y }: Pos) => ({
+      x: grid.x + ((x + 0.5) * grid.width) / 9,
+      y: grid.y + ((y + 0.5) * grid.height) / 9,
+    })
     const board = level.start.slice()
     for (const step of route) {
       const park = typeof step === 'object'
@@ -108,7 +116,9 @@ try {
       }
       await page.waitForFunction(
         ({ index, levelId, to }) => {
-          const p = JSON.parse(localStorage.getItem('wordtide.progress.1')).games[levelId]?.board[index]
+          const p = (JSON.parse(localStorage.getItem('wordtide.progress.1')!) as SavedProgress).games[levelId]?.board[
+            index
+          ]
           return p && p.x === to.x && p.y === to.y && p.vertical === to.vertical
         },
         { index: i, levelId: number - 1, to },
@@ -127,15 +137,17 @@ try {
   // progress and unrelated positions, even if they last played a new board.
   const before = await page.evaluate(() => {
     const key = 'wordtide.progress.1'
-    const save = JSON.parse(localStorage.getItem(key))
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     save.edition = 'two-letters'
     save.current = 38
     localStorage.setItem(key, JSON.stringify(save))
     return save
   })
   await page.reload()
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('wordtide.progress.1')).edition !== 'two-letters')
-  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  await page.waitForFunction(
+    () => (JSON.parse(localStorage.getItem('wordtide.progress.1')!) as SavedProgress).edition !== 'two-letters',
+  )
+  const after = await page.evaluate(readSave, 'wordtide.progress.1')
   assert.deepEqual(after.solved, before.solved)
   assert.deepEqual(after.readings, before.readings)
   assert.deepEqual(after.games[46], before.games[46])
@@ -146,14 +158,16 @@ try {
   // Keep Dawn even though its opening changed. Breakfast has new words.
   const previous = await page.evaluate(() => {
     const key = 'wordtide.progress.1'
-    const save = JSON.parse(localStorage.getItem(key))
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     save.edition = 'paper-boats'
     localStorage.setItem(key, JSON.stringify(save))
     return save
   })
   await page.reload()
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('wordtide.progress.1')).edition !== 'paper-boats')
-  const updated = await page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  await page.waitForFunction(
+    () => (JSON.parse(localStorage.getItem('wordtide.progress.1')!) as SavedProgress).edition !== 'paper-boats',
+  )
+  const updated = await page.evaluate(readSave, 'wordtide.progress.1')
   assert(previous.games[41] && previous.games[42])
   assert.deepEqual(updated.games[41], previous.games[41])
   assert(!updated.games[42])
@@ -162,15 +176,17 @@ try {
   // journal entries. Positions on a replaced outline should be redealt.
   const prior = await page.evaluate(() => {
     const key = 'wordtide.progress.1'
-    const save = JSON.parse(localStorage.getItem(key))
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     save.edition = 'letters'
     save.current = 15
     localStorage.setItem(key, JSON.stringify(save))
     return save
   })
   await page.reload()
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('wordtide.progress.1')).edition !== 'letters')
-  const current = await page.evaluate(() => JSON.parse(localStorage.getItem('wordtide.progress.1')))
+  await page.waitForFunction(
+    () => (JSON.parse(localStorage.getItem('wordtide.progress.1')!) as SavedProgress).edition !== 'letters',
+  )
+  const current = await page.evaluate(readSave, 'wordtide.progress.1')
   assert.deepEqual(current.games[18], prior.games[18])
   assert(!current.games[15])
   assert.deepEqual(current.solved, prior.solved)

@@ -6,7 +6,7 @@ export const playRows = (level: Level) => (level.openWater || level.stars ? 9 : 
 
 // A link stores two word indices. The shared letter stays put relative to
 // both strips, even when they exchange the across and down directions.
-export function partner(level: Level, index: number, to: Placement) {
+export function partner(level: Pick<Level, 'linked' | 'solution'>, index: number, to: Placement) {
   const pair = level.linked
   if (!pair || !pair.includes(index)) return
   const other = index === pair[0] ? pair[1] : pair[0]
@@ -18,7 +18,7 @@ export function partner(level: Level, index: number, to: Placement) {
   return { index: other, to: { x: to.x + (flip ? dy : dx), y: to.y + (flip ? dx : dy), vertical: !to.vertical } }
 }
 
-export function placed(level: Level, board: Placement[], index: number, to: Placement) {
+export function placed(level: Pick<Level, 'linked' | 'solution'>, board: Placement[], index: number, to: Placement) {
   const next = board.slice()
   next[index] = to
   const pair = partner(level, index, to)

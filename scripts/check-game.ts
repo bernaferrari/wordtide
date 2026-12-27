@@ -1,17 +1,14 @@
+import type { SavedProgress } from '../src/game/progress.ts'
+import type { Pos } from '../src/game/types.ts'
+import { buttons, center, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, type Locator, type Browser } from 'playwright'
 import { build, preview } from 'vite'
 
-async function center(locator) {
-  const box = await locator.boundingBox()
-  assert(box, 'Missing board or tile')
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-}
-
-async function play(browser, url, mobile) {
+async function play(browser: Browser, url: string, mobile: boolean) {
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 850 },
     hasTouch: mobile,
@@ -19,21 +16,21 @@ async function play(browser, url, mobile) {
     deviceScaleFactor: mobile ? 2 : 1,
   })
   page.setDefaultTimeout(45_000)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
   })
-  const button = name => page.getByRole('button', { name, exact: true })
-  const press = locator => (mobile ? locator.tap() : locator.click())
-  const activate = name => press(button(name))
+  const button = buttons(page)
+  const press = (locator: Locator) => (mobile ? locator.tap() : locator.click())
+  const activate = (name: string | RegExp) => press(button(name))
   const guide = page.getByRole('switch', { name: 'Guided play' })
   const motion = page.getByRole('switch', { name: 'Background motion' })
   const dialog = page.getByRole('dialog')
   const highlights = page.locator('.tile.focus-pair')
-  const heading = name => page.getByRole('heading', { name, exact: true }).waitFor()
-  const tile = (word, letter) => page.locator(`[data-word="${word}"] .tile`).nth(word.indexOf(letter))
-  const cell = async (x, y) => {
+  const heading = (name: string | RegExp) => page.getByRole('heading', { name, exact: true }).waitFor()
+  const tile = (word: string, letter: string) => page.locator(`[data-word="${word}"] .tile`).nth(word.indexOf(letter))
+  const cell = async (x: number, y: number) => {
     const grid = await page.getByRole('group', { name: '9 by 9 word puzzle' }).boundingBox()
     assert(grid)
     return { x: grid.x + ((x + 0.5) * grid.width) / 9, y: grid.y + ((y + 0.5) * grid.height) / 9 }
@@ -41,21 +38,21 @@ async function play(browser, url, mobile) {
 
   // A strip rotates independently of its button. Wait only for finite
   // transitions before using the tile as a pointer target.
-  const settle = locator =>
+  const settle = (locator: Locator) =>
     locator.evaluate(async el => {
       const animations = el.getAnimations({ subtree: true })
       await Promise.allSettled(
-        animations.filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished),
+        animations.filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished),
       )
     })
 
   // Use the actual letter positions and native pointer capture, including a
   // continuous touch gesture on mobile. Playwright's touchscreen only taps.
   const cdp = mobile && (await page.context().newCDPSession(page))
-  async function drag(source, destination) {
+  async function drag(source: Locator, destination: Locator | Pos) {
     await settle(page.locator('.board'))
     const from = await center(source)
-    const to = destination.boundingBox ? await center(destination) : destination
+    const to = 'boundingBox' in destination ? await center(destination) : destination
     if (!mobile) {
       await page.mouse.move(from.x, from.y)
       await page.mouse.down()
@@ -63,7 +60,7 @@ async function play(browser, url, mobile) {
       await page.mouse.up()
       return
     }
-    const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const touch = touchEvents(cdp)
     await touch('touchStart', from)
     await touch('touchMove', { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
     await touch('touchMove', to)
@@ -168,17 +165,17 @@ async function play(browser, url, mobile) {
   await activate('Levels')
   await heading('The Letter')
   assert.equal(await dialog.locator('.miniature').count(), 8)
-  assert.match(await dialog.locator('[aria-current="step"]').textContent(), /Early Riser/)
+  assert.match((await dialog.locator('[aria-current="step"]').textContent()) ?? '', /Early Riser/)
   const completed = dialog.locator('[data-solved]')
   assert.equal(await completed.count(), 1)
   assert.equal(await completed.getAttribute('data-level'), '0')
   assert(await completed.getByLabel('Solved').isVisible())
-  const fill = item => item.evaluate(el => getComputedStyle(el).backgroundColor)
+  const fill = (item: Locator) => item.evaluate(el => getComputedStyle(el).backgroundColor)
   assert.notEqual(await fill(completed), await fill(dialog.locator('[data-level="2"]')))
-  async function swipe(from, to) {
+  async function swipe(from: number, to: number) {
     const y = mobile ? 65 : 145
     if (mobile) {
-      const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+      const touch = touchEvents(cdp)
       await touch('touchStart', { x: from, y })
       await touch('touchMove', { x: (from + to) / 2, y })
       await touch('touchMove', { x: to, y })
@@ -264,7 +261,7 @@ async function play(browser, url, mobile) {
   // after the tutorial must be discarded even if the piece counts match.
   await page.evaluate(() => {
     const key = 'wordtide.progress.1'
-    const save = JSON.parse(localStorage.getItem(key))
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     delete save.edition
     save.current = 16
     localStorage.setItem(key, JSON.stringify(save))
@@ -285,13 +282,15 @@ async function play(browser, url, mobile) {
 
 // Isolate the production preview from running dev servers and existing dist files.
 const outDir = await mkdtemp(join(tmpdir(), 'wordtide-test-'))
-const config = { logLevel: 'error', build: { outDir } }
+const config = { logLevel: 'error' as const, build: { outDir } }
 let server, browser
 try {
   await build(config)
   server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } })
   browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
-  for (const mobile of [false, true]) await play(browser, server.resolvedUrls.local[0], mobile)
+  const url = server.resolvedUrls?.local[0]
+  assert(url)
+  for (const mobile of [false, true]) await play(browser, url, mobile)
 } finally {
   await browser?.close()
   await server?.close()

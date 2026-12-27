@@ -1,5 +1,6 @@
+import { buttons, center, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { chromium, type Locator } from 'playwright'
 import { createServer } from 'vite'
 
 // Test the actual board rules and controls in both pointer environments.
@@ -8,7 +9,8 @@ const server = await createServer({
   logLevel: 'error',
 })
 await server.listen()
-const base = 'http://127.0.0.1:' + server.httpServer.address().port
+const base = server.resolvedUrls?.local[0]?.replace(/\/$/, '')
+assert(base)
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90000 })
 try {
   for (const phone of [false, true]) {
@@ -19,13 +21,17 @@ try {
       reducedMotion: 'reduce',
     })
     page.setDefaultTimeout(8000)
-    const errors = []
+    const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     await page.goto(base + '/#hinges/1')
     await page.locator('.hinge-board').waitFor()
     const report = await page.evaluate(async () => {
-      const { hinges } = await import('/src/trials/Hinges.tsx')
-      const { explore, position } = await import('/src/trials/graph.ts')
+      const { hinges }: typeof import('../src/trials/Hinges.tsx') = await import(
+        new URL('/src/trials/Hinges.tsx', location.href).href
+      )
+      const { explore, position }: typeof import('../src/trials/graph.ts') = await import(
+        new URL('/src/trials/graph.ts', location.href).href
+      )
       return hinges.map(trial => {
         const graph = explore(trial, position)
         const bad = graph.states.filter(
@@ -44,23 +50,21 @@ try {
       assert(r.distance >= 2, r.title)
       console.log(phone ? 'Phone' : 'Desktop', r.title, r.states + ' positions, ' + r.distance + ' turns')
     }
-    const click = locator => (phone ? locator.tap() : locator.click())
-    const button = name => page.getByRole('button', { name, exact: true })
+    const click = (locator: Locator) => (phone ? locator.tap() : locator.click())
+    const button = buttons(page)
     // Tap, undo, reset and use a hint. The first puzzle takes two turns.
     const sun = page.getByRole('button', { name: /^SUN,/ })
     await click(sun)
     await click(button('Undo'))
-    assert.match(await sun.getAttribute('aria-label'), /down/)
+    assert.match((await sun.getAttribute('aria-label')) ?? '', /down/)
     await click(sun)
     await click(button('Reset'))
-    assert.match(await sun.getAttribute('aria-label'), /down/)
+    assert.match((await sun.getAttribute('aria-label')) ?? '', /down/)
     // A physical swing follows the finger or mouse, and the keyboard can turn it back.
-    const box = await sun.boundingBox()
-    const x = box.x + box.width / 2
-    const y = box.y + box.height / 2
+    const { x, y } = await center(sun)
     if (phone) {
       const cdp = await page.context().newCDPSession(page)
-      const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+      const touch = touchEvents(cdp)
       await touch('touchStart', { x, y })
       for (let step = 1; step <= 8; step++) await touch('touchMove', { x: x - step * 4, y })
       await touch('touchEnd')
@@ -71,10 +75,10 @@ try {
       await page.mouse.move(x - 32, y, { steps: 8 })
       await page.mouse.up()
     }
-    assert.match(await sun.getAttribute('aria-label'), /across/)
+    assert.match((await sun.getAttribute('aria-label')) ?? '', /across/)
     await sun.focus()
     await page.keyboard.press('Enter')
-    assert.match(await sun.getAttribute('aria-label'), /down/)
+    assert.match((await sun.getAttribute('aria-label')) ?? '', /down/)
     for (let level = 1; level <= 4; level++) {
       if (level > 1) {
         await page.goto(base + '/#hinges/' + level)

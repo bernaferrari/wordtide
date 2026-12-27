@@ -1,10 +1,13 @@
+import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
+declare const window: Window & { sharedImage?: [string, string, number]; copiedBytes?: number }
+
 const game = new URL('../Wordtide.html', import.meta.url).href
 const browser = await chromium.launch({ channel: 'chrome' })
-const errors = []
+const errors: string[] = []
 try {
   const page = await browser.newPage({
     reducedMotion: 'reduce',
@@ -17,24 +20,25 @@ try {
   // Capture the payload locally. No OS share sheet or clipboard writes.
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'canShare', {
-      value: data => location.search.includes('daily') && data.files?.[0]?.type === 'image/png',
+      value: (data: ShareData) => location.search.includes('daily') && data.files?.[0]?.type === 'image/png',
     })
     Object.defineProperty(navigator, 'share', {
-      value: async ({ files }) => {
+      value: async ({ files }: { files: File[] }) => {
         const file = files[0]
-        window.shared = [file.name, file.type, file.size]
+        window.sharedImage = [file.name, file.type, file.size]
         throw new DOMException('Dismissed', 'AbortError')
       },
     })
     Object.defineProperty(navigator, 'clipboard', {
       value: {
-        write: async ([item]) => {
-          window.copied = (await item.getType('image/png')).size
+        write: async ([item]: ClipboardItem[]) => {
+          window.copiedBytes = (await item.getType('image/png')).size
         },
       },
     })
   })
-  const click = name => page.getByRole('button', { name, exact: true }).click()
+  const button = buttons(page)
+  const click = (name: string) => button(name).click()
   const preview = page.locator('.picture-preview img')
   const letters = page.getByRole('switch', { name: 'Show letters' })
   async function solve() {
@@ -44,7 +48,7 @@ try {
     }
     await page.locator('.win').waitFor()
   }
-  async function show(visible) {
+  async function show(visible: boolean) {
     await page.locator('.win .share-result').click()
     await preview.waitFor()
     assert.equal(await letters.getAttribute('aria-checked'), String(visible))
@@ -73,7 +77,7 @@ try {
   const original = await download()
   await click('Copy image')
   await page.getByText('Copied', { exact: true }).waitFor()
-  assert.equal(await page.evaluate(() => window.copied), original.length)
+  assert.equal(await page.evaluate(() => window.copiedBytes), original.length)
   await letters.click()
   assert(!(await download()).equals(original))
   await page.keyboard.press('Escape')
@@ -93,7 +97,7 @@ try {
   await show(false)
   const hidden = await download()
   await page.locator('.share .primary').click()
-  assert.deepEqual(await page.evaluate(() => window.shared), ['Wordtide.png', 'image/png', hidden.length])
+  assert.deepEqual(await page.evaluate(() => window.sharedImage), ['Wordtide.png', 'image/png', hidden.length])
   assert.equal(await page.getByRole('alert').count(), 0)
   await page.locator('.share .close').click()
   await click('Find the other line')

@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { chromium, type Page } from 'playwright'
 import { fileURLToPath } from 'node:url'
+
+declare const window: Window & { copied?: string | null; shared?: string; denyCopy?: boolean }
 
 // Serve the built game under a subpath, wholly inside isolated browser contexts.
 const game = 'https://wordtide.test/games/wordtide/'
 const path = fileURLToPath(new URL('../Wordtide.html', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90000 })
-const errors = []
-const button = (page, name) => page.getByRole('button', { name, exact: true })
-const click = (page, name) => button(page, name).click()
-async function open(url, phone = false) {
+const errors: string[] = []
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
+const click = (page: Page, name: string | RegExp) => button(page, name).click()
+async function open(url: string, phone = false) {
   const page = await browser.newPage({
     reducedMotion: 'reduce',
     hasTouch: phone,
@@ -26,7 +28,7 @@ async function open(url, phone = false) {
   await page.addInitScript(touch => {
     Object.defineProperty(navigator, 'clipboard', {
       value: {
-        writeText: async url => {
+        writeText: async (url: string) => {
           if (window.denyCopy) throw new Error('blocked')
           window.copied = url
         },
@@ -34,7 +36,7 @@ async function open(url, phone = false) {
     })
     if (touch)
       Object.defineProperty(navigator, 'share', {
-        value: async data => {
+        value: async (data: ShareData) => {
           window.shared = data.url
         },
       })
@@ -43,7 +45,7 @@ async function open(url, phone = false) {
   await page.locator('.board').waitFor()
   return page
 }
-async function solve(page) {
+async function solve(page: Page) {
   for (let n = 0; n < 8 && !(await page.locator('.solved').count()); n++) {
     await click(page, 'Hint')
     await click(page, 'Place')
@@ -59,6 +61,7 @@ try {
   await author.getByLabel('Puzzle style').selectOption('Linked Words')
   await click(author, 'Copy link')
   const link = await author.evaluate(() => window.copied)
+  assert(link)
   assert.equal(link.split('#')[0], game)
   assert.match(link, /#play=1\.[A-Za-z0-9_-]+$/)
   await click(author, 'Save')
@@ -78,7 +81,11 @@ try {
   const field = author.getByLabel('Puzzle link', { exact: true })
   const another = await field.inputValue()
   assert.notEqual(another, link)
-  assert(await field.evaluate(e => e.selectionEnd - e.selectionStart === e.value.length))
+  assert(
+    await field.evaluate(
+      e => e instanceof HTMLInputElement && e.selectionStart === 0 && e.selectionEnd === e.value.length,
+    ),
+  )
   await author.keyboard.press('Escape')
   await field.waitFor({ state: 'hidden' })
   await button(author, 'Copy link').waitFor()

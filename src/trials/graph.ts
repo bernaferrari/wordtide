@@ -54,7 +54,7 @@ export function explore<S>(
   return { states, edges, distance, closer, goals, index }
 }
 
-export const position = (state: number[]) => state.join(',')
+export const position = (state: readonly number[]) => state.join(',')
 type Rules = Omit<Trial, 'hint'>
 export function withGraph({ describe, ...rules }: Rules): Trial {
   let graph: ReturnType<typeof explore<number[]>>

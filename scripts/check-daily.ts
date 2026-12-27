@@ -1,3 +1,5 @@
+import type { Level } from '../src/game/types.ts'
+import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -6,7 +8,9 @@ import { analyze, canPlace, samePlacement } from '../src/game/rules.ts'
 import { getHint } from '../src/game/hints.ts'
 import { discoveries, storyGraph } from './story-graph.ts'
 
-const signatures = new Set()
+declare const window: Window & { copied?: string }
+
+const signatures = new Set<string>()
 for (const [i, { level, reverse }] of week.entries()) {
   assert.equal(dayIndex('', new Date(2026, 11, 21 + i)), i)
   assert.equal(dayIndex(dayKey(i)), i)
@@ -17,7 +21,7 @@ for (const [i, { level, reverse }] of week.entries()) {
   assert.equal(storyGraph(level).solutions, reverse ? 2 : 1)
   for (const puzzle of reverse ? [level, reverse] : [level]) {
     assert(analyze(puzzle, puzzle.solution).won)
-    const words = puzzle.line.toUpperCase().match(/[A-Z]+/g)
+    const words = puzzle.line.toUpperCase().match(/[A-Z]+/g) ?? []
     for (const word of puzzle.words) assert.equal(words.filter(w => w === word).length, 1)
     // Keep either interpretation once the player has chosen a subject.
     let board = level.start.slice()
@@ -49,18 +53,19 @@ try {
     Object.defineProperty(navigator, 'share', { value: undefined })
     Object.defineProperty(navigator, 'clipboard', {
       value: {
-        writeText: async text => {
+        writeText: async (text: string) => {
           window.copied = text
         },
       },
     })
   })
   page.setDefaultTimeout(7000)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/*', route => (route.request().url().startsWith(home) ? route.fulfill({ path }) : route.abort()))
-  const click = name => page.getByRole('button', { name, exact: true }).last().tap()
-  const solve = async level => {
+  const button = buttons(page)
+  const click = (name: string | RegExp) => button(name).last().tap()
+  const solve = async (level: Level) => {
     for (let n = 0; n <= level.words.length && !(await page.locator('.solved').count()); n++) {
       await page.keyboard.press('h')
       await page.getByRole('button', { name: 'Place', exact: true }).waitFor()
@@ -90,7 +95,7 @@ try {
       assert.equal(await page.evaluate(() => window.copied), home + '?daily=' + dayKey(id))
       await click('Find the other line')
       await solve(reverse)
-      assert.match(await page.locator('.win .eyebrow').textContent(), /Both lines/)
+      assert.match((await page.locator('.win .eyebrow').textContent()) ?? '', /Both lines/)
     }
   }
   await page.reload()
@@ -101,9 +106,9 @@ try {
   for (const [i, day] of week.entries()) {
     if (!day.reverse) continue
     const line = page.locator('.journal p').nth(i)
-    assert.match(await line.textContent(), new RegExp(day.level.line))
+    assert.match((await line.textContent()) ?? '', new RegExp(day.level.line))
     await line.locator('button').tap()
-    assert.match(await line.textContent(), new RegExp(day.reverse.line))
+    assert.match((await line.textContent()) ?? '', new RegExp(day.reverse.line))
   }
   assert.equal(await page.evaluate(() => localStorage.getItem('wordtide.progress.1')), null)
   assert.deepEqual(errors, [])

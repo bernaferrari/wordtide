@@ -1,3 +1,5 @@
+import type { SavedProgress } from '../src/game/progress.ts'
+import { readSave, buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { books } from '../src/books/catalog.ts'
@@ -12,7 +14,7 @@ try {
     reducedMotion: 'reduce',
     offline: true,
   })
-  const errors = []
+  const errors: string[] = []
   page.on('request', request => {
     if (/^https?:/.test(request.url())) errors.push(request.url())
   })
@@ -21,8 +23,8 @@ try {
     console.error(e.message)
   })
   page.setDefaultTimeout(30000)
-  const btn = name => page.getByRole('button', { name, exact: true })
-  const shot = async name => {
+  const btn = buttons(page)
+  const shot = async (name: string) => {
     if (process.argv.includes('--preview'))
       await page.screenshot({ path: 'test-results/book-' + name + '.jpg', quality: 92 })
   }
@@ -78,7 +80,7 @@ try {
     await btn(pt ? 'Fechar' : 'Close').tap()
     for (const [i, level] of levels.entries()) {
       await page.getByRole('heading', { name: level.title, exact: true }).waitFor()
-      assert(!/TIDE/.test(await page.locator('.guidance').textContent()))
+      assert(!/TIDE/.test(await page.locator('.guidance').innerText()))
       for (let m = 0; m <= level.words.length; m++) {
         await page.keyboard.press('h')
         await btn(pt ? /^Colocar .+ aqui$/ : /^Place .+ here$/).waitFor()
@@ -105,7 +107,7 @@ try {
         assert.equal(await verse.textContent(), level.scripture)
         const credit = win.locator('.translation')
         assert(
-          (await credit.getAttribute('aria-label')).includes(
+          (await credit.getAttribute('aria-label'))?.includes(
             pt ? 'Nova Almeida Atualizada' : 'Christian Standard Bible',
           ),
         )
@@ -113,7 +115,7 @@ try {
           await credit.tap()
           const notice = win.locator('.notice > div')
           assert(await notice.isVisible())
-          assert((await notice.textContent()).includes(pt ? 'Sociedade Bíblica do Brasil' : 'Holman Bible Publishers'))
+          assert((await notice.textContent())?.includes(pt ? 'Sociedade Bíblica do Brasil' : 'Holman Bible Publishers'))
           await credit.tap()
         }
         assert(await verse.isVisible())
@@ -126,7 +128,8 @@ try {
           // current frame rather than jumping to either endpoint.
           await page.emulateMedia({ reducedMotion: 'no-preference' })
           const frames = await summary.evaluate(async button => {
-            const body = button.closest('.passage').querySelector('.passage-body')
+            const body = button.closest('.passage')?.querySelector('.passage-body')
+            if (!(button instanceof HTMLButtonElement) || !body) throw Error('Missing passage switch')
             button.click()
             await new Promise(requestAnimationFrame)
             const turn = body.getAnimations()[0]
@@ -136,7 +139,8 @@ try {
             button.click()
             await Promise.resolve()
             const reverse = body.getAnimations()[0]
-            const from = parseFloat(reverse.effect.getKeyframes()[0].height)
+            if (!(reverse.effect instanceof KeyframeEffect)) throw Error('Missing resize animation')
+            const from = parseFloat(String(reverse.effect.getKeyframes()[0].height))
             await reverse.finished
             return { middle, from }
           })
@@ -159,13 +163,13 @@ try {
         const entries = page.locator('.journal .passage')
         assert.equal(await entries.count(), chapter.pages.length)
         await entries.first().locator('.reference').tap()
-        assert((await entries.first().locator('blockquote').textContent()).startsWith(chapter.pages[0][4]))
+        assert.equal(await entries.first().locator('blockquote').textContent(), chapter.pages[0][4])
       }
     }
     await btn(pt ? 'Jogo livre' : 'Free play').tap()
     await page.reload()
     await menu()
-    assert.equal(await page.locator('[data-solved]').count(), book.chapters.at(-1).pages.length)
+    assert.equal(await page.locator('[data-solved]').count(), book.chapters.at(-1)!.pages.length)
     await btn(pt ? 'Coleções' : 'Collections').tap()
     console.log('Completed', book.title)
   }
@@ -183,7 +187,7 @@ try {
     for (const suffix of book.id === 'genesis-pt' ? ['.48.3', '.48.2', '.48'] : ['.48.2', '.48']) {
       await page.evaluate(
         ({ key, id, suffix }) => {
-          const saved = JSON.parse(localStorage.getItem(key))
+          const saved: SavedProgress = JSON.parse(localStorage.getItem(key)!)
           saved.edition = id + suffix
           saved.current = 15
           localStorage.setItem(key, JSON.stringify(saved))
@@ -194,7 +198,7 @@ try {
       else await page.goto(url.href + '?book=' + book.id)
       await page.getByRole('heading', { name: levels[15].title, exact: true }).waitFor()
       await menu()
-      const upgraded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+      const upgraded = await page.evaluate(readSave, key)
       assert.equal(upgraded.solved.length, 48)
       assert(upgraded.games[39].history.length)
       assert(!upgraded.games[1])
@@ -206,7 +210,7 @@ try {
     }
     await page.evaluate(
       ({ key, edition, board }) => {
-        const saved = JSON.parse(localStorage.getItem(key))
+        const saved: SavedProgress = JSON.parse(localStorage.getItem(key)!)
         const games = Object.fromEntries(Object.entries(saved.games).filter(([k]) => Number(k) < 8))
         games[8] = { board, history: [] }
         localStorage.setItem(
@@ -221,7 +225,7 @@ try {
     await menu()
     await page.keyboard.press('ArrowLeft')
     assert.equal(await page.locator('[data-solved]').count(), 8)
-    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+    const saved = await page.evaluate(readSave, key)
     assert(!saved.games[8])
     assert(!saved.games[7])
     if (book.id === 'genesis-pt') assert(saved.games[0].history.length)

@@ -1,3 +1,5 @@
+import type { Level } from '../src/game/types.ts'
+import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { chapters, levels, otherReadings } from '../src/game/levels.ts'
@@ -14,20 +16,20 @@ try {
     offline: true,
   })
   page.setDefaultTimeout(45_000)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('request', r => {
     if (/^https?:/.test(r.url())) errors.push(r.url())
   })
-  const button = name => page.getByRole('button', { name, exact: true })
-  const click = name => button(name).click()
+  const button = buttons(page)
+  const click = (name: string | RegExp) => button(name).click()
   const dialog = page.getByRole('dialog')
   await page.goto(new URL('../Wordtide.html', import.meta.url).href)
-  assert.match(await page.title(), /^Wordtide\b/)
+  assert.match((await page.title()) ?? '', /^Wordtide\b/)
   assert.equal(await page.locator('.brand').textContent(), 'Wordtide')
-  assert(await page.locator('.brand img').evaluate(img => img.naturalWidth > 0))
+  assert(await page.locator('.brand img').evaluate(img => img instanceof HTMLImageElement && img.naturalWidth > 0))
   await click('Mute sound')
-  async function solve(level) {
+  async function solve(level: Level) {
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('h')
       await button(/^Place \w+ here$/).waitFor()
@@ -102,7 +104,7 @@ try {
       if (!other) continue
       const verse = dialog.locator('.journal p').nth(k)
       await verse.locator('.two-lines').click()
-      assert.equal((await verse.textContent()).trim(), other.line)
+      assert.equal((await verse.textContent())?.trim(), other.line)
       await verse.locator('.two-lines').click()
     }
     assert(await dialog.evaluate(d => d.scrollWidth === d.clientWidth), 'Horizontal overflow in ' + chapter)

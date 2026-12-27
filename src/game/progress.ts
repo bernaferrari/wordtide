@@ -61,6 +61,8 @@ export type Progress = {
   readings?: number[][]
 }
 
+export type SavedProgress = Progress & { edition?: string }
+
 export function puzzleAt(state: Progress, id = state.current): Level {
   // On a replay, break hint ties toward the undiscovered line. The
   // alternative still respects every matching placement already made.
@@ -93,7 +95,7 @@ function loadGame(): Progress {
     solved: [],
   }
   try {
-    const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as (Progress & { edition?: string }) | null
+    const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as SavedProgress | null
     if (!data || !Number.isInteger(data.current) || data.current < 0 || data.current > freeSlot) return initial
     // The original single-chapter books saved their remix in slot 8.
     // Apply later board revisions too, then resume at the new chapter if the book grew.

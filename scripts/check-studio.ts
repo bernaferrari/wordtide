@@ -1,3 +1,5 @@
+import type { Pos } from '../src/game/types.ts'
+import { readSave, buttons, center, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { readFile } from 'node:fs/promises'
@@ -10,14 +12,14 @@ try {
     isMobile: true,
     reducedMotion: 'reduce',
   })
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   page.setDefaultTimeout(7500)
-  const btn = name => page.getByRole('button', { name, exact: true })
-  const tap = name => btn(name).tap()
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('letterdrift.variations.1')))
+  const btn = buttons(page)
+  const tap = (name: string | RegExp) => btn(name).tap()
+  const saved = () => page.evaluate(readSave, 'letterdrift.variations.1')
   const words = () => page.locator('.design .word').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))
-  const solve = async line => {
+  const solve = async (line: string) => {
     for (let i = 0; i < 8; i++) {
       if (await page.locator('.solved').count()) break
       await tap('Hint')
@@ -73,7 +75,7 @@ try {
   for (const [width, height] of screens) {
     await page.setViewportSize({ width, height })
     const problems = await page.locator('.studio').evaluate(d => {
-      const r = sel => d.querySelector(sel).getBoundingClientRect()
+      const r = (sel: string) => d.querySelector(sel)!.getBoundingClientRect()
       const failures = []
       if (d.scrollWidth > d.clientWidth + 1 || r('.design-tools').right > innerWidth) failures.push('horizontal scroll')
       if (r('.studio-actions').bottom > innerHeight + 1) failures.push('actions offscreen')
@@ -95,6 +97,7 @@ try {
   const editor = page.locator('.design .board')
   const rect = await editor.boundingBox()
   const grip = await editor.locator('[data-word="HERE"] .tile').last().boundingBox()
+  assert(grip && rect)
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
   await page.mouse.down()
   await page.mouse.move(rect.x + rect.width * 0.93, rect.y + rect.height * 0.84, { steps: 7 })
@@ -136,7 +139,7 @@ try {
   const file = await download
   assert.equal(file.suggestedFilename(), 'Moonlight.wordtide')
   const data = await readFile(await file.path())
-  assert.equal(JSON.parse(data).line, line)
+  assert.equal(JSON.parse(data.toString()).line, line)
   await page.reload()
   await tap('Levels')
   await tap('Create')
@@ -148,7 +151,7 @@ try {
   await tap('Delete Nightfall')
   await tap('Delete')
   await page.getByText('Save a puzzle in the editor to keep it here.').waitFor()
-  const importPuzzle = buffer =>
+  const importPuzzle = (buffer: Buffer) =>
     page.locator('[type=file]').setInputFiles({ name: 'test.letterdrift', mimeType: 'application/json', buffer })
   await importPuzzle(Buffer.from('{}'))
   await page.getByText('Choose a valid Wordtide puzzle file.').waitFor()
@@ -165,7 +168,7 @@ try {
   // physical touch input, save reload, a turn and a history round trip.
   await tap('Levels')
   await tap('Next chapter')
-  const open = async id => {
+  const open = async (id: number) => {
     await page.locator('[data-level="' + (id - 1) + '"]').tap()
     await page.locator('.dialog').waitFor({ state: 'hidden' })
   }
@@ -180,25 +183,21 @@ try {
   await tap('Levels')
   await open(13)
   const send = await page.context().newCDPSession(page)
-  const dragTouch = async (from, to) => {
-    const touch = (type, ...touchPoints) => send.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const dragTouch = async (from: Pos, to: Pos) => {
+    const touch = touchEvents(send)
     await touch('touchStart', from)
     await touch('touchMove', { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
     await touch('touchMove', to)
     assert.equal(await page.locator('.word.moving').count(), 2)
     await touch('touchEnd')
   }
-  const point = async el => {
-    const r = await el.boundingBox()
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-  }
-  const tile = (name, n) => page.locator('[data-word="' + name + '"] .tile').nth(n)
+  const tile = (name: string, n: number) => page.locator('[data-word="' + name + '"] .tile').nth(n)
   await tile('GROWN', 0).tap()
   let pair = (await saved()).games[12].board
   assert.equal(pair[0].vertical, false)
   assert.equal(pair[1].vertical, true)
   await tap('Undo')
-  await dragTouch(await point(tile('BEARD', 1)), await point(tile('ONE', 2)))
+  await dragTouch(await center(tile('BEARD', 1)), await center(tile('ONE', 2)))
   pair = (await saved()).games[12].board
   assert.deepEqual(pair.slice(0, 2), [
     { x: 5, y: 3, vertical: true },

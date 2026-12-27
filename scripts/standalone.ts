@@ -4,11 +4,16 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve, dirname, extname } from 'node:path'
 import assert from 'node:assert/strict'
 import { csbNotice, naaNotice } from '../src/books/copyright.ts'
-import './check-quotations.mjs'
+import './check-quotations.ts'
 
 const root = resolve('dist')
-const types = { '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }
-async function embed(file) {
+const types: Record<string, string> = {
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.woff2': 'font/woff2',
+}
+async function embed(file: string) {
   const type = types[extname(file)]
   assert(type && file.startsWith(root))
   return 'data:' + type + ';base64,' + (await readFile(file, 'base64'))

@@ -1,3 +1,4 @@
+import { buttons, center, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -6,10 +7,10 @@ import { createServer } from 'vite'
 // A private server keeps this test independent of the developer's open game.
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server.listen()
-const addr = server.httpServer.address()
-const base = 'http://127.0.0.1:' + addr.port
+const base = server.resolvedUrls?.local[0]?.replace(/\/$/, '')
+assert(base)
 const browser = await chromium.launch({ channel: 'chrome' })
-const errors = []
+const errors: string[] = []
 try {
   for (const phone of [false, true]) {
     const page = await browser.newPage({
@@ -20,16 +21,16 @@ try {
     })
     page.on('pageerror', e => errors.push(e.message))
     page.setDefaultTimeout(12000)
-    const button = name => page.getByRole('button', { name, exact: true })
-    const click = async name => (phone ? button(name).tap() : button(name).click())
-    const word = w => button(w + ', loose')
-    const tapWord = async w => (phone ? word(w).tap() : word(w).click())
-    const open = async n => {
+    const button = buttons(page)
+    const click = async (name: string) => (phone ? button(name).tap() : button(name).click())
+    const word = (w: string) => button(w + ', loose')
+    const tapWord = async (w: string) => (phone ? word(w).tap() : word(w).click())
+    const open = async (n: number) => {
       await page.goto(base + '/#currents')
       await page.goto(base + '/#confluence/' + n)
       await page.locator('.confluence-board').waitFor()
     }
-    const join = async (a, b) => {
+    const join = async (a: string, b: string) => {
       await tapWord(a)
       await tapWord(b)
     }
@@ -41,14 +42,12 @@ try {
       }
       await page.getByRole('button', { name: 'Puzzle complete' }).waitFor()
     }
-    const drag = async (from, to) => {
-      const a = await word(from).boundingBox(),
-        b = await word(to).boundingBox()
-      const p = { x: a.x + a.width / 2, y: a.y + a.height / 2 }
-      const q = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    const drag = async (from: string, to: string) => {
+      const p = await center(word(from))
+      const q = await center(word(to))
       if (phone) {
         const cdp = await page.context().newCDPSession(page)
-        const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+        const send = touchEvents(cdp)
         await send('touchStart', p)
         for (let i = 1; i <= 14; i++)
           await send('touchMove', { x: p.x + ((q.x - p.x) * i) / 14, y: p.y + ((q.y - p.y) * i) / 14 })
@@ -75,7 +74,7 @@ try {
     await click('Reset')
     assert(await word('SUN').isVisible())
     await join('SUN', 'FISH')
-    assert.match(await page.locator('.guidance').innerText(), /split SUNFISH/)
+    assert.match((await page.locator('.guidance').innerText()) ?? '', /split SUNFISH/)
     await click('Split SUN and FISH')
     await solve()
     await open(3)
@@ -83,7 +82,7 @@ try {
     await join('SUN', 'FISH')
     await join('MOON', 'LIGHT')
     await click('Hint')
-    assert.match(await page.locator('.guidance').innerText(), /Split/)
+    assert.match((await page.locator('.guidance').innerText()) ?? '', /Split/)
     await click('Place')
     await solve()
     await open(3)

@@ -1,6 +1,6 @@
 import { books, type Book } from './catalog.ts'
 import deals from './deals.json' with { type: 'json' }
-import { layout } from '../game/layouts.ts'
+import { layout } from '../game/layout.ts'
 import type { Level } from '../game/types.ts'
 
 export const library = [{ id: '', title: 'Wordtide', category: 'Story', language: 'en' }, ...books]

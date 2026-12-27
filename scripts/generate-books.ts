@@ -1,19 +1,21 @@
+import type { Level, Placement, Pos } from '../src/game/types.ts'
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
-import { bibleBoards, verifyJourney } from './bible-boards.mjs'
-import { books } from '../src/books/catalog.ts'
-import { layouts, layout } from '../src/game/layouts.ts'
+import { bibleBoards, verifyJourney, type Deal } from './bible-boards.ts'
+import { books, type Step, type Page } from '../src/books/catalog.ts'
+import { layout } from '../src/game/layout.ts'
+import { layouts } from '../src/game/layouts.ts'
 import { verses } from '../src/game/verses.ts'
 import { deal } from '../src/game/deal.ts'
 import { storyGraph } from './story-graph.ts'
-import { code, crosswords, designs, validate } from './generate-layouts.mjs'
+import { code, crosswords, designs, validate } from './generate-layouts.ts'
 import { getHint } from '../src/game/hints.ts'
 import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/rules.ts'
 
 // Same sequence of decisions across translations, with room for the
 // geometry to vary. A shared outline is introduced before an empty pair.
 const introduction = [1, 3, 10, 7, 15, { moves: 4, forks: 3, subtle: 2 }, 28, 44]
-function profile(step) {
+function profile(step: Step): Exclude<Step, number> {
   if (typeof step !== 'number') return step
   assert(layouts[step - 1], 'Unknown story level ' + step)
   const level = { ...verses[step - 1], ...layouts[step - 1] }
@@ -21,29 +23,29 @@ function profile(step) {
   return { moves: loose, forks, solutions, subtle, split: analyze(level, level.solution).groups.length > 1 }
 }
 
-function subsets(ids, n) {
+function subsets(ids: number[], n: number): number[][] {
   if (!n) return [[]]
   return ids.flatMap((i, k) => subsets(ids.slice(k + 1), n - 1).map(rest => [i, ...rest]))
 }
 
 // Combine two independent crosses, leaving a full cell of air between them.
-function pairs(words) {
-  const shapes = []
+function pairs(words: string[]) {
+  const shapes: Placement[][] = []
   const ids = words.map((_, i) => i)
   for (const j of [1, 2, 3]) {
     const a = [0, j],
       b = ids.filter(i => !a.includes(i))
-    const options = indices => crosswords(indices.map(i => words[i]))
+    const options = (indices: number[]) => crosswords(indices.map(i => words[i]))
     for (const left of options(a))
       for (const right of options(b)) {
-        const points = (shape, group) => shape.flatMap((p, i) => cells(words[group[i]], p))
+        const points = (shape: Placement[], group: number[]) => shape.flatMap((p, i) => cells(words[group[i]], p))
         const l = points(left, a),
           r = points(right, b)
         for (let x = -8; x <= 8; x++)
           for (let y = -8; y <= 8; y++) {
             const shifted = r.map(p => ({ x: p.x + x, y: p.y + y }))
             const all = [...l, ...shifted]
-            const bounds = key => Math.max(...all.map(p => p[key])) - Math.min(...all.map(p => p[key]))
+            const bounds = (key: keyof Pos) => Math.max(...all.map(p => p[key])) - Math.min(...all.map(p => p[key]))
             if (
               bounds('x') > 8 ||
               bounds('y') > 8 ||
@@ -66,11 +68,11 @@ function pairs(words) {
   return shapes
 }
 
-function compile(page, index, used, step, positions) {
+function compile(page: Page, index: number, used: Set<bigint>, step: Step, positions?: Deal) {
   const [title, line, pieces] = page
   const words = pieces.split(' ')
   assert.equal(line, line.normalize('NFC'), title)
-  const tokens = line.toUpperCase().match(/\p{L}+/gu)
+  const tokens = line.toUpperCase().match(/\p{L}+/gu) ?? []
   assert.equal(new Set(words).size, words.length, title)
   for (const word of words) {
     assert.match(word, /^[A-ZÀ-ÖØ-Þ]{2,8}$/, title)
@@ -103,7 +105,7 @@ function compile(page, index, used, step, positions) {
     const shapes = goal.split ? pairs(words) : crosswords(words, true)
     candidates = designs(words, shapes, index + 1).slice(0, 240)
   }
-  let best
+  let best: (Candidate & { score: number }) | undefined
   for (const target of candidates) {
     if (best && best.score <= target.cost) break
     if (used.has(target.bits)) continue
@@ -136,7 +138,8 @@ function compile(page, index, used, step, positions) {
   return verify(best, used)
 }
 
-function verify({ level, g, bits }, used) {
+type Candidate = { level: Level; g: ReturnType<typeof storyGraph>; bits: bigint }
+function verify({ level, g, bits }: Candidate, used: Set<bigint>): { g: Candidate['g']; deal: Deal } {
   const { title } = level
   assert(!used.has(bits), title + ' repeats an outline')
   used.add(bits)
@@ -174,12 +177,12 @@ function verify({ level, g, bits }, used) {
   return { g, deal: [level.start.map(code).join(' '), level.solution.map(code).join(' ')] }
 }
 
-const output = {}
+const output: Record<string, Deal[]> = {}
 for (const book of books) {
   assert.match(book.id, /^[a-z][a-z0-9-]+$/)
   assert(!Object.hasOwn(output, book.id), 'Duplicate collection ID')
   console.log(book.title, '· moves / forks / shared / subtle / solutions')
-  const used = new Set()
+  const used = new Set<bigint>()
   for (const chapter of book.chapters) {
     assert(chapter.art >= 0 && chapter.art < 6 && Number.isInteger(chapter.art))
     assert(chapter.pages.length >= 2 && chapter.pages.length === book.chapters[0].pages.length)

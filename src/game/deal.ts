@@ -18,7 +18,7 @@ export function links(words: string[], solution: Placement[]): [number, number][
 
 // Find a deal that leaves every target visible, and enough room between
 // neighboring strips to grab either one. Try the two-word piece first.
-export function deal(level: Level, starters: number[] = level.fixed) {
+export function deal(level: Pick<Level, 'words' | 'solution' | 'linked' | 'fixed'>, starters: number[] = level.fixed) {
   const { words, solution, linked } = level
   const target = new Set(solution.flatMap((p, i) => cells(words[i], p).map(key)))
   const near = new Set([...target].flatMap(margin))

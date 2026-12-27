@@ -1,3 +1,5 @@
+import type { SavedProgress } from '../src/game/progress.ts'
+import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
@@ -31,24 +33,25 @@ const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce', offline: true, hasTouch: true })
   await page.goto(new URL(cut ? '../Wordtide.html?cut' : '../Wordtide.html', import.meta.url).href)
-  const click = name => page.getByRole('button', { name, exact: true }).click()
+  const button = buttons(page)
+  const click = (name: string) => button(name).click()
   await click('Mute sound')
   await page.evaluate(() => document.fonts.ready)
   // Use an almost full journal to exercise long puzzle titles beside checks.
   await page.evaluate(cut => {
     const key = cut ? 'wordtide.cut.1' : 'wordtide.progress.1'
-    const save = JSON.parse(localStorage.getItem(key))
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     save.current = cut ? 11 : 47
     save.solved = Array.from({ length: save.current }, (_, i) => i)
     localStorage.setItem(key, JSON.stringify(save))
   }, cut)
   await page.reload()
   await click('Hint')
-  const check = async (surface, selectors) => {
+  const check = async (surface: string, selectors: string) => {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       const overflow = await page.evaluate(async selectors => {
-        const failures = []
+        const failures: string[] = []
         function check() {
           for (const el of document.querySelectorAll(selectors)) {
             const r = el.getBoundingClientRect()
@@ -66,7 +69,7 @@ try {
               failures.push(el.className + ' ' + el.textContent.trim().slice(0, 36))
           }
         }
-        const chapters = document.querySelectorAll('.chapter-dots button')
+        const chapters = document.querySelectorAll<HTMLButtonElement>('.chapter-dots button')
         if (!chapters.length) check()
         for (const button of chapters) {
           button.click()

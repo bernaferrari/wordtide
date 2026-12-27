@@ -1,11 +1,16 @@
+import type { SavedProgress } from '../src/game/progress.ts'
+import type { Pos } from '../src/game/types.ts'
+import { buttons, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
+declare const window: Window & { finishDrag: () => void }
+
 const url = process.env.WORDTIDE_URL || process.env.LETTERDRIFT_URL || new URL('../Wordtide.html', import.meta.url).href
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
-const failures = []
+const failures: string[] = []
 
-async function play(touch) {
+async function play(touch: boolean) {
   const device = touch ? 'Touch' : 'Mouse'
   const page = await browser.newPage({
     viewport: touch ? { width: 390, height: 844 } : { width: 1366, height: 850 },
@@ -17,11 +22,11 @@ async function play(touch) {
   page.setDefaultTimeout(5000)
   page.on('pageerror', error => failures.push(device + ' ' + error.message))
   const board = page.locator('.board')
-  const button = name => page.getByRole('button', { name, exact: true })
-  const click = name => (touch ? button(name).tap() : button(name).click())
-  const word = name => page.locator('[data-word="' + name + '"]')
+  const button = buttons(page)
+  const click = (name: string | RegExp) => (touch ? button(name).tap() : button(name).click())
+  const word = (name: string) => page.locator('[data-word="' + name + '"]')
   const cdp = touch && (await page.context().newCDPSession(page))
-  const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const send = touchEvents(cdp)
 
   // Coordinates are measured from the centers of zero-based cells. Keep the
   // player's actual contact point independent of the moving letter's center.
@@ -29,16 +34,16 @@ async function play(touch) {
     const box = await board.boundingBox()
     assert(box)
     const cell = box.width / 9
-    return ([x, y]) => ({ x: box.x + (x + 0.5) * cell, y: box.y + (y + 0.5) * cell })
+    return ([x, y]: [number, number]) => ({ x: box.x + (x + 0.5) * cell, y: box.y + (y + 0.5) * cell })
   }
-  async function start(at) {
+  async function start(at: Pos) {
     if (touch) return send('touchStart', at)
     await page.mouse.move(at.x, at.y)
     await page.mouse.down()
   }
-  const move = at => (touch ? send('touchMove', at) : page.mouse.move(at.x, at.y))
+  const move = (at: Pos) => (touch ? send('touchMove', at) : page.mouse.move(at.x, at.y))
   const release = () => (touch ? send('touchEnd') : page.mouse.up())
-  const drag = async (from, to) => {
+  const drag = async (from: Pos, to: Pos) => {
     await start(from)
     await move(to)
     await release()
@@ -48,11 +53,11 @@ async function play(touch) {
       await Promise.allSettled(
         el
           .getAnimations({ subtree: true })
-          .filter(a => a.effect.getComputedTiming().iterations !== Infinity)
+          .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
           .map(a => a.finished),
       )
     })
-  async function check(name, position, note) {
+  async function check(name: string, position: string, note: string) {
     await page.locator('.word.moving').waitFor({ state: 'detached' })
     const actual = await word(name).getAttribute('aria-label')
     if (actual !== name + ', ' + position) failures.push(device + ' ' + note + ' got ' + actual)
@@ -154,7 +159,7 @@ async function play(touch) {
   // should continue from that point instead of jumping to either axis.
   await start(next([6, 1]))
   await move(next([5, 2.5]))
-  const freeze = elapsed =>
+  const freeze = (elapsed: number) =>
     word('CALL').evaluate((el, ms) => {
       const animations = el.getAnimations({ subtree: true }).filter(a => a.id === 'word-turn')
       if (!animations.length) throw new Error('Missing turn')
@@ -162,7 +167,7 @@ async function play(touch) {
         a.pause()
         a.currentTime = ms
       }
-      const r = el.querySelector('.tile:last-child').getBoundingClientRect()
+      const r = el.querySelector('.tile:last-child')!.getBoundingClientRect()
       return [r.x + r.width / 2, r.y + r.height / 2]
     }, elapsed)
   await page.locator('[data-word="CALL"].moving.snapped').waitFor()
@@ -191,16 +196,17 @@ async function play(touch) {
   // Pause an actual turn while the last L is still outside the destination
   // button. Pick it up at its painted center and park it under the pointer.
   const movingLetter = await word('CALL').evaluate(async el => {
+    if (!(el instanceof HTMLElement)) throw Error('Expected a clickable word')
     el.click()
     await new Promise(requestAnimationFrame)
     const turn = el
-      .querySelector('.strip')
+      .querySelector('.strip')!
       .getAnimations()
       .find(a => a.id === 'word-turn')
     if (!turn) throw new Error('Expected CALL to animate into the upper arm')
     turn.pause()
-    turn.currentTime = turn.effect.getTiming().duration * 0.18
-    const letter = el.querySelector('.tile:last-child').getBoundingClientRect()
+    turn.currentTime = Number(turn.effect!.getComputedTiming().duration) * 0.18
+    const letter = el.querySelector('.tile:last-child')!.getBoundingClientRect()
     return { x: letter.x + letter.width / 2, y: letter.y + letter.height / 2 }
   })
   assert(movingLetter.x > next([5.5, 1]).x, 'The moving L must be outside the final column')
@@ -210,7 +216,7 @@ async function play(touch) {
   // the original coordinates at lift, then one that loses capture.
   await page.evaluate(() => {
     const key = 'wordtide.progress.1'
-    const progress = JSON.parse(localStorage.getItem(key))
+    const progress: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     progress.current = 41
     progress.games[41] = {
       history: [],
@@ -228,12 +234,13 @@ async function play(touch) {
   await settle()
   const dawn = await grid()
   const from = dawn([3, 0])
-  const watchLift = async mode => {
+  const watchLift = async (mode: 'stale' | 'lost') => {
     await page.evaluate(mode => {
       window.addEventListener(
         'pointerdown',
         e => {
           const source = e.target
+          if (!source) throw Error('Missing pointer target')
           const pointerId = e.pointerId
           window.finishDrag = () => {
             if (mode === 'stale') {
@@ -276,7 +283,7 @@ async function play(touch) {
   // lower edge. Both can wait below the board without touching a control.
   await page.evaluate(() => {
     const key = 'wordtide.progress.1'
-    const save = JSON.parse(localStorage.getItem(key))
+    const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     save.current = 47
     save.games[47] = {
       history: [],
@@ -306,6 +313,7 @@ async function play(touch) {
   await check('PAPER', 'across from row 11, column 3', 'keep parked position on reload')
   const paper = await word('PAPER').boundingBox()
   const controls = await page.locator('.guidance').boundingBox()
+  assert(paper && controls)
   assert(paper.y + paper.height < controls.y)
   await drag(bottom([4, 10]), bottom([3, 8]))
   await check('PAPER', 'across from row 9, column 2', 'retrieve PAPER')

@@ -1,3 +1,4 @@
+import { buttons, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { directorsCut, otherReadings } from '../src/game/levels.ts'
@@ -12,10 +13,10 @@ try {
     reducedMotion: 'reduce',
   })
   page.setDefaultTimeout(6500)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  const button = name => page.getByRole('button', { name, exact: true })
-  const click = name => button(name).tap()
+  const button = buttons(page)
+  const click = (name: string | RegExp) => button(name).tap()
   const session = await page.context().newCDPSession(page)
   const url = new URL('../Wordtide.html', import.meta.url)
   await page.goto(url.href)
@@ -31,23 +32,14 @@ try {
   for (const [id, level] of directorsCut.entries()) {
     await page.getByRole('heading', { name: level.title, exact: true }).waitFor()
     const grid = await page.locator('.board').boundingBox()
-    const touch = (type, x, y) =>
-      session.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints:
-          x == null
-            ? []
-            : [
-                {
-                  x: grid.x + ((x + 0.5) * grid.width) / 9,
-                  y: grid.y + ((y + 0.5) * grid.height) / 9,
-                },
-              ],
-      })
-    const slide = async (x, y, u, v) => {
+    assert(grid)
+    const send = touchEvents(session)
+    const touch = (type: 'touchStart' | 'touchMove', x: number, y: number) =>
+      send(type, { x: grid.x + ((x + 0.5) * grid.width) / 9, y: grid.y + ((y + 0.5) * grid.height) / 9 })
+    const slide = async (x: number, y: number, u: number, v: number) => {
       await touch('touchStart', x, y)
       await touch('touchMove', u, v)
-      await touch('touchEnd')
+      await send('touchEnd')
     }
     if (process.argv.includes('--preview'))
       await page.screenshot({ path: 'test-results/cut-' + (id + 1) + '.jpg', quality: 90 })
@@ -60,7 +52,7 @@ try {
       await touch('touchMove', 2, id === 0 ? 2 : 3)
       await page.locator('.word.moving.snapped').waitFor()
       assert.equal(await page.locator('.slots rect').count(), 1)
-      await touch('touchEnd')
+      await send('touchEnd')
     }
     if (id === 3) {
       // TAKE in the other seat. Hints should respect this reading.
@@ -71,7 +63,7 @@ try {
     if (id === 7) {
       await slide(8, 6, 3, 4)
       await click('Hint')
-      assert.match(await page.locator('.guidance').textContent(), /BEACH.*REACH/)
+      assert.match((await page.locator('.guidance').textContent()) ?? '', /BEACH.*REACH/)
       await click('Cancel')
       // Slide BEACH clear, restore the shared C the other way around.
       await slide(5, 2, 7, 2)
@@ -87,7 +79,10 @@ try {
       await page.keyboard.press('h')
     }
     await page.getByRole('dialog').waitFor()
-    assert.equal(await page.locator('.poem').getAttribute('aria-label'), id === 3 ? otherReadings[11].line : level.line)
+    assert.equal(
+      await page.locator('.poem').getAttribute('aria-label'),
+      id === 3 ? otherReadings[11]!.line : level.line,
+    )
     if (id === 3)
       assert.equal(await page.locator('[data-word="TAKE"][aria-label*="down from row 2, column 7"]').count(), 1)
     console.log('Solved', level.title)

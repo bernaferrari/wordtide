@@ -1,8 +1,11 @@
+import type { Book } from '../src/books/catalog.ts'
+import type { storyGraph } from './story-graph.ts'
 import assert from 'node:assert/strict'
 
 // These deals preserve the deliberate obstructions and alternative finishes
 // in all six chapters. Coordinates follow the story's start / solution format.
-export const bibleBoards = new Map([
+export type Deal = [start: string, solution: string]
+export const bibleBoards = new Map<string, Deal[][]>([
   [
     'genesis',
     [
@@ -145,7 +148,7 @@ const pacing = [
   [4, 4, 5, 5, 6, 5, 5, 5],
   [5, 4, 5, 5, 6, 6, 7, 7],
 ]
-export function verifyJourney(book, graphs) {
+export function verifyJourney(book: Book, graphs: ReturnType<typeof storyGraph>[]) {
   const pages = book.chapters.flatMap(c => c.pages)
   for (const [title, line, , reference, verse, reflection] of pages) {
     assert(reference && verse && line.trim() && verse.includes(line), title + ' needs a verbatim passage')

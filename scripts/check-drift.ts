@@ -1,5 +1,7 @@
+import { buttons, center, touchEvents } from './browser.ts'
+import type { Trial } from '../src/trials/types.ts'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { chromium, type Locator } from 'playwright'
 import { createServer } from 'vite'
 
 const server = await createServer({
@@ -7,23 +9,23 @@ const server = await createServer({
   logLevel: 'error',
 })
 await server.listen()
-const address = server.httpServer.address()
-const base = 'http://127.0.0.1:' + address.port
+const base = server.resolvedUrls?.local[0]?.replace(/\/$/, '')
+assert(base)
 const browser = await chromium.launch({ channel: 'chrome' })
 
-function same(a, b) {
+function same(a: number[], b: number[]) {
   return a.join(',') === b.join(',')
 }
-function verify(trial, expected) {
+function verify(trial: Trial, expected: number) {
   const queue = [trial.initial]
-  const seen = new Set()
+  const seen = new Set<string>()
   let longest = 0
   for (const state of queue) {
     const id = state.join(',')
     if (seen.has(id)) continue
     seen.add(id)
     let current = state
-    const steps = new Set()
+    const steps = new Set<string>()
     while (!trial.solved(current)) {
       assert(!steps.has(current.join(',')), 'Hint cycle in ' + trial.title)
       steps.add(current.join(','))
@@ -40,13 +42,8 @@ function verify(trial, expected) {
   }
   return [seen.size, longest]
 }
-async function center(locator) {
-  const r = await locator.boundingBox()
-  assert(r)
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-}
 try {
-  const { drift } = await server.ssrLoadModule('/src/trials/Drift.tsx')
+  const { drift } = (await server.ssrLoadModule('/src/trials/Drift.tsx')) as typeof import('../src/trials/Drift.tsx')
   console.log(
     'Drift graphs',
     drift.map((t, i) => verify(t, i + 1)),
@@ -58,11 +55,11 @@ try {
       hasTouch: phone,
       reducedMotion: 'reduce',
     })
-    const errors = []
+    const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     const cdp = phone ? await page.context().newCDPSession(page) : null
-    const click = l => (phone ? l.tap() : l.click())
-    const btn = name => page.getByRole('button', { name, exact: true })
+    const click = (l: Locator) => (phone ? l.tap() : l.click())
+    const btn = buttons(page)
     for (const [i, trial] of drift.entries()) {
       await page.goto(base + '/#drift/' + (i + 1))
       await page.locator('.drift-board').waitFor()
@@ -81,8 +78,7 @@ try {
           // Drag to a live destination with real pointer or touch events.
           const a = await center(source)
           if (phone) {
-            const touch = (type, point) =>
-              cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
+            const touch = touchEvents(cdp)
             await touch('touchStart', a)
             await touch('touchMove', { x: a.x + 10, y: a.y })
             const b = await center(dest)

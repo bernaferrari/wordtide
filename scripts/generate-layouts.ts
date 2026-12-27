@@ -1,39 +1,43 @@
 // Offline compiler for the crossword campaign. Run from the project root:
-//   node --experimental-strip-types scripts/generate-layouts.mjs
+//   node scripts/generate-layouts.ts
 // Add --preview to inspect the layouts without changing the generated file.
 // Add --level=12 to inspect just one puzzle. No random seed is needed.
 import { writeFile } from 'node:fs/promises'
-import { conflicts } from '../src/game/rules.ts'
+import type { Level, Placement, Pos } from '../src/game/types.ts'
+import { layout as board, type Layout } from '../src/game/layout.ts'
+import { conflicts, samePlacement as equal } from '../src/game/rules.ts'
 import { storyGraph } from './story-graph.ts'
 import { verses } from '../src/game/verses.ts'
 import assert from 'node:assert/strict'
 
-const arg = name => process.argv.find(s => s.startsWith('--' + name + '='))?.split('=')[1]
+type Verse = Pick<Level, 'title' | 'line' | 'words'>
+type Target = { solution: Placement[]; bits: bigint; silhouette: bigint; cost: number }
+type Strip = { p: Placement; bits: bigint; buffer: bigint; cx: number; cy: number }
+
+const arg = (name: string) => process.argv.find(s => s.startsWith('--' + name + '='))?.split('=')[1]
 const levelFilter = Number(arg('level'))
 const preview = process.argv.includes('--preview') || levelFilter
 const N = 9
-const cells = (word, { x, y, vertical }) =>
+const cells = (word: string, { x, y, vertical }: Placement) =>
   [...word].map((letter, i) => ({
     x: x + (vertical ? 0 : i),
     y: y + (vertical ? i : 0),
     letter,
   }))
-const code = p => String.fromCharCode(65 + p.x) + (p.y + 1) + (p.vertical ? 'V' : 'H')
-const read = s => s.split(' ').map(t => ({ x: t.charCodeAt(0) - 65, y: Number(t[1]) - 1, vertical: t[2] === 'V' }))
-const equal = (a, b) => a.x === b.x && a.y === b.y && a.vertical === b.vertical
+const code = (p: Placement) => String.fromCharCode(65 + p.x) + (p.y + 1) + (p.vertical ? 'V' : 'H')
 // During construction coordinates can be negative on both axes. This
 // padded stride leaves room to probe either end of an unbounded run.
-const key = (x, y) => y * 32 + x
-const mask = ps => ps.reduce((m, p) => m | (1n << BigInt(p.x + p.y * N)), 0n)
-const valid = p => p.x >= 0 && p.x < N && p.y >= 0 && p.y < N
-const neighbors = ({ x, y }) =>
+const key = (x: number, y: number) => y * 32 + x
+const mask = (ps: Pos[]) => ps.reduce((m, p) => m | (1n << BigInt(p.x + p.y * N)), 0n)
+const valid = (p: Pos) => p.x >= 0 && p.x < N && p.y >= 0 && p.y < N
+const neighbors = ({ x, y }: Pos) =>
   [
     { x: x - 1, y },
     { x: x + 1, y },
     { x, y: y - 1 },
     { x, y: y + 1 },
   ].filter(valid)
-const count = bits => {
+const count = (bits: bigint) => {
   let n = 0
   while (bits) {
     n++
@@ -43,10 +47,7 @@ const count = bits => {
 }
 // These arrangements depend on a particular gesture or story image.
 // Keep them authored. The same geometry checks apply to all 48 boards.
-function board(start, solution, anchor) {
-  return { start: read(start), solution: read(solution), fixed: anchor == null ? [] : [anchor] }
-}
-const composed = {
+const composed: Partial<Record<number, Layout>> = {
   1: board('A1H E3V F9H', 'C3H E3V E6H'),
   2: board('D5H F2H A9H', 'D5H F2V D5V'),
   // Both words turn in place. Either order works.
@@ -124,23 +125,26 @@ const composed = {
 // Make one proposal per meeting between a new word and an existing letter.
 // Keeping coordinates relative to one fixed word removes translations from
 // the search. The transpose then accounts for its other possible direction.
-function crosswords(words, allowCycles = false) {
-  const seen = new Set()
-  const result = []
+function crosswords(words: string[], allowCycles = false) {
+  const seen = new Set<string>()
+  const result: Placement[][] = []
   const root = words.reduce((a, w, i) => (w.length > words[a].length ? i : a), 0)
-  const board = new Map()
-  const placed = Array(words.length).fill(null)
+  const board = new Map<number, Placement & { letter: string; crossed?: boolean }>()
+  const placed = Array<Placement | null>(words.length).fill(null)
   const start = { x: 0, y: 0, vertical: false }
   placed[root] = start
   for (const p of cells(words[root], start)) board.set(key(p.x, p.y), { ...p, vertical: false })
-  function visit(left, x0, x1, y0, y1) {
+  function visit(left: number, x0: number, x1: number, y0: number, y1: number) {
     if (!left) {
       // A diagonal-only touch makes the silhouette branch at a point.
       for (const k of board.keys()) {
         if (board.has(k + 32)) continue
         if ((board.has(k + 31) && !board.has(k - 1)) || (board.has(k + 33) && !board.has(k + 1))) return
       }
-      const shape = placed.map(p => ({ ...p, x: p.x - x0, y: p.y - y0 }))
+      const shape = placed.map(p => {
+        assert(p)
+        return { ...p, x: p.x - x0, y: p.y - y0 }
+      })
       result.push(
         shape,
         shape.map(p => ({ x: p.y, y: p.x, vertical: !p.vertical })),
@@ -215,16 +219,17 @@ function crosswords(words, allowCycles = false) {
 }
 
 // Cache every straight run of a given length and its one-cell buffer.
-const stripCache = new Map()
-function strips(length) {
-  if (stripCache.has(length)) return stripCache.get(length)
-  const all = []
+const stripCache = new Map<number, Strip[]>()
+function strips(length: number) {
+  const cached = stripCache.get(length)
+  if (cached) return cached
+  const all: Strip[] = []
   for (const vertical of [false, true])
     for (let y = 0; y < N; y++)
       for (let x = 0; x < N; x++) {
         const p = { x, y, vertical }
         const points = cells('x'.repeat(length), p)
-        if (!valid(points.at(-1))) continue
+        if (!valid(points[length - 1])) continue
         const bits = mask(points)
         all.push({
           p,
@@ -238,17 +243,17 @@ function strips(length) {
   return all
 }
 
-const used = new Set()
-const center = (points, axis) => points.reduce((sum, p) => sum + p[axis], 0) / points.length
+const used = new Set<bigint>()
+const center = (points: Pos[], axis: keyof Pos) => points.reduce((sum, p) => sum + p[axis], 0) / points.length
 // Rank silhouettes by visual balance and density. Later puzzles may shift
 // one cell off center when doing so leaves more room around the loose words.
-function designs(words, shapes, number) {
-  const offsets = size => {
+function designs(words: string[], shapes: Placement[][], number: number) {
+  const offsets = (size: number) => {
     const mid = (N - size) / 2
     const bound = number >= 18 && Number.isInteger(mid) && size > 4 ? 1 : 0.5
     return Array.from({ length: N - size + 1 }, (_, i) => i).filter(i => Math.abs(i - mid) <= bound)
   }
-  const targets = []
+  const targets: Target[] = []
   for (const shape of shapes) {
     const ps = shape.map((p, i) => cells(words[i], p))
     const all = ps.flat()
@@ -284,7 +289,7 @@ function designs(words, shapes, number) {
 
 // Arrange the unplaced words in the negative space around the silhouette.
 // Beam search keeps the most legible, evenly distributed partial layouts.
-function stage(words, target, number, seated) {
+function stage(words: string[], target: Target, number: number, seated: number) {
   const { solution, bits } = target
   const indices = words
     .map((_, i) => i)
@@ -293,7 +298,8 @@ function stage(words, target, number, seated) {
   // The first empty board in the attic has one turn.
   const firstEmpty = number === 17
   const desiredTurns = firstEmpty ? 1 : Math.min(indices.length - 1, Math.floor((number + 3) / 10) + 1)
-  const start = Array(words.length).fill(null)
+  // Each unseated index is overwritten as its strip enters the beam.
+  const start = solution.slice()
   let base = 0,
     buffer = 0n
   if (seated !== -1) {
@@ -336,11 +342,7 @@ function stage(words, target, number, seated) {
     }
     if (!next.length) return null
     next.sort((a, b) => a.rank - b.rank)
-    beam = next.slice(0, 65)
-    for (const b of beam) {
-      b.start = b.start.slice()
-      b.start[i] = b.s.p
-    }
+    beam = next.slice(0, 65).map(b => ({ ...b, start: b.start.with(i, b.s.p) }))
   }
   let best = null
   for (const b of beam) {
@@ -353,12 +355,12 @@ function stage(words, target, number, seated) {
 // Shape a few key discoveries without changing the rules. On the train,
 // two words can trade places. Shortcut brings that idea back with no
 // false openings.
-const openings = {
+const openings: Partial<Record<number, { seat: string; falseStarts: number; solutions: number }>> = {
   12: { seat: 'TRAIN', falseStarts: 1, solutions: 2 },
   15: { seat: 'EVEN', falseStarts: 0, solutions: 2 },
 }
 
-function makeLayout(verse, number) {
+function makeLayout(verse: Verse, number: number) {
   if (composed[number]) return composed[number]
   const words = verse.words
   const plain = crosswords(words)
@@ -388,10 +390,10 @@ function makeLayout(verse, number) {
   return best
 }
 
-function validate({ words }, { start, solution, fixed }) {
+function validate({ words }: Pick<Level, 'words'>, { start, solution, fixed }: Layout) {
   let occupied = 0n,
     free = 0n
-  const grid = new Map()
+  const grid = new Map<number, string>()
   for (const [i, p] of solution.entries()) {
     const ps = cells(words[i], p)
     assert(ps.every(valid))
@@ -443,10 +445,10 @@ function validate({ words }, { start, solution, fixed }) {
   return words.join('').length - grid.size - (words.length - 1)
 }
 
-function show(verse, layout, n) {
+function show(verse: Verse, layout: Layout, n: number) {
   const { words, title } = verse
   const { start, solution, fixed } = layout
-  const grid = Array.from({ length: N }, () => Array(N).fill('·'))
+  const grid = Array.from({ length: N }, () => Array<string>(N).fill('·'))
   for (const [i, p] of solution.entries()) for (const c of cells(words[i], p)) grid[c.y][c.x] = '□'
   for (const [i, p] of start.entries()) for (const c of cells(words[i], p)) grid[c.y][c.x] = c.letter
   console.log(n, title, words.join(' '), fixed)
@@ -478,22 +480,8 @@ if (import.meta.main) {
     console.log('No clean solution for', missing)
     process.exitCode = 1
   } else if (!preview) {
-    const file = `// Generated by scripts/generate-layouts.mjs. Coordinates run from A1 to I9.
-import type { Placement } from './types.ts'
-
-type Layout = { start: Placement[]; solution: Placement[]; fixed: number[] }
-
-function parse(codes: string): Placement[] {
-  return codes.split(' ').map(t => ({
-    x: t.charCodeAt(0) - 65,
-    y: Number(t[1]) - 1,
-    vertical: t[2] === 'V',
-  }))
-}
-
-export function layout(start: string, solution: string, fixed?: number): Layout {
-  return { start: parse(start), solution: parse(solution), fixed: fixed == null ? [] : [fixed] }
-}
+    const file = `// Generated by scripts/generate-layouts.ts. Coordinates run from A1 to I9.
+import { layout, type Layout } from './layout.ts'
 
 export const layouts: Layout[] = [
 ${rendered.join('\n')}

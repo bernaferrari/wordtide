@@ -1,13 +1,15 @@
+import { explore, position } from '../src/trials/graph.ts'
+import { mix } from '../src/trials/mix.ts'
+import type { Trial } from '../src/trials/types.ts'
+import type { GraphReport } from './graph-report.ts'
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { createServer } from 'vite'
+import { createServer, transformWithOxc } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, watch: null, hmr: false }, logLevel: 'error' })
 try {
-  const { explore, position } = await server.ssrLoadModule('/src/trials/graph.ts')
-  const { mix } = await server.ssrLoadModule('/src/trials/mix.ts')
   const names = ['Drift', 'Confluence', 'Hinges']
-  const groups = await Promise.all(
+  const groups: Trial[][] = await Promise.all(
     names.map(async name => (await server.ssrLoadModule('/src/trials/' + name + '.tsx'))[name.toLowerCase()]),
   )
   assert.deepEqual(
@@ -15,8 +17,8 @@ try {
     [4, 4, 4],
   )
   assert.equal(new Set(mix.map(position)).size, 12)
-  const data = []
-  const signatures = new Set()
+  const data: GraphReport[] = []
+  const signatures = new Set<string>()
   for (const [family, index] of mix) {
     const trial = groups[family][index]
     // Test all physical layouts, including either half of a compound being
@@ -46,10 +48,7 @@ try {
       signatures.add(key)
     }
     const routes = g.states.map(() => 0)
-    for (const i of g.states
-      .keys()
-      .toArray()
-      .sort((a, b) => g.distance[a] - g.distance[b])) {
+    for (const i of Array.from(g.states.keys()).sort((a, b) => g.distance[a] - g.distance[b])) {
       routes[i] = g.distance[i] === 0 ? 1 : g.closer[i].reduce((sum, n) => sum + routes[n], 0)
     }
     data.push({
@@ -88,14 +87,19 @@ try {
   )
   if (process.argv.includes('--report')) {
     const html = await readFile(new URL('./graph-report.html', import.meta.url), 'utf8')
-    await mkdir('test-results', { recursive: true })
-    await writeFile(
-      'test-results/Currents.html',
-      html.replace(
+    const source = await readFile(new URL('./graph-report.ts', import.meta.url), 'utf8')
+    const { code } = await transformWithOxc(source, 'graph-report.ts')
+    const report = html
+      .replace(
+        '<script type="module" src="./graph-report.ts"></script>',
+        () => '<script type="module">' + code + '</script>',
+      )
+      .replace(
         /(<script id="data" type="application\/json">)\s*\[\]\s*/,
-        (_, start) => start + JSON.stringify(data).replaceAll('<', '\\u003c'),
-      ),
-    )
+        (_, start: string) => start + JSON.stringify(data).replaceAll('<', '\\u003c'),
+      )
+    await mkdir('test-results', { recursive: true })
+    await writeFile('test-results/Currents.html', report)
   }
 } finally {
   await server.close()

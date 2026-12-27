@@ -1,3 +1,4 @@
+import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
@@ -11,10 +12,10 @@ try {
     reducedMotion: 'reduce',
   })
   page.setDefaultTimeout(7500)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  const btn = name => page.getByRole('button', { name, exact: true })
-  const tap = name => btn(name).tap()
+  const btn = buttons(page)
+  const tap = (name: string | RegExp) => btn(name).tap()
   const story = () => page.evaluate(() => localStorage.getItem('wordtide.progress.1'))
   await page.goto(new URL('../Wordtide.html', import.meta.url).href)
   await tap('Hint')
@@ -36,7 +37,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height })
     const fits = await page.locator('.current-map').evaluate(el => {
-      const r = s => el.querySelector(s).getBoundingClientRect()
+      const r = (s: string) => el.querySelector(s)!.getBoundingClientRect()
       return (
         r('.play-mix').bottom <= innerHeight + 1 &&
         [...el.querySelectorAll('nav button')].every(b => b.getBoundingClientRect().right <= innerWidth + 1)
@@ -62,7 +63,7 @@ try {
     const title = await page.locator('h1').innerText()
     titles.add(title)
     const problems = await page.locator('.trial-play').evaluate(el => {
-      const box = selector => el.querySelector(selector).getBoundingClientRect()
+      const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect()
       const b = box('.trial-board'),
         bar = box('.toolbar')
       return [

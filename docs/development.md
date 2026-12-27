@@ -2,7 +2,7 @@
 
 [Back to the game](../README.md) · [Puzzle design](#puzzle-design) · [New collections](#adding-a-collection) · [Browser tests](#browser-tests)
 
-Wordtide is a React and TypeScript app built with Vite. All game logic runs in the browser. You can work on puzzles, run the solver, and build a playable game without a backend.
+Wordtide uses React and Vite. The app, puzzle generators, offline builder, and browser tests share a strict TypeScript configuration. All game logic runs in the browser. You can work on puzzles, run the solver, and build a playable game without a backend.
 
 ## Start a checkout
 
@@ -48,9 +48,11 @@ npm test
 npm run portable
 ```
 
+Run `npm run typecheck` to check the app and scripts together. Both `npm test` and `npm run build` run this check. Node.js 24 executes the TypeScript scripts directly, so use explicit `.ts` extensions, type-only imports, and erasable types. Vite compiles the React components and the [interactive graph report](../scripts/graph-report.ts).
+
 Oxlint treats warnings as errors. Use `npm run format` to apply Oxfmt. The main test suite covers placement rules, hints, input, free play, editor layouts, and collection integrity.
 
-`npm run build` type-checks the app and writes a static site to `dist/`. Use `npm run preview` to serve it locally. `npm run portable` also runs the [quotation checks](../scripts/check-quotations.mjs) and [embeds](../scripts/standalone.mjs) the assets and copyright notices in [Wordtide.html](../Wordtide.html). Regenerate and commit that file when the shipped game changes.
+`npm run build` writes a static site to `dist/`. Use `npm run preview` to serve it locally. `npm run portable` also runs the [quotation checks](../scripts/check-quotations.ts) and [embeds](../scripts/standalone.ts) the assets and copyright notices in [Wordtide.html](../Wordtide.html). Regenerate and commit that file when the shipped game changes.
 
 ### Sharing puzzles
 
@@ -66,8 +68,8 @@ The player learns one rule about crossings. The puzzle designer gets to decide w
 
 ### Change a story board
 
-1. Edit the sentence and pieces in [verses.ts](../src/game/verses.ts). For a particular silhouette or opening position, see the `composed` entries in [generate-layouts.mjs](../scripts/generate-layouts.mjs).
-2. Run `npm run layouts -- --preview` to print the boards without saving. The generator looks for clean crossings and room for the loose words. Coordinates run from A1 to I9. For example, `C3H` means start at C3 and run across.
+1. Edit the sentence and pieces in [verses.ts](../src/game/verses.ts). For a particular silhouette or opening position, see the `composed` entries in [generate-layouts.ts](../scripts/generate-layouts.ts).
+2. Run `npm run layouts -- --preview` to print the boards without saving. The generator looks for clean crossings and room for the loose words. The [layout parser](../src/game/layout.ts) reads the same coordinates for the story, collections, and daily puzzles. Coordinates run from A1 to I9. For example, `C3H` means start at C3 and run across.
 3. Run `npm run layouts` to regenerate [layouts.ts](../src/game/layouts.ts), then `npm run story:report` to compare decisions and solutions with the full story and the director’s cut.
 4. Run `npm test` and play the board. Check the tempting wrong move, recovery with a hint, and any alternate finish.
 
@@ -96,10 +98,10 @@ For the prototypes, `npm run test:graphs` verifies reachability and hints. Run `
 1. Register a `Book` in [catalog.ts](../src/books/catalog.ts). Choose a stable ID for links and saves, language (`en` or `pt-BR`), category, and title. Give each chapter a sky from 0 through 5 and an optional illustration. Use the same number of pages per chapter.
 2. Each page starts with a title, reveal text, and space-separated uppercase pieces. Every piece must appear exactly once in the line. The optional remaining fields hold a reference, full verse, and separate reflection. See [bible.ts](../src/books/bible.ts) for deriving contiguous excerpts from a local translation.
 3. Use the shared eight-step introduction or set a chapter’s `progression`. A number borrows a story puzzle’s profile. A step such as `{ moves: 4, forks: 3, solutions: 2 }` requests four moves, roughly three pieces with competing destinations, and two finishes. For a split larger than two pairs, give the step `split: true` and an `outline` with one coordinate per piece.
-4. Run `npm run books`. The [compiler](../scripts/generate-books.mjs) scores layouts, checks moves and solutions, and verifies hint paths before writing [deals.json](../src/books/deals.json). For automatically generated layouts it allows one fork of variation. If the search fails, try different words.
+4. Run `npm run books`. The [compiler](../scripts/generate-books.ts) scores layouts, checks moves and solutions, and verifies hint paths before writing [deals.json](../src/books/deals.json). For automatically generated layouts it allows one fork of variation. If the search fails, try different words.
 5. Keep published page order stable. If a revision changes pieces or positions, update [bookRevisions](../src/game/progress.ts) so returning players keep their journal and compatible boards. Run `npm test`, `npm run portable`, and `npm run test:books`.
 
-The [Bible boards](../scripts/bible-boards.mjs) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. Levels 30, 37, and 45 require setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
+The [Bible boards](../scripts/bible-boards.ts) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. Levels 30, 37, and 45 require setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
 
 ## Browser tests
 

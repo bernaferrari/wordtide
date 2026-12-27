@@ -1,5 +1,8 @@
+import type { SavedProgress } from '../src/game/progress.ts'
+import type { Placement } from '../src/game/types.ts'
+import { center, readSave, buttons, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { chromium, type Locator } from 'playwright'
 
 const target = new URL(
   process.env.WORDTIDE_URL || process.env.LETTERDRIFT_URL || new URL('../Wordtide.html', import.meta.url),
@@ -8,7 +11,7 @@ target.searchParams.set('variations', '1')
 const url = target.href
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 
-async function play({ touch, firstMapOnly = false }) {
+async function play({ touch, firstMapOnly = false }: { touch: boolean; firstMapOnly?: boolean }) {
   const page = await browser.newPage({
     viewport: touch ? { width: 390, height: 844 } : { width: 1366, height: 850 },
     isMobile: touch,
@@ -17,38 +20,39 @@ async function play({ touch, firstMapOnly = false }) {
     offline: url.startsWith('file:'),
   })
   page.setDefaultTimeout(10_000)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  const press = el => (touch ? el.tap() : el.click())
-  const button = name => page.getByRole('button', { name, exact: true })
-  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('letterdrift.variations.1')))
+  const press = (el: Locator) => (touch ? el.tap() : el.click())
+  const button = buttons(page)
+  const save = () => page.evaluate(readSave, 'letterdrift.variations.1')
   const dialog = page.getByRole('dialog')
   const board = page.locator('.board')
   const cdp = touch && (await page.context().newCDPSession(page))
 
-  async function open(id) {
+  async function open(id: number) {
     await press(page.locator(`[data-level="${id}"]`))
     await dialog.waitFor({ state: 'hidden' })
-    await page.waitForFunction(id => JSON.parse(localStorage.getItem('letterdrift.variations.1')).current === id, id)
+    await page.waitForFunction(
+      id => (JSON.parse(localStorage.getItem('letterdrift.variations.1')!) as SavedProgress).current === id,
+      id,
+    )
   }
-  async function letter(word, char) {
-    const box = await board.locator(`[data-word="${word}"] .tile`).nth(word.indexOf(char)).boundingBox()
-    assert(box, 'Missing ' + char + ' in ' + word)
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  async function letter(word: string, char: string) {
+    return center(board.locator(`[data-word="${word}"] .tile`).nth(word.indexOf(char)))
   }
-  async function join(word, char, anchor = 'TEN') {
+  async function join(word: string, char: string, anchor = 'TEN') {
     await board.evaluate(async el => {
       await Promise.allSettled(
         el
           .getAnimations({ subtree: true })
-          .filter(a => a.effect.getComputedTiming().iterations !== Infinity)
+          .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
           .map(a => a.finished),
       )
     })
     const from = await letter(word, char)
     const to = await letter(anchor, char)
     if (touch) {
-      const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+      const send = touchEvents(cdp)
       await send('touchStart', from)
       await send('touchMove', { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
       await send('touchMove', to)
@@ -95,7 +99,7 @@ async function play({ touch, firstMapOnly = false }) {
   // WHEN can cross TEN at either E or N. The alternate E crossing must
   // survive a drop and save without being moved into the original outline.
   const [lost, when, ten] = water.games[5].board
-  const cell = (p, i) => [p.x + (p.vertical ? 0 : i), p.y + (p.vertical ? i : 0)]
+  const cell = (p: Placement, i: number) => [p.x + (p.vertical ? 0 : i), p.y + (p.vertical ? i : 0)]
   assert.deepEqual(cell(lost, 3), cell(ten, 0))
   assert.deepEqual(cell(when, 2), cell(ten, 1))
 
@@ -107,7 +111,7 @@ async function play({ touch, firstMapOnly = false }) {
   assert.deepEqual(words, ['TAKE', 'SAME', 'TRAIN', 'ENDS'])
   assert.equal(await page.locator('.star-point').count(), 3)
 
-  async function checkStars(count) {
+  async function checkStars(count: number) {
     await page.waitForFunction(n => document.querySelectorAll('.star-point.lit').length === n, count)
     if (count === 3) return
     assert.equal(await dialog.count(), 0)
@@ -130,7 +134,8 @@ async function play({ touch, firstMapOnly = false }) {
 
   // A saved crossing should light up immediately when returning to the puzzle.
   await page.waitForFunction(
-    () => JSON.parse(localStorage.getItem('letterdrift.variations.1')).games[11]?.history.length === 1,
+    () =>
+      (JSON.parse(localStorage.getItem('letterdrift.variations.1')!) as SavedProgress).games[11]?.history.length === 1,
   )
   const partial = (await save()).games[11].board
   await page.reload()

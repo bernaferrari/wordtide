@@ -1,10 +1,11 @@
+import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
 const url = process.env.WORDTIDE_URL || process.env.LETTERDRIFT_URL || new URL('../Wordtide.html', import.meta.url).href
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 
-async function play(reduce) {
+async function play(reduce: boolean) {
   const page = await browser.newPage({
     viewport: reduce ? { width: 390, height: 844 } : { width: 1366, height: 850 },
     isMobile: reduce,
@@ -13,11 +14,11 @@ async function play(reduce) {
     reducedMotion: reduce ? 'reduce' : 'no-preference',
   })
   page.setDefaultTimeout(20_000)
-  const errors = []
+  const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  const button = name => page.getByRole('button', { name, exact: true })
-  const activate = name => (reduce ? button(name).tap() : button(name).click())
-  const heading = name => page.getByRole('heading', { name, exact: true }).waitFor()
+  const button = buttons(page)
+  const activate = (name: string | RegExp) => (reduce ? button(name).tap() : button(name).click())
+  const heading = (name: string | RegExp) => page.getByRole('heading', { name, exact: true }).waitFor()
   const checkReduced = async () => {
     if (reduce)
       assert.deepEqual(
@@ -25,7 +26,9 @@ async function play(reduce) {
           document
             .getAnimations()
             .filter(a => a.playState === 'running')
-            .map(a => a.animationName || a.transitionProperty || a.effect.target?.className || a.id),
+            .map(a =>
+              a instanceof CSSAnimation ? a.animationName : a instanceof CSSTransition ? a.transitionProperty : a.id,
+            ),
         ),
         [],
       )
@@ -46,7 +49,7 @@ async function play(reduce) {
     const animated = await sky.evaluate(el =>
       el
         .getAnimations({ subtree: true })
-        .some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity),
+        .some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity),
     )
     assert.equal(animated, !reduce && !still)
     await page.getByRole('dialog').waitFor()
@@ -61,7 +64,7 @@ async function play(reduce) {
         !document.querySelector('dialog[open]') &&
         !document
           .getAnimations()
-          .some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity),
+          .some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity),
     )
     assert.equal(await page.getByRole('group', { name: '9 by 9 word puzzle' }).count(), 1)
     assert.equal(await sky.count(), 0)
@@ -126,6 +129,7 @@ async function play(reduce) {
       }
       const start = center()
       const cell = joint.getBoundingClientRect().width
+      if (!(el instanceof HTMLElement)) throw Error('Expected a clickable word')
       el.click()
       await new Promise(requestAnimationFrame)
       const animations = el.getAnimations({ subtree: true })
