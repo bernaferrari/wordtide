@@ -2,7 +2,7 @@ import { colorClass } from './game/tones'
 import { portuguese } from './books'
 import { t } from './books/copy'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent, Ref, ReactNode } from 'react'
 import { partner, playRows } from './game/pieces'
 import { Anchor, Link2 } from 'lucide-react'
 import { Contour } from './Contour'
@@ -30,6 +30,9 @@ type Props = {
   blocked: boolean
   editing?: boolean
   design?: Level
+  marks?: ReadonlyMap<string, ReactNode>
+  allowSwapKey?: boolean
+  keepColors?: boolean
 }
 
 function at(p: Pos): CSSProperties {
@@ -55,6 +58,9 @@ export function Board({
   blocked,
   editing,
   design,
+  marks,
+  allowSwapKey,
+  keepColors,
 }: Props) {
   const grid = useRef<HTMLDivElement>(null)
   const gesture = useRef<
@@ -191,6 +197,7 @@ export function Board({
     }
     if (index < 0) return
     if (level.fixed.includes(index)) {
+      if (marks) return onMessage(portuguese ? 'Esta peça fica no lugar.' : 'This piece stays in place.')
       onMessage(
         portuguese
           ? level.words[index] + ' está fixa. Mova as outras palavras.'
@@ -198,6 +205,7 @@ export function Board({
       )
       return
     }
+    setPicked(undefined)
     e.currentTarget.setPointerCapture(e.pointerId)
     const swaps = swapTargets(level, board, index)
     gesture.current = {
@@ -220,7 +228,9 @@ export function Board({
     const visible = visibleSlots(level, board)
     const seats = slotsFor(level, index).filter(to => visible.includes(to))
     const exchanges =
-      editing || level.openWater || level.stars ? [] : swaps.filter(i => seats.some(to => samePlacement(to, board[i])))
+      editing || level.openWater || level.stars || (level.voyage && !guided)
+        ? []
+        : swaps.filter(i => seats.some(to => samePlacement(to, board[i])))
     setHeld({ index, from: board[index], targets: gesture.current.targets, exchanges, level, guided })
   }
 
@@ -296,7 +306,13 @@ export function Board({
       handoff.current = capture(index, active.pivot, 145)
     }
     if (!valid) {
-      onMessage(t('Cross the words at matching letters.'))
+      onMessage(
+        marks
+          ? portuguese
+            ? 'Cruze símbolos iguais.'
+            : 'Cross matching symbols.'
+          : t('Cross the words at matching letters.'),
+      )
       playSound('error')
     } else if (!samePlacement(target, board[index])) {
       onMove({ index, to: target, swap })
@@ -305,8 +321,33 @@ export function Board({
     }
   }
 
+  const [picked, setPicked] = useState<{ board: Placement[]; index: number }>()
+  const first = picked?.board === board ? picked.index : undefined
+
   function key(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (blocked || gesture.current || level.fixed.includes(index)) return
+    if (e.key === 'Escape') setPicked(undefined)
+    if (
+      e.key.toLowerCase() === 's' &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.repeat &&
+      (level.voyage || allowSwapKey)
+    ) {
+      e.preventDefault()
+      if (first === undefined) {
+        setPicked({ board, index })
+        onMessage(portuguese ? 'Use S na outra palavra para trocar.' : 'Press S on another word to swap.')
+      } else {
+        setPicked(undefined)
+        if (first === index) return
+        if (!swapTargets(level, board, first).includes(index))
+          onMessage(portuguese ? 'Essas palavras não podem ser trocadas.' : 'Those words cannot trade places.')
+        else onMove({ index: first, to: board[index], swap: index })
+      }
+      return
+    }
     const delta = directions[e.key]
     if (delta) {
       e.preventDefault()
@@ -326,9 +367,16 @@ export function Board({
   const pair = level.linked ?? design?.linked
   const pivot = pair && tiles[pair[0]].find(p => tiles[pair[1]].some(c => sameCell(p, c)))
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
+  const glyph = (letter: string) => marks?.get(letter) ?? letter
   const guided =
-    !!guide || !!hint || !!level.custom || !!level.openWater || !!level.stars || !!level.fog || !!level.linked
-  const outline = hint ?? guide?.outline
+    !!guide ||
+    !!hint ||
+    !!level.custom ||
+    !!level.openWater ||
+    !!level.stars ||
+    (!level.voyage && (!!level.fog || !!level.linked))
+  const exchange = hint?.swap !== undefined ? hint : null
+  const outline = exchange ? null : (hint ?? guide?.outline)
   const otherHint = outline && partner(level, outline.index, outline.to)
   const guidance = !held && !outline ? guide : null
   // A turning or sliding word may cover its own destination with a
@@ -359,7 +407,7 @@ export function Board({
             ? 'Puzzle layout'
             : playRows(level) > 9
               ? t('9 by 9 word puzzle with two extra rows below for loose words')
-              : '9 by 9 word puzzle'
+              : t('9 by 9 word puzzle')
         }
         onPointerDown={start}
         onContextMenu={e => e.preventDefault()}>
@@ -371,12 +419,14 @@ export function Board({
           const word = level.words[index]
           const pinned = level.fixed.includes(index)
           const moving = held && (held.index === index || paired?.index === index)
-          const suggested = outline?.index === index || otherHint?.index === index
+          const suggested = exchange
+            ? exchange.index === index || exchange.swap === index
+            : outline?.index === index || otherHint?.index === index
           const linked = level.linked?.includes(index)
           const other = linked && level.linked?.find(n => n !== index)
           const group = groups.find(g => g.includes(index))!
           const tone =
-            !editing && !won && !moving && group.length > 1 && (!held || !group.includes(held.index))
+            !keepColors && !editing && !won && !moving && group.length > 1 && (!held || !group.includes(held.index))
               ? Math.min(...group)
               : moving && linked
                 ? level.linked![0]
@@ -386,14 +436,24 @@ export function Board({
             colorClass(level, tone),
             from.vertical && 'vertical',
             pinned && 'fixed',
+            first === index && 'exchangeable',
             moving && 'held',
             held?.exchanges.includes(index) && 'exchangeable',
             !hint && guide?.index === index && 'guided',
             guidance?.whole && guidance.index === index && 'whole',
             suggested && !held && 'suggested',
           ]
+          const ringLabel =
+            level.rings
+              ?.filter(r => r.index === index)
+              .map(
+                ({ at }) =>
+                  (portuguese ? ', círculo na letra ' : ', ring on letter ') + (at + 1) + ' (' + word[at] + ')',
+              )
+              .join('') ?? ''
           const status = portuguese
-            ? (pinned ? 'fixa, ' : '') +
+            ? (typeof other === 'number' ? 'ligada a ' + level.words[other] + ', ' : '') +
+              (pinned ? 'fixa, ' : '') +
               (from.vertical ? 'vertical' : 'horizontal') +
               ' a partir da linha ' +
               (from.y + 1) +
@@ -413,7 +473,7 @@ export function Board({
               style={{ '--home': translate(from), '--length': word.length } as CSSProperties}
               data-word-index={index}
               data-word={word}
-              aria-label={word + ', ' + status}
+              aria-label={word + ringLabel + ', ' + status}
               aria-disabled={blocked || pinned}
               aria-describedby="controls-info"
               onKeyDown={e => key(e, index)}
@@ -428,6 +488,7 @@ export function Board({
                     const id = keyOf(pos)
                     const hinge = pivot && (!editing || !held) && sameCell(pos, pivot)
                     const joint = hinge || (!moving && crossed.has(id))
+                    const ring = level.rings?.some(r => r.index === index && r.at === i)
                     const star = !moving && stars?.has(id)
                     const focus =
                       guidance &&
@@ -443,6 +504,7 @@ export function Board({
                         data-cell={id}
                         className={[
                           'tile',
+                          ring && 'ring',
                           star && 'sky-letter',
                           joint && 'joined',
                           focus && 'focus-pair',
@@ -452,7 +514,7 @@ export function Board({
                           .join(' ')}
                         style={at({ x: i, y: 0 })}>
                         <span className="face">
-                          {word[i]}
+                          {glyph(word[i])}
                           {hinge && <Link2 className="hinge" aria-hidden="true" />}
                         </span>
                       </span>
@@ -502,7 +564,7 @@ export function Board({
           ))}
         {otherHint && !held && (
           <button
-            aria-label={'Place linked pair'}
+            aria-label={t('Place linked pair')}
             onClick={() => onMove(otherHint)}
             className={'linked-preview' + (otherHint.to.vertical ? ' vertical' : '')}
             style={{ ...at(otherHint.to), '--length': level.words[otherHint.index].length } as CSSProperties}
@@ -534,7 +596,7 @@ export function Board({
                   className={'ghost' + mode}
                   aria-hidden="true"
                   style={at({ x: p.x - outline.to.x, y: p.y - outline.to.y })}>
-                  {!crossing && !(held && behind) ? level.words[outline.index][i] : null}
+                  {!crossing && !(held && behind) ? glyph(level.words[outline.index][i]) : null}
                 </span>
               )
             })}
@@ -543,7 +605,11 @@ export function Board({
       </div>
       <span id="controls-info" className="sr-only">
         {t('Drag to move or use the arrow keys. Tap or press Enter to rotate.')}
-        {level.stars?.map(p => ` Star at row ${p.y + 1}, column ${p.x + 1}${crossed.has(keyOf(p)) ? ', lit' : ''}.`)}
+        {level.stars?.map(p =>
+          portuguese
+            ? ` Estrela na linha ${p.y + 1}, coluna ${p.x + 1}${crossed.has(keyOf(p)) ? ', acesa' : ''}.`
+            : ` Star at row ${p.y + 1}, column ${p.x + 1}${crossed.has(keyOf(p)) ? ', lit' : ''}.`,
+        )}
       </span>
     </div>
   )

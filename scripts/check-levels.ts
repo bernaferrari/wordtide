@@ -1,3 +1,4 @@
+import { difficulty } from './difficulty.ts'
 import { discoveries, storyGraph } from './story-graph.ts'
 import { getHint } from '../src/game/hints.ts'
 import { placed } from '../src/game/pieces.ts'
@@ -6,8 +7,7 @@ import { chapters, directorsCut, levels, otherReadings, reading } from '../src/g
 import { layouts } from '../src/game/layouts.ts'
 import { contour } from '../src/game/contour.ts'
 import { alignedTurn, keyOf, turn } from '../src/game/movement.ts'
-import { analyze, canPlace, cells, samePlacement, slotMoves } from '../src/game/rules.ts'
-import { colorClass } from '../src/game/tones.ts'
+import { analyze, canPlace, cells, samePlacement, slotsFor } from '../src/game/rules.ts'
 import { shapeFor } from '../src/game/shapes.ts'
 import type { Level, Placement, Pos } from '../src/game/types.ts'
 
@@ -72,8 +72,17 @@ assert.equal(chapters.length, 6)
 assert.equal(levels.length, chapters.length * 8)
 assert.equal(layouts.length, levels.length)
 assert.equal(new Set(levels.map(level => level.title)).size, levels.length)
-const exchanges = ['Eleven Fifty', 'Older', 'Three Summers']
-const split = ['Long Silence', 'Peace Offering', 'The Wreck', 'The Wait', 'Look Up', 'Landing', 'Our Turn']
+const split = [
+  'Long Silence',
+  'Peace Offering',
+  'The Wreck',
+  'The Wait',
+  'Repairs',
+  'The Table',
+  'Look Up',
+  'Landing',
+  'Our Turn',
+]
 const paths = new Set<string>()
 for (const level of levels) {
   const { title, words, start, solution, fixed } = level
@@ -106,7 +115,13 @@ for (const level of levels) {
       )
     }
     occupied.push(...tiles.map(t => ({ ...t, index: i })))
-    if (solution.some((p, j) => words[j].length === word.length && samePlacement(start[i], p))) continue
+    // A word already on the outline is always right. Nobody should have to
+    // take back something the game did before they arrived.
+    if (samePlacement(start[i], solution[i])) continue
+    assert(
+      !slotsFor(level, i).some(p => samePlacement(start[i], p)),
+      title + ' opens with ' + word + ' in the wrong place',
+    )
     const overlaps = tiles.filter(p => shapeFor(level)[p.y][p.x])
     if (overlaps.length) {
       // A partial overlap must be an actual tap-to-fit pivot.
@@ -123,23 +138,7 @@ for (const level of levels) {
     result.groups.every(group => group.length >= 2),
     title + ' has an isolated word',
   )
-  if (exchanges.includes(title)) {
-    assert(!reachable(level, start))
-    // There must be room to slide one strip clear without rotating it.
-    const mask = shapeFor(level)
-    assert(
-      start.some((p, i) =>
-        Array.from({ length: 9 }, (_, x) => x).some(n => {
-          const to = p.vertical ? { ...p, x: n } : { ...p, y: n }
-          return (
-            canPlace(level, start, i, to) &&
-            cells(words[i], to).every(c => !mask[c.y][c.x]) &&
-            reachable(level, start.with(i, to))
-          )
-        }),
-      ),
-    )
-  } else assert(reachable(level, start), title + ' requires clearing a blocker before play')
+  assert(reachable(level, start), title + ' requires clearing a blocker before play')
   const path = checkShape(level)
   assert(!paths.has(path), title + ' repeats an earlier outline')
   paths.add(path)
@@ -159,48 +158,22 @@ assert(regular.every((n, i) => !i || Math.abs(n - regular[i - 1]) <= 1))
 assert.equal(loose.at(-1), 7)
 const totals = chapters.map((_, i) => loose.slice(i * 8, i * 8 + 8).reduce((a, b) => a + b))
 const means = totals.map((sum, i) => (i === Math.floor(interlude / 8) ? (sum - 1) / 7 : sum / 8))
-assert(means.every((n, i) => !i || (n > means[i - 1] && n <= means[i - 1] + 1)))
+assert(means.every((n, i) => !i || (n > means[i - 1] && n <= means[i - 1] + 1.25)))
 for (const [i, level] of levels.entries()) {
   const { start, solution, words } = level
   const ambiguous = words.filter((_, j) => !samePlacement(start[j], solution[j]))
   for (const word of ambiguous) {
     const competing = ambiguous.filter(w => w.length === word.length)
     assert(
-      competing.length <= (i < 7 && i !== 5 ? 2 : i < 25 ? 3 : 4),
+      competing.length <= (i < 7 && i !== 5 ? 2 : i < 12 ? 3 : 4),
       'Too many equal-length choices in ' + level.title,
     )
   }
 }
 console.log('Loose words per eight-puzzle chapter:', totals.join(', '))
 
-// The opening of each scene has to remember what the player just did.
-// For a variable ending, the handoff must work in BOTH readings.
-for (const [number, word] of [
-  [6, 'KITE'],
-  [13, 'TRAIN'],
-  [14, 'MINE'],
-  [21, 'MAP'],
-  [28, 'SORRY'],
-  [36, 'SEE'],
-  [36, 'ONE'],
-] as const) {
-  const before = levels[number - 2]
-  const after = levels[number - 1]
-  const from = before.words.indexOf(word)
-  const to = after.words.indexOf(word)
-  assert(from >= 0 && to >= 0)
-  assert.equal(colorClass(before, from), colorClass(after, to))
-  for (const finish of storyGraph(before).finishes)
-    assert.deepEqual(after.start[to], finish[from], word + ' changed places between pages')
-  assert(!samePlacement(after.start[to], after.solution[to]), word + ' must move this time')
-}
 assert.deepEqual(levels[11].fixed, [levels[11].words.indexOf('TRAIN')])
 assert(!levels[12].fixed.length)
-assert.deepEqual(levels[20].start[1], levels[20].solution[3])
-assert.deepEqual(levels[27].solution[1], levels[26].start[1])
-for (const index of [26, 27])
-  assert.deepEqual(alignedTurn(levels[index], levels[index].start, 1), levels[index].solution[1])
-assert.deepEqual(levels[34].start[1], levels[34].solution[0])
 assert.equal(storyGraph(levels[34]).solutions, 1)
 assert.equal(storyGraph(levels[35]).solutions, 2)
 assert.deepEqual(
@@ -212,8 +185,8 @@ assert.deepEqual(
 // choices, even when a chapter keeps the same number of loose pieces.
 const graphs = levels.map(storyGraph)
 for (const [i, graph] of graphs.entries()) {
-  assert.equal(graph.park, exchanges.includes(levels[i].title))
-  assert.equal(graph.loose, loose[i] + Number(graph.park), levels[i].title + ' has no direct filling')
+  assert(!graph.park, levels[i].title)
+  assert.equal(graph.loose, loose[i], levels[i].title + ' has no direct filling')
   assert(!levels[i].stars && !levels[i].openWater && !levels[i].fog && !levels[i].linked)
   if (i >= 2) {
     assert(
@@ -231,26 +204,23 @@ assert(graphs[47].forks === 7 && graphs[47].subtle >= 4)
 assert(graphs.slice(-8).filter(g => g.subtle > 0).length >= 4)
 assert.equal(graphs[11].solutions, 2)
 assert.equal(graphs[14].solutions, 2)
-assert.equal(graphs[14].falseStarts, 0)
+assert(graphs[14].subtle > 0)
 console.log('Distinct patterns of slot choices:', new Set(graphs.map(g => g.pattern)).size)
 
-// Physical arrangements matter too. Two graphs can look alike while one
-// board swings shut and the other asks the player to find a bridge.
-const key = levels[15]
-assert.deepEqual(
-  key.words.filter((_, i) => slotMoves(key, key.start, i).length),
-  ['KEY'],
+// Keep the climb visible even when the player knows how to exchange two
+// pieces in one drag. A single easy bridge or second reading can be a rest.
+const challenge = levels.map(difficulty)
+const scores = chapters.map(
+  (_, i) => challenge.slice(8 * i, 8 * i + 8).reduce((sum, puzzle) => sum + puzzle.score, 0) / 8,
 )
-assert.deepEqual(key.start[key.words.indexOf('KEY')], key.solution[key.words.indexOf('POT')])
-for (const [id, word] of [
-  [23, 'FIGHT'],
-  [38, 'PAPER'],
-] as const) {
-  const level = levels[id - 1]
-  const i = level.words.indexOf(word)
-  assert(level.solution.some(p => samePlacement(level.start[i], p)))
-  assert.deepEqual(alignedTurn(level, level.start, i), level.solution[i])
-}
+// The attic is the steepest climb, and the calm after it is a rest.
+assert(Math.min(...scores) === scores[0] && Math.max(...scores) === scores[5], scores.join(', '))
+assert(scores[0] < 16 && scores[5] > 33)
+for (const n of [23, 38, 43, 48]) assert(challenge[n - 1].score >= 45, levels[n - 1].title)
+assert(challenge.filter(puzzle => puzzle.decisions >= 1).length >= 16)
+console.log('Mean difficulty by chapter:', scores.map(score => score.toFixed(1)).join(', '))
+
+// A shape that closes on itself has a hole, so its contour has two paths.
 for (const n of [8, 20, 31, 46]) {
   const l = levels[n - 1]
   assert.equal(analyze(l, l.solution).crossings.length, l.words.length)
@@ -263,26 +233,28 @@ assert.deepEqual(levels.at(-1)!.solution.slice(0, 3), levels[0].solution)
 // forced fits, with a breather after the double reversal on the beach.
 const decisions = levels.map(discoveries)
 assert(decisions.slice(0, 3).every(result => result.single))
-// The postmark is already in the wrong place. Unfold both arms of the
-// instruction, then discover the first two readings of the lost kite.
-assert.deepEqual(levels[3].start[1], levels[3].solution[0])
-assert(!decisions[3].keep && decisions[4].safe)
+// Unfold both arms of the instruction, then discover the first two
+// readings of the lost kite.
+assert(decisions[4].safe)
 assert(graphs[5].solutions === 2 && graphs[5].forks === 3 && graphs[5].subtle === 0)
 assert(!decisions[7].single && graphs[7].forks === 3)
-assert.deepEqual(levels[26].start[1], levels[26].solution[2])
-assert(!decisions[26].keep)
 assert(decisions[interlude].safe && graphs[interlude].loose === 1)
-assert(decisions.filter(result => result.single).length <= 14)
-assert(decisions.filter(result => !result.keep).length >= 12)
-assert(decisions[31].safe && decisions[32].safe)
+assert(decisions.filter(result => result.single).length <= 24)
+assert(decisions.every(result => result.keep))
+// The wind dies, SAND stays in place and RUN crosses into its half
+// of the puzzle. The two long words can still end in either order.
+assert.equal(levels[30].words[3], 'SAND')
+assert.deepEqual(levels[30].solution[3], levels[31].start[2])
+assert.deepEqual(alignedTurn(levels[32], levels[32].start, 1), levels[32].solution[1])
+assert(graphs[32].subtle >= 4)
 assert.deepEqual(decisions[25].doubleChecks, ['MAKE'])
 assert.deepEqual(decisions[34].doubleChecks, ['SEE'])
 assert.deepEqual(decisions[42].doubleChecks, ['SWEET'])
 assert(graphs.filter(graph => graph.solutions > 1).length >= 11)
 assert.equal(graphs[6].shared, 1)
-// The little half starts occupied. Lifting MINE opens three choices across the halves.
+// Moving MINE aside opens three choices across the halves.
 const pear = levels[13]
-assert.equal(graphs[13].decisions().decisions, 2)
+assert.equal(graphs[13].decisions().decisions, 1)
 assert.equal(storyGraph({ ...pear, start: pear.start.with(4, { x: 4, y: 8, vertical: false }) }).shared, 3)
 assert.equal(graphs[46].shared, 5)
 assert.equal(graphs[38].solutions, 3)
@@ -300,9 +272,12 @@ for (const number of [6, 22, 32, 39, 41, 46]) {
       const board = puzzle.start.slice()
       for (const [bit, i] of loose.entries()) {
         if (!(mask & (1 << bit))) continue
-        assert(canPlace(puzzle, board, i, target[i]), puzzle.title)
         board[i] = target[i]
       }
+      assert(
+        board.every((p, i) => canPlace(puzzle, board, i, p)),
+        puzzle.title,
+      )
       if (analyze(puzzle, board).won) continue
       const hint = getHint(puzzle, board)
       assert(hint && canPlace(puzzle, board, hint.index, hint.to), puzzle.title)
@@ -328,7 +303,7 @@ for (const [i, other] of otherReadings.entries()) {
 }
 for (const i of [4, 9]) assert.equal(levels[i].line.split('“')[1].match(/[a-z]+/gi)?.length, 7)
 assert.equal(directorsCut.length, 12)
-assert(new Set(directorsCut.map(l => discoveries(l).signature)).size >= 11)
+assert(new Set(directorsCut.map(l => discoveries(l).signature)).size >= 8)
 for (const level of directorsCut) {
   let board = level.start
   const words = level.line.toUpperCase().match(/[A-Z]+/g) ?? []

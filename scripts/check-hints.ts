@@ -76,7 +76,7 @@ try {
     await page.reload()
     await page.locator('.board').waitFor()
   }
-  await page.goto(url)
+  await page.goto(url + '?classic')
   await btn('Mute sound').tap()
   const initial = await page.evaluate(readSave, key)
   await btn('Hint').tap()
@@ -128,11 +128,10 @@ try {
 
   await scene(4)
   await page.keyboard.press('h')
-  assert.match(await guidance.innerText(), /THREE stays/i)
+  assert.match(await guidance.innerText(), /DATED and THREE share/i)
   await page.keyboard.press('h')
-  assert.equal(await page.locator('.word.whole').getAttribute('data-word'), 'THREE')
   await page.keyboard.press('h')
-  await btn('Place THREE here').waitFor()
+  await btn(/^Place .+ here$/).waitFor()
   await btn('Cancel').tap()
   assert.deepEqual((await page.evaluate(readSave, key)).games, {})
   await scene(29)
@@ -154,7 +153,15 @@ try {
   assert.match(await guidance.innerText(), /LOST and LAST/i)
 
   await page.setViewportSize({ width: 568, height: 320 })
-  await scene(45)
+  // Three words that each hold the next one's place, partway through play.
+  const crowded = [
+    { x: 1, y: 4, vertical: false },
+    { x: 1, y: 6, vertical: false },
+    { x: 7, y: 0, vertical: true },
+    { x: 0, y: 0, vertical: false },
+    { x: 1, y: 8, vertical: false },
+  ]
+  await write({ ...initial, current: 44, games: { 44: { board: crowded, history: [crowded] } } })
   await btn('Hint').tap()
   await btn('Highlight').tap()
   assert.match(await guidance.innerText(), /sliding THREE/i)
@@ -163,9 +170,11 @@ try {
   await capture('aside')
   await btn('Place').tap()
   await btn('Undo').tap()
-  assert.deepEqual((await page.evaluate(readSave, key)).games[44]?.board ?? story[44].start, story[44].start)
+  assert.deepEqual((await page.evaluate(readSave, key)).games[44].board, crowded)
 
-  const games = Object.fromEntries([2, 3, 5, 7, 26, 28].map(i => [i, { board: story[i].start, history: [] }]))
+  const games = Object.fromEntries(
+    [2, 3, 5, 7, 26, 28].map(i => [i, { board: story[i].start, history: [story[i].start] }]),
+  )
   await write({ ...initial, edition: 'crossings', current: 3, solved: [0, 1, 5], games })
   const updated = await page.evaluate(readSave, key)
   assert.deepEqual(Object.keys(updated.games), ['2'])

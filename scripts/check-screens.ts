@@ -32,7 +32,7 @@ const sizes = [
 const browser = await chromium.launch({ channel: 'chrome', timeout: 90_000 })
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce', offline: true, hasTouch: true })
-  await page.goto(new URL(cut ? '../Wordtide.html?cut' : '../Wordtide.html', import.meta.url).href)
+  await page.goto(new URL(cut ? '../Wordtide.html?cut' : '../Wordtide.html?classic', import.meta.url).href)
   const button = buttons(page)
   const click = (name: string) => button(name).click()
   await click('Mute sound')

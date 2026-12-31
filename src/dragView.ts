@@ -40,7 +40,7 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
 
   // Open slots stay visible for the whole grab. Only the crossing cues
   // follow the snap, so passing over a word doesn't erase the other fits.
-  if (slots) {
+  if (slots && (guided || !level.voyage)) {
     const marks = new Set<number>()
     const rects: SVGRectElement[] = []
     function add(i: number, to: Placement) {
@@ -112,7 +112,9 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
     exchange()
     for (const { word, tiles } of strips) {
       word.style.removeProperty('transform')
-      for (const tile of tiles) tile.classList.remove('joining')
+      for (const tile of tiles) {
+        tile.classList.remove('joining')
+      }
     }
     markCrossings([])
     slots?.replaceChildren()

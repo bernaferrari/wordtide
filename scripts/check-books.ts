@@ -35,11 +35,13 @@ try {
   }
   const shelf = async () => {
     await menu()
+    assert.equal(await page.locator('.library-actions .voyage-link').getAttribute('href'), '?voyage')
     await btn(/^(Collections|Coleções)$/).tap()
     await page.locator('.collection-list').waitFor()
+    await page.locator('.collections a[href="?voyage"]').waitFor()
   }
   const url = new URL('../Wordtide.html', import.meta.url)
-  await page.goto(url.href)
+  await page.goto(url.href + '?classic')
   await btn('Mute sound').tap()
   await shelf()
   await shot('shelf')
@@ -47,14 +49,18 @@ try {
     const pt = book.language === 'pt-BR'
     const levels = bookLevels(book)
     const turns: Record<number, string[]> = pt
-      ? { 2: ['LUZ'], 3: ['MANHÃ'], 21: ['NUVEM'], 42: ['PEDRA'] }
-      : { 2: ['LIGHT'], 3: ['DAY'], 21: ['CLOUD'], 42: ['AWAY', 'STONE'] }
+      ? { 2: ['LUZ'], 3: ['MANHÃ'], 42: ['PEDRA'] }
+      : { 2: ['LIGHT'], 3: ['DAY'], 42: ['AWAY', 'STONE'] }
     await page.locator('a[href="?book=' + book.id + '"]').tap()
     await page.waitForURL(url.href + '?book=' + book.id)
     assert.equal(await page.locator('html').getAttribute('lang'), book.language)
     await btn(pt ? 'Ativar som' : 'Turn on sound').waitFor()
     await shot(book.id + '-play')
     await menu()
+    const voyage = pt ? '?voyage&lang=pt' : '?voyage'
+    const voyageLink = page.locator('.library-actions .voyage-link')
+    assert.equal(await voyageLink.getAttribute('href'), voyage)
+    assert.equal(await voyageLink.innerText(), pt ? 'Viagem' : 'Voyage')
     assert.equal(await page.locator('[data-solved]').count(), 0)
     await shot(book.id + '-menu')
     await page.setViewportSize({ width: 320, height: 568 })
@@ -64,20 +70,22 @@ try {
       await shot(book.id + '-chapter-' + index)
       // The panorama extends beyond the viewport by design. Measure the
       // interactive content and text, including any clipped level labels.
-      const clipped = await page.locator('.levels button, .levels h2, .level-label').evaluateAll(items =>
-        items
-          .filter(item => {
-            const box = item.getBoundingClientRect()
-            return (
-              box.x < -1 ||
-              box.y < -1 ||
-              box.right > innerWidth + 1 ||
-              box.bottom > innerHeight + 1 ||
-              item.scrollWidth > item.clientWidth + 1
-            )
-          })
-          .map(item => item.textContent),
-      )
+      const clipped = await page
+        .locator('.levels button, .levels h2, .level-label, .library-actions a')
+        .evaluateAll(items =>
+          items
+            .filter(item => {
+              const box = item.getBoundingClientRect()
+              return (
+                box.x < -1 ||
+                box.y < -1 ||
+                box.right > innerWidth + 1 ||
+                box.bottom > innerHeight + 1 ||
+                item.scrollWidth > item.clientWidth + 1
+              )
+            })
+            .map(item => item.textContent),
+        )
       assert.deepEqual(clipped, [], book.title)
     }
     await page.setViewportSize({ width: 390, height: 844 })
@@ -181,6 +189,7 @@ try {
       if (i === 1 || i === levels.length - 1) await shot(book.id + '-' + i)
       if (i + 1 < levels.length) await win.locator('.primary').tap()
     }
+    assert.equal(await page.locator('.win .voyage-link').getAttribute('href'), voyage)
     await btn(pt ? 'Reler' : 'Read again').tap()
     await page.locator('.journal').waitFor()
     assert.equal(await page.locator('.journal p').count(), book.chapters[0].pages.length)
@@ -199,10 +208,11 @@ try {
     await menu()
     assert.equal(await page.locator('[data-solved]').count(), book.chapters.at(-1)!.pages.length)
     await btn(pt ? 'Coleções' : 'Collections').tap()
+    await page.locator('.collections a[href="' + voyage + '"]').waitFor()
     console.log('Completed', book.title)
   }
-  await page.locator('.collection').first().tap()
-  await page.waitForURL(url.href)
+  await page.locator('.collection').filter({ hasText: 'Wordtide' }).tap()
+  await page.waitForURL(url.href + '?classic')
   await menu()
   assert.equal(await page.locator('[data-solved]').count(), 0)
   // Upgrade a completed eight-puzzle collection with an active free-play save.
@@ -212,8 +222,10 @@ try {
     const key = 'wordtide.book.' + book.id + '.1'
     // Upgrade the original 48-level books and the more recent Portuguese
     // edition. Keep the journal and undo history for unaffected boards.
-    const earlierEditions = book.id === 'genesis-pt' ? ['.48.4', '.48.3', '.48.2', '.48'] : ['.48.3', '.48.2', '.48']
-    for (const suffix of earlierEditions) {
+    const pt = book.id === 'genesis-pt'
+    const previous = pt ? '.48.5' : '.48.4'
+    const earlierEditions = pt ? ['.48.4', '.48.3', '.48.2', '.48'] : ['.48.3', '.48.2', '.48']
+    for (const suffix of [previous, ...earlierEditions]) {
       await page.evaluate(
         ({ key, id, suffix }) => {
           const saved: SavedProgress = JSON.parse(localStorage.getItem(key)!)
@@ -228,10 +240,23 @@ try {
       await page.getByRole('heading', { name: levels[15].title, exact: true }).waitFor()
       await menu()
       const upgraded = await page.evaluate(readSave, key)
-      assert.equal(upgraded.solved.length, 48)
-      assert(upgraded.games[39].history.length)
-      assert(!upgraded.games[1])
+      assert.deepEqual(
+        upgraded.solved,
+        Array.from({ length: 48 }, (_, i) => i),
+      )
+      assert.equal(upgraded.edition, book.id + (pt ? '.48.6' : '.48.5'))
+      assert(upgraded.games[pt ? 0 : 39].history.length)
       assert(!upgraded.games[48])
+      for (const number of [8, 9, 19, 22, 24, 25, 27, 33, 38, 46]) assert(!upgraded.games[number - 1])
+      if (suffix === previous) {
+        // Puzzle 16 was left untouched in both languages. Keep its
+        // actual moves, not only the check mark in the journal.
+        assert(upgraded.games[15].history.length)
+        assert(upgraded.games[42].history.length)
+        assert(!upgraded.games[pt ? 47 : 41])
+        continue
+      }
+      assert(!upgraded.games[1])
       assert(!upgraded.games[14])
       assert(!upgraded.games[42])
       const priorPromise = book.id === 'genesis-pt' ? ['.48.4', '.48.3'] : ['.48.3', '.48.2']

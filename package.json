@@ -11,7 +11,10 @@
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt --write",
     "format:check": "oxfmt --check",
-    "test": "npm run typecheck && node scripts/check-levels.ts && node scripts/check-rules.ts && node scripts/check-guides.ts && node scripts/check-reasoning.ts && node scripts/check-freeplay.ts && node scripts/check-water.ts && node scripts/check-composer.ts && node scripts/generate-books.ts --check",
+    "test": "npm run typecheck && node scripts/check-levels.ts && node scripts/check-rules.ts && node scripts/check-guides.ts && node scripts/check-reasoning.ts && node scripts/check-freeplay.ts && node scripts/check-water.ts && node scripts/check-composer.ts && node scripts/generate-books.ts --check && node scripts/check-difficulty.ts && node scripts/check-voyage.ts && node scripts/check-unsent.ts && node scripts/check-orders.ts && node scripts/check-still.ts && node scripts/check-written.ts && node scripts/check-shores.ts && node scripts/check-echo.ts",
+    "voyage": "node scripts/generate-voyage.ts && oxfmt --write src/voyage/boards.json",
+    "test:voyage": "node scripts/check-voyage-ui.ts",
+    "test:still": "node scripts/check-still-ui.ts",
     "books": "node scripts/generate-books.ts && oxfmt --write src/books/deals.json",
     "test:books": "node scripts/check-books.ts",
     "test:discoveries": "node scripts/check-discoveries.ts",
@@ -34,10 +37,12 @@
     "test:cut": "node scripts/check-cut.ts",
     "story:report": "node scripts/story-report.ts",
     "test:daily": "node scripts/check-daily.ts",
-    "test:share": "node scripts/check-result-share.ts"
+    "test:share": "node scripts/check-result-share.ts",
+    "test:shores": "node scripts/check-shores-ui.ts && node scripts/check-light-ui.ts && node scripts/check-six-ui.ts && node scripts/check-echo-ui.ts && node scripts/check-mirror-ui.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/josefin-sans": "^6.0.1",
     "@fontsource-variable/outfit": "^6.0.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

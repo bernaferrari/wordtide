@@ -67,7 +67,7 @@ async function play(browser: Browser, url: string, mobile: boolean) {
     await touch('touchEnd')
   }
 
-  await page.goto(url)
+  await page.goto(url + '?classic')
   await heading('First Light')
   assert.deepEqual(await highlights.allTextContents(), ['D', 'D'])
   await activate('Mute sound')
@@ -230,13 +230,16 @@ async function play(browser: Browser, url: string, mobile: boolean) {
   await heading('In the Attic')
   await activate(/Local Weather/)
   await heading('Local Weather')
-  // Start without an anchor. Drop W just beyond the center of B5, then
-  // cross the second T in ATTIC and the A in SMALL to test automatic turns.
-  await drag(tile('WEATHER', 'W'), await cell(1.54, 4))
-  await settle(button('WEATHER, across from row 5, column 2'))
-  await drag(page.locator('[data-word="ATTIC"] .tile').nth(2), tile('WEATHER', 'T'))
-  await settle(button('ATTIC, down from row 3, column 5'))
-  await drag(tile('SMALL', 'A'), tile('ATTIC', 'A'))
+  // Start without an anchor. Drop A just beyond the center of B5.
+  // ATTIC turns automatically. Its first T meets WEATHER, its I meets ITS.
+  await drag(tile('ATTIC', 'A'), await cell(1.54, 4))
+  await settle(button('ATTIC, across from row 5, column 2'))
+  await drag(tile('WEATHER', 'T'), tile('ATTIC', 'T'))
+  await settle(button('WEATHER, down from row 2, column 3'))
+  await drag(tile('OWN', 'W'), tile('WEATHER', 'W'))
+  await drag(tile('ITS', 'I'), tile('ATTIC', 'I'))
+  await settle(button('ITS, down from row 5, column 5'))
+  await drag(tile('SMALL', 'S'), tile('ITS', 'S'))
   const weather = page.getByRole('dialog', { name: 'Local Weather' })
   await press(weather.getByRole('button', { name: 'Levels', exact: true }))
 
@@ -270,7 +273,7 @@ async function play(browser: Browser, url: string, mobile: boolean) {
   })
   await page.reload()
   await heading('Local Weather')
-  await button('WEATHER, across from row 1, column 1').waitFor()
+  await button('WEATHER, down from row 3, column 1').waitFor()
   assert(await button('Undo').isDisabled())
   await activate('How to play')
   assert(!(await guide.isChecked()))

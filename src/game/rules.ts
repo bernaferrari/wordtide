@@ -37,7 +37,21 @@ export function conflicts(a: string, p: Placement, b: string, q: Placement): boo
   }
   const i = p.vertical ? q.y - p.y : q.x - p.x
   const j = q.vertical ? p.y - q.y : p.x - q.x
-  return i >= 0 && i < a.length && j >= 0 && j < b.length && a[i] !== b[j]
+  if (i < 0 || i >= a.length || j < 0 || j >= b.length) return false
+  return a[i] !== b[j]
+}
+
+export function filled(level: Level, board: Placement[], crossings: Pos[]) {
+  return (
+    !level.rings ||
+    level.rings.every(({ index, at }) => {
+      const p = board[index]
+      if (!p) return false
+      const x = p.x + (p.vertical ? 0 : at)
+      const y = p.y + (p.vertical ? at : 0)
+      return crossings.some(c => c.x === x && c.y === y)
+    })
+  )
 }
 
 export function canPlace(level: Level, board: Placement[], index: number, to: Placement): boolean {
@@ -79,7 +93,8 @@ export function visibleSlots(level: Level, board: Placement[]) {
   const ready = solution.map((p, i) => board.some((q, j) => samePlacement(p, q) && words[i].length === words[j].length))
   const first = level.fixed[0] ?? solution.findIndex((p, i) => samePlacement(p, level.start[i]))
   const longest = words.reduce((i, word, j) => (word.length > words[i].length ? j : i), 0)
-  const visible = new Set([first < 0 ? longest : first])
+  // A linked opening is one piece. Show its entire outline from either grip.
+  const visible = new Set(first < 0 ? (level.linked ?? [longest]) : [first])
   for (const i of visible) {
     if (!ready[i]) continue
     cellsBySlot.forEach((tiles, j) => {
@@ -141,6 +156,7 @@ export function analyze(level: Level, board: Placement[]) {
       ? groups.length === 1 && (!level.stars || lit.length === level.stars.length)
       : board.every((p, i) =>
           level.solution.some((slot, j) => level.words[i].length === level.words[j].length && samePlacement(p, slot)),
-        ))
+        )) &&
+    filled(level, board, crossings)
   return { won, groups, crossings, lit }
 }

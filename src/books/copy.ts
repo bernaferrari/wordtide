@@ -40,7 +40,7 @@ export const pt = {
   Drag: 'Arraste',
   Tap: 'Toque',
   'a word into place. Match letters where words cross.':
-    'uma palavra para o contorno. As letras devem coincidir nos cruzamentos.',
+    'uma palavra até o contorno. Cruze as palavras nas letras iguais.',
   'any letter to turn the word.': 'em qualquer letra para girar a palavra.',
   'Anchored words stay put.': 'Palavras com âncora ficam no lugar.',
   'Fill every outline to reveal the story.': 'Preencha os contornos para revelar o texto.',
@@ -61,6 +61,8 @@ export const pt = {
   'Try resetting this puzzle for a fresh start.': 'Tente recomeçar a fase.',
   'Make room to turn this word.': 'Abra espaço para girar a palavra.',
   'Cross the words at matching letters.': 'Cruze as palavras nas letras iguais.',
+  'Place linked pair': 'Colocar a dupla aqui',
+  '9 by 9 word puzzle': 'Tabuleiro de 9 por 9',
   '9 by 9 word puzzle with two extra rows below for loose words':
     'Tabuleiro de 9 por 9 com duas linhas extras para as palavras soltas',
   'Drag to move or use the arrow keys. Tap or press Enter to rotate.':

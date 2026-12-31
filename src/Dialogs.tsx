@@ -5,17 +5,63 @@ import { book, portuguese } from './books'
 import { t } from './books/copy'
 import { useLayoutEffect } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import { Anchor, ArrowRight, BookOpen, LayoutGrid, Lightbulb, Move, RotateCw, X } from 'lucide-react'
+import {
+  Anchor,
+  ArrowLeftRight,
+  ArrowRight,
+  BookOpen,
+  Compass,
+  LayoutGrid,
+  Lightbulb,
+  Mail,
+  Move,
+  RotateCw,
+  X,
+} from 'lucide-react'
 import { dayIndex, dayKey, weekdays, days } from './game/daily'
 import { ShareLink } from './SharePuzzle'
 import { chapters, daily, story, levels, reading, otherReadings } from './game/levels'
 import { freeSlot, nextPuzzle, puzzleAt, type Progress } from './game/progress'
 import { analyze } from './game/rules'
+import { postscript } from './game/postscripts'
 import { revealLine } from './reveal'
 import type { Level } from './game/types'
 
 export const chapterSize = levels.length / chapters.length
 export const number = (id: number) => String(id + 1).padStart(2, '0')
+
+export function ChapterProgress({ progress }: { progress: Progress }) {
+  const { current, solved } = progress
+  const chapter = Math.floor(current / chapterSize)
+  const first = chapter * chapterSize
+  const position = current - first + 1
+  return (
+    <div className="chapter-track">
+      {chapters[chapter]}
+      <span className="sr-only">
+        {portuguese ? `, fase ${position} de ${chapterSize}` : `, puzzle ${position} of ${chapterSize}`}
+      </span>
+      <span className="chapter-string" aria-hidden="true">
+        {Array.from({ length: chapterSize }, (_, i) => (
+          <i
+            key={i}
+            data-complete={solved.includes(first + i) || undefined}
+            data-current={first + i === current || undefined}
+          />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+export function VoyageLink() {
+  return (
+    <a className="free-play voyage-link" href={portuguese ? '?voyage&lang=pt' : '?voyage'}>
+      <Compass aria-hidden="true" />
+      {portuguese ? 'Viagem' : 'Voyage'}
+    </a>
+  )
+}
 
 export function Dialog({
   ref,
@@ -104,19 +150,23 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
         </div>
       </div>
       <p className="goal">
-        {level.openWater
-          ? 'Open Water · Build a crossword anywhere.'
-          : level.stars
-            ? 'Star Map · Light every gold star.'
-            : level.linked
-              ? 'Linked Words · Move the joined pair as one.'
-              : level.fog
-                ? 'Fog · Fill a slot to uncover the next one.'
-                : level.custom
-                  ? 'Fill the outline to read the message.'
-                  : analyze(level, level.solution).groups.length > 1
-                    ? t('Fill every outline to reveal the story.')
-                    : t('Fill the outline to reveal the story.')}
+        {level.voyage
+          ? portuguese
+            ? 'Complete oito fases por postal para abrir um enigma. Ganhe uma estrela ao usar até o número indicado de jogadas.'
+            : 'Solve eight puzzles to open a postcard riddle. Meet the optional move target to earn a star.'
+          : level.openWater
+            ? 'Open Water · Build a crossword anywhere.'
+            : level.stars
+              ? 'Star Map · Light every gold star.'
+              : level.linked
+                ? 'Linked Words · Move the joined pair as one.'
+                : level.fog
+                  ? 'Fog · Fill a slot to uncover the next one.'
+                  : level.custom
+                    ? 'Fill the outline to read the message.'
+                    : analyze(level, level.solution).groups.length > 1
+                      ? t('Fill every outline to reveal the story.')
+                      : t('Fill the outline to reveal the story.')}
       </p>
       <div className="instructions">
         <p>
@@ -126,7 +176,9 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
             {level.openWater
               ? 'matching letters together. Connect every word.'
               : level.stars
-                ? 'words together. Cross matching letters on each star.'
+                ? portuguese
+                  ? 'as palavras para cruzá-las nas estrelas. Conecte todas.'
+                  : 'words together. Cross matching letters on each star.'
                 : t('a word into place. Match letters where words cross.')}
           </span>
         </p>
@@ -134,7 +186,11 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
           <RotateCw />
           <span>
             <b>{t('Tap')}</b>{' '}
-            {level.linked ? 'either linked word to turn the whole pair.' : t('any letter to turn the word.')}
+            {level.linked
+              ? portuguese
+                ? 'numa das palavras ligadas para girar a dupla.'
+                : 'either linked word to turn the whole pair.'
+              : t('any letter to turn the word.')}
           </span>
         </p>
         <p>
@@ -151,6 +207,16 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
             )}
           </span>
         </p>
+        {level.voyage && (
+          <p>
+            <ArrowLeftRight />
+            <span>
+              {portuguese
+                ? 'Sobreponha palavras do mesmo tamanho para trocá-las. Ative o jogo guiado para ver os encaixes.'
+                : 'Drag equal-length words onto each other to swap them. Guided play highlights possible fits.'}
+            </span>
+          </p>
+        )}
         {level.fixed.length > 0 && (
           <p>
             <Anchor />
@@ -160,6 +226,8 @@ export function HowTo({ level, close, children }: { level: Level; close: () => v
       </div>
       <p className="keyboard-info">
         {t('Use Tab to pick a word, the arrow keys to move it and Enter to turn it. Press Z to undo.')}
+        {level.voyage &&
+          (portuguese ? ' Use S em duas palavras para trocá-las.' : ' Press S on two words to swap them.')}
       </p>
       {children}
       <button className="primary" onClick={close}>
@@ -210,6 +278,8 @@ export function Victory({
   custom,
   shared,
   onEdit,
+  letter,
+  onLetter,
 }: {
   progress: Progress
   onNext: (id: number) => void
@@ -219,6 +289,8 @@ export function Victory({
   custom?: Level
   shared?: boolean
   onEdit: () => void
+  letter?: number
+  onLetter: (chapter: number) => void
 }) {
   const id = progress.current
   if (daily && !custom) {
@@ -269,12 +341,26 @@ export function Victory({
     .slice(chapter * chapterSize, (chapter + 1) * chapterSize)
     .every((_, i) => progress.solved.includes(chapter * chapterSize + i))
   const milestone = finished || (endChapter && allInChapter)
+  const found = !custom && otherReadings[id] && progress.readings?.[id]?.length
+  const note = !custom && !free && postscript(progress, chapter)?.line
+  const readNote = note && !finished && !endChapter && found === 2
   return (
     <>
       {(custom || free || finished) && (
         <span className="eyebrow">
-          {custom ? 'Message revealed' : free ? t('Free play') : book ? t('Collection complete') : 'Story complete'}
+          {letter !== undefined
+            ? 'Unsent letter'
+            : custom
+              ? 'Message revealed'
+              : free
+                ? t('Free play')
+                : book
+                  ? t('Collection complete')
+                  : 'Story complete'}
         </span>
+      )}
+      {!!found && !finished && (
+        <span className="eyebrow reading-count">{found === 1 ? 'One of two lines' : 'Both lines found'}</span>
       )}
       <h2 id="dialog-title" className={custom || free || milestone ? undefined : 'sr-only'}>
         {finished
@@ -287,27 +373,29 @@ export function Victory({
         <Poem level={level} />
       </Passage>
       {!custom && levels === story && id === 46 && <LastLetters />}
-      <button className="primary" onClick={() => (custom ? onEdit() : onNext(next))}>
-        {custom
-          ? shared
-            ? 'Make your own'
-            : 'Back to editor'
-          : finished
-            ? t('Keep playing')
-            : free
-              ? t('Another puzzle')
-              : endChapter
-                ? t('Next chapter')
-                : id === levels.length - 1
-                  ? t('Find missing lines')
-                  : t('Next level')}{' '}
+      <button className="primary" onClick={() => (letter !== undefined ? onMenu() : custom ? onEdit() : onNext(next))}>
+        {letter !== undefined
+          ? 'Back to story'
+          : custom
+            ? shared
+              ? 'Make your own'
+              : 'Back to editor'
+            : finished
+              ? t('Keep playing')
+              : free
+                ? t('Another puzzle')
+                : endChapter
+                  ? t('Next chapter')
+                  : id === levels.length - 1
+                    ? t('Find missing lines')
+                    : t('Next level')}{' '}
         <ArrowRight size={21} />
       </button>
       <div className="end-options">
-        {endChapter || finished ? (
+        {letter !== undefined ? null : endChapter || finished || readNote ? (
           <button onClick={onRead}>
-            <BookOpen size={17} />
-            {finished ? (book ? t('Read again') : 'Read the story') : t('Read chapter')}
+            {note ? <Mail size={17} /> : <BookOpen size={17} />}
+            {finished ? (book ? t('Read again') : 'Read the story') : readNote ? 'Read postscript' : t('Read chapter')}
           </button>
         ) : (
           <button onClick={onMenu}>
@@ -315,11 +403,22 @@ export function Victory({
             {t('Levels')}
           </button>
         )}
-        <button onClick={onReplay}>
-          <RotateCw size={17} />
+        <button className={another ? 'find-line' : undefined} onClick={onReplay}>
+          {another ? <ArrowLeftRight size={17} /> : <RotateCw size={17} />}
           {another ? 'Find the other line' : t('Replay')}
         </button>
       </div>
+      {milestone && (
+        <div className="chapter-extras">
+          {levels === story && allInChapter && !progress.letters?.[chapter]?.read && (
+            <button className="bonus-open" onClick={() => onLetter(chapter)}>
+              <Mail size={18} />
+              Open unsent letter
+            </button>
+          )}
+          {finished && <VoyageLink />}
+        </div>
+      )}
     </>
   )
 }

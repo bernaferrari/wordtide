@@ -18,7 +18,7 @@ function layouts(level: Level) {
   function extend() {
     const index = partial.length
     if (index === level.words.length) {
-      result.push(partial.slice())
+      if (analyze(level, partial).won) result.push(partial.slice())
       return
     }
     for (const to of slotsFor(level, index)) {
@@ -64,9 +64,9 @@ export function closestReading(level: Level, board: Placement[]) {
 
 // Count misplaced words first, then blocked slots. A direct placement removes
 // one misplaced word and cannot block another target in a valid layout.
-export function getHint(level: Level, board: Placement[]): Move | null {
+export function getHint(level: Level, board: Placement[], collected?: Placement[][]): Move | null {
   if (analyze(level, board).won) return null
-  if (level.openWater || level.stars) return waterHint(level, board)
+  if (level.openWater || level.stars) return waterHint(level, board, collected)
   const target = closestReading(level, board)
   if (!target) return null
 

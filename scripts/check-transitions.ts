@@ -72,7 +72,7 @@ async function play(reduce: boolean) {
     await checkReduced()
   }
 
-  await page.goto(url)
+  await page.goto(url + '?classic')
   await activate('Mute sound')
   await activate('How to play')
   await page.keyboard.press('Escape')

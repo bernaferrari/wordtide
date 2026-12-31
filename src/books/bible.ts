@@ -61,7 +61,11 @@ const journey: { titles?: [string, string]; art?: number; subject: Chapter['subj
       ['GEN 8:6', ['A Window', 'FORTY DAYS NOAH'], ['Uma janela', 'ABRIU TINHA FEITO']],
       ['GEN 8:7', ['Back and Forth', 'RAVEN WATER DRIED'], ['Ida e volta', 'CORVO TENDO SAÍDO']],
       ['GEN 8:9', ['No Place', 'DOVE FOUND PLACE FOOT', 0, 49], ['Sem pouso', 'POMBA NÃO LUGAR PÉS', 0, 84]],
-      ['GEN 8:11', ['At Dusk', 'WHEN DOVE THERE OLIVE', 0, 81], ['Ao entardecer', 'TARDE BICO FOLHA NOVA', 0, 71]],
+      [
+        'GEN 8:11',
+        ['At Dusk', 'WHEN DOVE THERE OLIVE', 0, 81],
+        ['Ao entardecer', 'TARDE BICO FOLHA NOVA VOLTOU', 0, 71],
+      ],
       ['GEN 8:12', ['Seven Days', 'SENT OUT DOVE', 40], ['Sete dias', 'DIAS NOVO POMBA']],
       ['GEN 9:13', ['The Promise', 'HAVE PLACED CLOUDS SIGN'], ['A aliança', 'POREI ARCO SERÁ SINAL']],
     ],
@@ -76,7 +80,11 @@ const journey: { titles?: [string, string]; art?: number; subject: Chapter['subj
       ['EXO 14:15', ['Forward', 'LORD SAID MOSES BREAK'], ['Em frente', 'SENHOR VOCÊ ESTÁ ISRAEL']],
       ['EXO 14:19', ['The Cloud', 'CLOUD FROM FRONT STOOD', 99], ['A nuvem', 'TAMBÉM NUVEM DIANTE ATRÁS', 97]],
       ['EXO 14:20', ['Night Watch', 'CLOUD GROUP CAME NEAR', 51], ['Vigília', 'NUVEM MAS NOITE POVO', 59, 142]],
-      ['EXO 14:21', ['East Wind', 'LORD SEA EAST ALL', 48, 116], ['Vento leste', 'FORTE VENTO LESTE TODA', 53, 106]],
+      [
+        'EXO 14:21',
+        ['East Wind', 'LORD SEA EAST ALL WIND', 48, 116],
+        ['Vento leste', 'FORTE VENTO LESTE TODA NOITE', 53, 106],
+      ],
       [
         'EXO 14:22',
         ['Between Walls', 'WATERS WALL RIGHT LEFT', 55],
@@ -92,11 +100,11 @@ const journey: { titles?: [string, string]; art?: number; subject: Chapter['subj
     scenes: [
       ['PSA 23:1', ['My Shepherd', 'THE LORD WHAT NEED'], ['Meu pastor', 'SENHOR PASTOR NADA FALTARÁ']],
       ['PSA 23:2', ['Green Pastures', 'LETS DOWN GREEN PASTURES', 0, 37], ['Verde', 'ELE FAZ REPOUSAR PASTOS', 0, 42]],
-      ['PSA 23:2', ['Quiet Water', 'LEADS BESIDE QUIET WATERS', 39], ['Águas calmas', 'LEVA PARA DAS ÁGUAS', 43]],
+      ['PSA 23:2', ['Quiet Water', 'LEADS ME BESIDE QUIET WATERS', 39], ['Águas calmas', 'LEVA PARA DAS ÁGUAS', 43]],
       ['PSA 23:3', ['The Path', 'LIFE LEADS ALONG NAME SAKE'], ['O caminho', 'GUIA VEREDAS JUSTIÇA AMOR NOME', 21]],
       ['PSA 23:4', ['The Valley', 'EVEN WHEN VALLEY DANGER', 0, 80], ['O vale', 'ANDE PELO VALE MORTE', 0, 94]],
       ['PSA 23:4', ['Beside Me', 'ROD AND STAFF COMFORT', 82], ['Ao meu lado', 'COMIGO BORDÃO CAJADO CONSOLAM', 79]],
-      ['PSA 23:5', ['At the Table', 'TABLE HEAD OIL CUP PREPARE'], ['À mesa', 'MESA MEUS CABEÇA ÓLEO CÁLICE']],
+      ['PSA 23:5', ['At the Table', 'TABLE HEAD OIL CUP THE PREPARE'], ['À mesa', 'MESA MEUS CABEÇA ÓLEO CÁLICE']],
       ['PSA 23:6', ['Home', 'LOVE DAYS LIFE LIVE HOUSE LORD'], ['Em casa', 'DIAS VIDA CASA TODO PARA MINHA']],
     ],
   },
@@ -137,7 +145,7 @@ const journey: { titles?: [string, string]; art?: number; subject: Chapter['subj
     art: 5,
     scenes: [
       ['LUK 24:1', ['At First Light', 'FIRST WEEK VERY EARLY CAME'], ['De madrugada', 'MAS DIA SEMANA TÚMULO HAVIAM']],
-      ['LUK 24:2', ['The Stone', 'THEY FOUND STONE AWAY'], ['A pedra', 'PEDRA REMOVIDA DO TÚMULO']],
+      ['LUK 24:2', ['The Stone', 'THEY ROLLED STONE AWAY'], ['A pedra', 'PEDRA REMOVIDA DO TÚMULO']],
       [
         'LUK 24:5',
         ['A Question', 'DEAD LIVING AMONG YOU ARE', 59, 109],
@@ -154,7 +162,7 @@ const journey: { titles?: [string, string]; art?: number; subject: Chapter['subj
       [
         'LUK 24:31',
         ['Open Eyes', 'EYES WERE THEY HIM THEN BUT SIGHT'],
-        ['Olhos abertos', 'ENTÃO OLHOS ABRIRAM ELES JESUS MAS ELE'],
+        ['Olhos abertos', 'ENTÃO OLHOS ABRIRAM ELES JESUS MAS ELE DA'],
       ],
     ],
   },

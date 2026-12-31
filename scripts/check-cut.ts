@@ -19,7 +19,7 @@ try {
   const click = (name: string | RegExp) => button(name).tap()
   const session = await page.context().newCDPSession(page)
   const url = new URL('../Wordtide.html', import.meta.url)
-  await page.goto(url.href)
+  await page.goto(url.href + '?classic')
   await click('Mute sound')
   const regular = () => page.evaluate(() => localStorage.getItem('wordtide.progress.1'))
   const original = await regular()
@@ -75,13 +75,11 @@ try {
       await click('Hint')
       await click('Highlight')
       await click('Preview')
-      assert.match((await page.locator('.guidance').textContent()) ?? '', /BEACH.*REACH/)
+      assert.match((await page.locator('.guidance').textContent()) ?? '', /BEACH crosses TEN at E/)
       await click('Cancel')
-      // Slide BEACH clear, restore the shared C the other way around.
-      await slide(5, 2, 7, 2)
-      await page.locator('[data-word="BEACH"][aria-label*="down from row 3, column 8"]').waitFor()
-      await slide(2, 5, 5, 2)
-      await slide(7, 2, 2, 5)
+      // BEACH stays level. REACH turns on its way in to share the C.
+      await slide(4, 0, 2, 5)
+      await slide(2, 8, 5, 2)
       await slide(0, 0, 2, 2)
     }
     if (id === 6 || id === 7) await page.locator('.board-shell.solved').waitFor()

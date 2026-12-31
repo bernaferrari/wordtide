@@ -17,7 +17,7 @@ try {
   const btn = buttons(page)
   const tap = (name: string | RegExp) => btn(name).tap()
   const story = () => page.evaluate(() => localStorage.getItem('wordtide.progress.1'))
-  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
+  await page.goto(new URL('../Wordtide.html?classic', import.meta.url).href)
   await tap('Hint')
   await tap('Place')
   const save = await story()

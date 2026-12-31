@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ChevronRight } from 'lucide-react'
-import { library, book } from './books'
+import { library, book, portuguese } from './books'
 import { t } from './books/copy'
 import { ChapterArt } from './ChapterArt'
 
@@ -12,6 +12,32 @@ export function Collections({ back }: { back: () => void }) {
       </button>
       <h2 id="dialog-title">{t('Collections')}</h2>
       <div className="collection-list">
+        <a className="collection" href={portuguese ? '?shores&lang=pt' : '?shores'}>
+          <ChapterArt chapter={3} />
+          <span>
+            <small>{portuguese ? '8 cartas' : '8 letters'}</small>
+            <strong>{portuguese ? 'Duas margens' : 'Two Shores'}</strong>
+          </span>
+          <ChevronRight />
+        </a>
+        {!portuguese && (
+          <a className="collection" href="?still">
+            <ChapterArt chapter={0} />
+            <span>
+              <small>12 postcards · New</small>
+              <strong>Still Water</strong>
+            </span>
+            <ChevronRight />
+          </a>
+        )}
+        <a className="collection" href={portuguese ? '?voyage&lang=pt' : '?voyage'}>
+          <ChapterArt chapter={3} />
+          <span>
+            <small>{portuguese ? '480 fases · 60 enigmas' : '480 puzzles · 60 riddles'}</small>
+            <strong>{portuguese ? 'Viagem' : 'Voyage'}</strong>
+          </span>
+          <ChevronRight />
+        </a>
         {library.map(item => {
           const active = item.id === (book?.id ?? '')
           const chapter = 'chapters' in item ? item.chapters[0] : undefined
@@ -19,7 +45,7 @@ export function Collections({ back }: { back: () => void }) {
             <a
               key={item.id}
               className="collection"
-              href={item.id ? '?book=' + item.id : window.location.pathname}
+              href={item.id ? '?book=' + item.id : '?classic'}
               lang={item.language}
               aria-current={active ? 'page' : undefined}
               onClick={e => {

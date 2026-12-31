@@ -21,38 +21,38 @@ export const verses = [
   verse('His Half', 'His says, “Bring a hundred yards of kite string.”', 'BRING YARDS STRING'),
   verse('Old Habits', 'He still keeps a small ball of it in his coat.', 'STILL KEEPS SMALL COAT'),
   verse('Same Train', 'We take seats at opposite ends of the same train.', 'TAKE SAME TRAIN ENDS'),
-  verse('Platform Four', 'Off the train, we shake hands. His beard is just like mine.', 'TRAIN BEARD HANDS MINE'),
+  verse('Platform Four', 'Off the train, we shake hands. His beard is just like mine.', 'TRAIN BEARD HANDS MINE SHAKE'),
   verse('Peace Offering', 'He cuts a pear in half. The bigger piece is mine.', 'CUTS PEAR HALF PIECE MINE'),
   verse('Shortcut', 'Our shortcut home is a street now. It even has a name.', 'HOME STREET EVEN NAME'),
-  verse('Still There', 'The spare key is still beneath the wrong pot.', 'SPARE KEY BENEATH POT'),
+  verse('Still There', 'The spare key is still beneath the wrong pot.', 'SPARE KEY BENEATH POT STILL'),
 
   // In the Attic
-  verse('Local Weather', 'The attic has its own small weather.', 'ATTIC SMALL WEATHER'),
+  verse('Local Weather', 'The attic has its own small weather.', 'ATTIC SMALL WEATHER ITS OWN'),
   verse('Snowfall', 'One sneeze and the whole room snows.', 'ONE WHOLE ROOM SNOWS'),
   verse('Inventory', 'Six odd socks. A tooth in a tin.', 'SIX SOCKS TOOTH TIN'),
   verse('The Map', 'A pin marks our town on a map of the moon.', 'MOON TOWN MAP PIN'),
   verse('Under Cover', 'Under the map, a streak of red.', 'UNDER MAP STREAK RED'),
   verse('The Wreck', 'A torn paper wing. Two bent sticks. No tail.', 'PAPER TORN WING TAIL BENT TWO'),
-  verse('The Secret', '“I found it the day after our fight.”', 'FOUND DAY AFTER FIGHT'),
+  verse('The Secret', '“I found it the day after our fight.”', 'FOUND DAY AFTER FIGHT OUR'),
   verse('The Wait', '“I kept it. I thought you might come back.”', 'THOUGHT MIGHT COME BACK KEPT'),
 
   // No Wind
-  verse('Repairs', 'We mend the torn kite with our map of the moon.', 'MEND TORN KITE MAP'),
+  verse('Repairs', 'We mend the torn kite with our map of the moon.', 'MEND TORN KITE MAP MOON'),
   verse('New Tail', 'We tie a pair of socks together. They make a fine tail.', 'MAKE FINE TAIL PAIR TIE'),
-  verse('Almost', 'I try to say sorry. Out comes “Glue.”', 'SAY SORRY COMES GLUE'),
-  verse('Take Two', '“I’m sorry,” I say. This time it comes out right.', 'SAY SORRY COMES RIGHT'),
+  verse('Almost', 'I try to say sorry. Out comes “Glue.”', 'SAY SORRY COMES GLUE TRY'),
+  verse('Take Two', '“I’m sorry,” I say. This time it comes out right.', 'SAY SORRY COMES RIGHT THIS TIME'),
   verse('An Answer', 'He pulls me close. Now we’re both stuck together with glue.', 'PULLS CLOSE STUCK GLUE BOTH'),
   verse('Eleven Fifty', 'We reach the beach with ten minutes to spare.', 'REACH BEACH TEN SPARE'),
   verse('Dead Calm', 'No wind. The sea is as still as the sand.', 'WIND STILL SEA SAND'),
   verse('The Run', 'We run until the wet sand gives way to stars.', 'RUN WET SAND UNTIL GIVES STARS'),
 
   // The Other End
-  verse('Liftoff', 'At twelve, the kite tugs us both off our feet.', 'TWELVE KITE TUGS FEET'),
-  verse('Weightless', 'For a moment the whole town hangs below us.', 'WHOLE TOWN HANGS BELOW'),
+  verse('Liftoff', 'At twelve, the kite tugs us both off our feet.', 'TWELVE KITE TUGS FEET BOTH'),
+  verse('Weightless', 'For a moment the whole town hangs below us.', 'WHOLE TOWN HANGS BELOW MOMENT'),
   verse('High Water', 'Above the sea I see another one. It has windows.', 'SEA SEE ONE ABOVE WINDOWS'),
   verse('A Kitchen', 'Through one, I see us at a kitchen table.', 'ONE SEE KITCHEN TABLE'),
   verse('Older', 'We look a little older. His beard is gone.', 'LOOK LITTLE OLDER BEARD GONE'),
-  verse('The Table', 'Two cups of tea, a pen, a sheet of blue paper.', 'CUPS PEN SHEET BLUE PAPER'),
+  verse('The Table', 'Two cups of tea, a pen, a sheet of blue paper.', 'CUPS PEN SHEET BLUE PAPER TEA'),
   verse('Look Up', 'My older self looks up and gives a small wave.', 'OLDER SELF LOOKS GIVES SMALL WAVE'),
   verse('The Drop', 'A hundred yards of string fall into my hands.', 'HUNDRED YARDS STRING INTO HANDS FALL'),
 
@@ -62,12 +62,12 @@ export const verses = [
   verse(
     'Breakfast',
     'On the bakery steps we split a sweet roll. He saves me the last bite.',
-    'SPLIT SWEET STEPS LAST BITE',
+    'SPLIT SWEET STEPS LAST BITE ROLL',
   ),
   verse(
     'A Small Habit',
     'Every Sunday after that, we meet for tea. We both come early.',
-    'EVERY SUNDAY AFTER MEET EARLY',
+    'EVERY SUNDAY AFTER MEET EARLY COME',
   ),
   verse('Three Summers', 'Three summers later, he shaves off his beard.', 'THREE LATER BEARD SHAVES SUMMERS'),
   verse(

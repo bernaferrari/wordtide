@@ -11,9 +11,11 @@ export type Level = {
   start: Placement[]
   solution: Placement[]
   fixed: number[]
+  voyage?: boolean
   otherLine?: boolean
   openWater?: boolean
   stars?: Pos[]
+  rings?: { index: number; at: number }[]
   custom?: boolean
   fog?: boolean
   linked?: [number, number]

@@ -1,15 +1,15 @@
 # Wordtide
 
-A letter washes ashore in your handwriting. It’s dated three summers from now.
+**Two Shores** tells the story of two brothers and a red kite in eight crosswords. Drag a word by any letter, tap to turn it and match letters at the crossings. On _Day for Night_, exchange two words on the finished board to change the memory.
 
-Fit whole words into a crossword to uncover the story, one line at a time. On nine boards, swapping two words changes the line you discover.
+Open the book to play [Echo](#echo), [Six Words](#six-words) or [Borrowed Light](#borrowed-light), read your collected lines, switch to Brazilian Portuguese, play the first eight Genesis readings or return to the original 48-puzzle story. Tap the **palette** beside the book to choose a theme. **Prism** uses the original luminous pieces and refracted light. **Ink** pairs softer pieces with a quiet background. **Coast** and **Hills** add scenery. You can switch mid-puzzle and keep your moves.
 
-**[Play offline](#play-offline)** · [How to play](#how-to-play) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
+**[Play offline](#play-offline)** · [How to play](#how-to-play) · [Voyage](#voyage) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
 
 <p align="center">
-  <img src="previews/First-Light.jpg" width="31%" alt="First Light, with TIDE and FOAM waiting to cross DRIFT">
-  <img src="previews/First-Line.jpg" width="31%" alt="The three words settle into the first sentence above a boat at sunset">
-  <img src="previews/Two-Tickets.jpg" width="31%" alt="Two Tickets, the second chapter, with eight puzzle shapes beneath a passing train">
+  <img src="previews/Shores-Prism.jpg" width="31%" alt="First Light in the original Prism theme">
+  <img src="previews/Shores-Memory.jpg" width="31%" alt="Day for Night, with two words that can change the sentence">
+  <img src="previews/Shores.jpg" width="31%" alt="The same First Light puzzle in Ink">
 </p>
 
 ## Play offline
@@ -20,12 +20,64 @@ Progress and custom puzzles live in your browser. Keep the file in the same plac
 
 ## How to play
 
-1. **Drag a word by any letter.** Open spots that fit light up in the word’s color. On the first board, slide the **D** in **TIDE** onto the **D** in **DRIFT**. Release when the word snaps into place.
-2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. Only anchored words stay fixed.
+1. **Drag a word by any letter.** Open spots that fit light up in the word’s color. On the first board, slide the **N** in **HAND** onto the **N** in **SAND**. Release when the word snaps into place.
+2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. [Words with a chain symbol](previews/Shores-Crossing.jpg) move together. Drag or tap either word to move or turn the pair. Only anchored words stay fixed.
 3. **Swap equal-length words.** Drag one onto the other to preview the exchange. Release to trade places if both words fit their new crossings. Undo returns both words in one step.
 4. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
 
+## Echo
+
+Open the book and choose **Echo** or **Eco**. Ten puzzles follow the brothers on a boat trip. Each beam of light reads one letter from every word it crosses. Those letters become a new piece you can pick up.
+
+- Drag an echo into the little crossword. Tap to turn it. The outline shows the word you need.
+- Slide a tall word up or down to change the letters in the light. Drag it sideways onto another word to trade places. Follow the arrows when a beam changes direction.
+- You can place an echo early. Its letters keep changing as you move the words above it. An underline marks a mismatch and the arrow shows the target word.
+
+<p align="center">
+  <img src="previews/Echo-Shell.jpg" width="31%" alt="A beam reads SEA from SAND, TREE and WAVE">
+  <img src="previews/Echo-Tea.jpg" width="31%" alt="Two beams create the movable pieces WET and YES">
+  <img src="previews/Echo-Return.jpg" width="31%" alt="One word sits beyond the beams in the Ink theme">
+</p>
+
+With a keyboard, use **Tab** to choose a piece. On a tall word, **↑** and **↓** slide it, while **←** and **→** swap neighbors. On an echo, **↓** places it vertically, **→** places it across, and **↑** lifts it. **H** previews a hint and **Z** undoes a move.
+
+**Looking Glass** is a bonus puzzle in the Echo storybook. Can you turn WOLF into FLOW while keeping NOON steady? Once you finish, tap **Read back** to see the other side of the story. In Portuguese, choose **Espelho** and try the same trick with ROMA, AMOR and OSSO.
+
+## Six Words
+
+One peach, two brothers and the same six words on three different boards. Choose **Six Words** or **Seis palavras** in the storybook. The words keep their colors as they move between puzzles.
+
+First, build around an anchor. Then split the same words between two outlines. The last puzzle has just one empty space. Every crossing looks right, yet the loose word won’t fit. Drag one word onto another of the same length to try an exchange.
+
+<p align="center">
+  <img src="previews/Six-Words.jpg" width="31%" alt="Five words around the anchor HEART">
+  <img src="previews/Six-Jobs.jpg" width="31%" alt="The same six words surround two outlines">
+  <img src="previews/Six-Peach.jpg" width="31%" alt="One gap left in The First Peach">
+</p>
+
+## Borrowed Light
+
+When the power goes out, the brothers rediscover a signal they used as children. Open the book and choose **Borrowed Light** or **Luz emprestada** for eight more puzzles. You can start here without finishing Two Shores.
+
+Every word is visible from the start. For a memory challenge, choose **Theme → Use symbols**. The same picture always stands for the same letter on that board. Reopening the game restores letters.
+
+- Each circled letter needs a crossing. For example, the T in WENT can meet the T in TOWN.
+- Two outlines share a single set of pieces. A piece that fits on one side may be needed on the other.
+- On the last two pages, join all the pieces and make a crossing on every star. Tap the sparkles after solving to revisit your constellations. Choose **Another shape** on the last page to try again.
+
+<p align="center">
+  <img src="previews/Light-Rings.jpg" width="31%" alt="Circled letters in WOLF and SCARED">
+  <img src="previews/Light-Water.jpg" width="31%" alt="Two outlines sharing six words">
+  <img src="previews/Light-Stars.jpg" width="31%" alt="Afterglow with four stars and no outline">
+</p>
+
+## Original story
+
+Choose **Original story** in the book menu. Returning players with an existing campaign save can also choose **Two Shores** in the top bar.
+
 Each chapter closes with [an illustrated scene](previews/One-Ring.png). Every valid finish counts. Eleven story puzzles have more than one solution. Choose **Find the other line** to lift just the two words that can trade places. Try them the other way around. The **Journal** keeps both readings. Tap the sentence to switch between them.
+
+Finish a chapter to unlock an **Unsent Letter** in the Journal. Each of these six optional puzzles has one solution. Find all the readings in a chapter for a postscript that remembers which version you saw first.
 
 <details>
 <summary>Hints, navigation, sound, and keyboard controls</summary>
@@ -38,6 +90,20 @@ Each chapter closes with [an illustrated scene](previews/One-Ring.png). Every va
 - Use **Tab** to focus a word, **arrow keys** to move, and **Enter** to rotate. **Z** undoes a move, **H** steps through a hint, **Shift + H** jumps to the preview, **Esc** cancels, and **?** opens help.
 
 </details>
+
+## Voyage
+
+Tap the compass on the story screen or choose **Levels → Voyage**. The map follows a mail boat through six regions. Play the 480 puzzles in order or choose any postcard. A check marks a solution. A star means you met the optional move target. Undo and Reset let you try again.
+
+<p align="center">
+  <img src="previews/Voyage.jpg" width="31%" alt="Low tide, the first region of the Voyage map, with its first eight puzzle outlines">
+  <img src="previews/Voyage-Linked.jpg" width="31%" alt="A pair of words joined at a crossing on puzzle 69">
+  <img src="previews/Voyage-Letter.jpg" width="31%" alt="Using clues to arrange six illustrated stamps and open a sealed letter">
+</p>
+
+- **Change the words.** Open **Map** and choose Coast, Forest, or City. Switch between English and Brazilian Portuguese at any point. Each stage keeps its shape, starting positions, rule, and target. Your checks, stars, and stamps travel with you. Each vocabulary saves its own unfinished boards.
+- **Read the crossings.** The first two boards offer guidance. Later, move a word near a space to test it, or turn on **Guided play**. Exchange and Tangle ask you to rethink words that already fit. Press **S** on two equal-length words to swap them with the keyboard. Islands share their pieces. Fog reveals the outline as you go. Linked words move together. On a Star map, connect every word and cross a letter at each star.
+- **Collect the mail.** Solve eight puzzles to open the postcard’s riddle. Pick the letters in order or type the answer to earn an illustrated stamp. Collect all ten stamps in a region to unlock a logic puzzle in **Album**. Put the pictures in order to read a letter. You can skip these challenges and return to them later.
 
 ## Collections
 

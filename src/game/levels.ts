@@ -1,3 +1,4 @@
+import { voyage, voyageLevels, seaNames, seaAt } from '../voyage/index.ts'
 import { book, bookLevels } from '../books/index.ts'
 import { days, weekTitles } from './daily.ts'
 import { colorChapters } from './tones.ts'
@@ -19,10 +20,25 @@ export const alternate = params.has('variations')
 export const daily = params.has('daily') && !alternate && !params.has('cut')
 export const cut = !alternate && params.has('cut')
 
+// The short reading and variants keep their compact arrangements and saves.
+// Longer story scenes append pieces, so each short scene can take a prefix.
+function compact(number: number, board: ReturnType<typeof layout>): Level {
+  const source = story[number - 1]
+  const n = board.solution.length
+  return { ...source, ...board, words: source.words.slice(0, n), tones: source.tones?.slice(0, n) }
+}
+
+const shortScenes: Partial<Record<number, Level>> = {
+  16: compact(16, layout('I2V A6V F2V C9H', 'B5H E3H F2V C5V', 2)),
+  25: compact(25, layout('A3V I5V C1H F4H', 'F4V C6H C4V F4H')),
+  33: compact(33, layout('E2V B4V I3V G4V', 'E2V B4H E2H D7H')),
+  43: compact(43, layout('C1H C9H A1V I1V I6V', 'H4V A6H E5H E3V C3V')),
+}
+
 // A shorter reading with its own saves. Preserve the opening and closing
 // shapes, but let the story make sense without the intervening lines.
 function scene(number: number, line?: string): Level {
-  const level = story[number - 1]
+  const level = shortScenes[number] ?? story[number - 1]
   return { ...level, line: line ?? level.line }
 }
 export const directorsCut: Level[] = [
@@ -41,14 +57,18 @@ export const directorsCut: Level[] = [
 ]
 const cutChapters = [0, 2, 5]
 export const chapterArt = (chapter: number) =>
-  book?.chapters[chapter]?.art ?? (cut ? cutChapters[chapter] : daily ? chapter % 6 : chapter)
-export const chapters = book
-  ? book.chapters.map(c => c.title)
-  : daily
-    ? weekTitles
-    : cut
-      ? cutChapters.map(i => storyChapters[i])
-      : storyChapters
+  voyage
+    ? seaAt(chapter * 8)
+    : (book?.chapters[chapter]?.art ?? (cut ? cutChapters[chapter] : daily ? chapter % 6 : chapter))
+export const chapters = voyage
+  ? Array.from({ length: 60 }, (_, i) => seaNames[seaAt(i * 8)])
+  : book
+    ? book.chapters.map(c => c.title)
+    : daily
+      ? weekTitles
+      : cut
+        ? cutChapters.map(i => storyChapters[i])
+        : storyChapters
 
 const openWater = new Set([6, 11, 16, 19, 24, 28, 32, 34, 39, 43, 46])
 const constellations: Record<number, string> = {
@@ -89,6 +109,9 @@ const variantBoards: Record<number, Partial<Level>> = {
     words: ['OFFERS', 'BIGGER', 'HALF', 'PEAR'],
     line: 'He offers me the bigger half of a pear.',
   },
+  15: layout('A2V C9H E5H I1V', 'B6H E2V E5H G2V'),
+  17: compact(17, layout('A9H I3V A1H', 'E3V C3H B5H')),
+  19: layout('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
   20: {
     ...layout('B9H F3V B1H I3V', 'D4H F3V D3V C7H', 1),
     words: ['MOON', 'HOUSE', 'SMALL', 'BLUE'],
@@ -96,7 +119,9 @@ const variantBoards: Record<number, Partial<Level>> = {
   },
   21: layout('D1H C4H C6H I3V', 'E2V G5V C6H C4H'),
   22: { ...layout('A3V I3V E9H C1V', 'F1V D5H C7H D5V'), words: story[21].words.slice(0, 4) },
+  23: compact(23, layout('E9H F1H A2V D3H', 'D3H H3V B7H D3V')),
   24: { ...layout('G1V B9H A2H I2V', 'G1V D6H D4V B4H', 0), words: ['THOUGHT', 'MIGHT', 'COME', 'BACK'] },
+  26: layout('C1H D9H A3H I5V E4V', 'B6H G3V E4H C5V E4V', 4),
   27: {
     ...layout('A2H B9H E2V I2V', 'E7H G3V E2V B6H', 2),
     words: ['SAY', 'SORRY', 'PASSES', 'GLUE'],
@@ -108,10 +133,13 @@ const variantBoards: Record<number, Partial<Level>> = {
     line: 'This time I say it out loud. “I’m sorry.”',
   },
   29: layout('A3H B9H D1H A5V I2V', 'A3H E6H E3V C2V G5V'),
+  31: layout('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
   32: { ...layout('D9H A3V I5V A1H C5H', 'F5V D3V D7H G1V C5H', 4), words: ['RUN', 'WET', 'SAND', 'GIVES', 'STARS'] },
+  34: compact(34, layout('A3V E1H I4V D2V', 'D2V F5V D3H C6H')),
   35: layout('A7H I6V A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
   36: layout('A5V I5V B1H E9H', 'G2V B8H B4H D4V'),
   37: layout('I6V A1V C4V C1H D9H', 'F3H C5H C4V B7H H2V', 2),
+  38: compact(38, layout('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H')),
   39: { ...layout('F3H C9H E1H A4V C4V', 'I6V E6H A2H E2V D4H'), words: story[38].words.slice(1) },
   40: { ...layout('C3H C9H A3V A1H I5V', 'C3H G1V C7H E2V C3V', 0), words: story[39].words.slice(0, 5) },
   41: {
@@ -119,6 +147,7 @@ const variantBoards: Record<number, Partial<Level>> = {
     words: ['LAND', 'DUNES', 'ONE', 'SOCK', 'APIECE'],
     line: 'We land in the dunes, one sock apiece.',
   },
+  44: compact(44, layout('B1H C9H I4V D4V A2V', 'D5H B3V B7H D4V H1V')),
   45: {
     ...layout('D9H A2V I5V C3V B1H', 'H1V C3H B5H C3V B7H', 3),
     words: ['THREE', 'SUMMERS', 'PASS', 'SHAVES', 'BEARD'],
@@ -133,7 +162,7 @@ const variantBoards: Record<number, Partial<Level>> = {
 }
 
 export const variations: Level[] = story.map((base, i) => {
-  const level: Level = { ...base, ...variantBoards[i + 1], tones: undefined }
+  const level: Level = { ...base, ...(variantBoards[i + 1] ?? shortScenes[i + 1]), tones: undefined }
   if ([13, 22, 25, 33, 40, 42].includes(i + 1)) return linkStory(level)
   if ([10, 14, 20, 26, 31, 36, 45].includes(i + 1)) level.fog = true
   if (openWater.has(i + 1)) level.openWater = true
@@ -150,15 +179,17 @@ export const variations: Level[] = story.map((base, i) => {
   return level
 })
 
-export const levels = book
-  ? bookLevels(book)
-  : daily
-    ? days.map(d => d.level)
-    : alternate
-      ? variations
-      : cut
-        ? directorsCut
-        : story
+export const levels = voyage
+  ? voyageLevels()
+  : book
+    ? bookLevels(book)
+    : daily
+      ? days.map(d => d.level)
+      : alternate
+        ? variations
+        : cut
+          ? directorsCut
+          : story
 
 // The exchanged words occur in the opposite order in the second telling.
 // The choice is made entirely on the board, never in a separate prompt.
@@ -170,12 +201,12 @@ const echoes: Record<string, [string, string, string]> = {
   'The Run': ['GIVES', 'STARS', 'We run until the stars come loose. The wet sand gives up the sky.'],
   'A Kitchen': ['ONE', 'SEE', 'I see a kitchen table. One of us is writing.'],
   Landing: ['EACH', 'BOTH', 'We both land in the dunes, one sock each. His is on my left foot.'],
-  'A Small Habit': ['EVERY', 'EARLY', 'Early every Sunday after that, we meet to bake our own rolls.'],
+  'A Small Habit': ['EVERY', 'EARLY', 'Early every Sunday after that, we meet as the rolls come out.'],
   Upstairs: ['TIP', 'TAP', 'The tip of a kite at our kitchen window. Two knocks. I tap back.'],
 }
 export const otherReadings = levels.map((level, id) => {
   if (daily) return days[id].reverse
-  if (book || alternate || !echoes[level.title]) return
+  if (voyage || book || alternate || !echoes[level.title]) return
   const [a, b, line] = echoes[level.title]
   const i = level.words.indexOf(a),
     j = level.words.indexOf(b)

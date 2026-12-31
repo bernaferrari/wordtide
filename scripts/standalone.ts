@@ -26,6 +26,7 @@ assert(jsTag && cssTag)
 const cssPath = resolve(root, cssTag[1])
 let css = await readFile(cssPath, 'utf8')
 for (const [, url] of css.matchAll(/url\(([^)]+)\)/g)) {
+  if (/^["']?(data:|%23)/.test(url)) continue // Already inline.
   css = css.replaceAll(url, await embed(resolve(dirname(cssPath), url)))
 }
 let js = await readFile(resolve(root, jsTag[1]), 'utf8')

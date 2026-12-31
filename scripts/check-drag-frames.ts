@@ -29,7 +29,7 @@ try {
       true,
     )
   })
-  await page.goto(url)
+  await page.goto(url + '?classic')
   await buttons(page)('Mute sound').click()
   const board = page.locator('.board')
   const bounds = await board.boundingBox()

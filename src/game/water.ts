@@ -67,7 +67,7 @@ const solutions = new WeakMap<Level, Placement[][]>()
 function layouts(level: Level) {
   // Repeated letters in an authored puzzle can produce millions of
   // layouts. Its validated arrangement is already a safe hint target.
-  if (level.custom) return [level.solution]
+  if (level.custom || level.voyage) return [level.solution]
   const cached = solutions.get(level)
   if (cached) return cached
   const result: Placement[][] = []
@@ -114,7 +114,7 @@ function layouts(level: Level) {
 // Choose a completion preserving as much of the player's layout as possible.
 // A direct move reduces the number of misplaced words. If every destination
 // is blocked, a parking move reduces obstructions instead, preventing cycles.
-export function waterHint(level: Level, board: Placement[]): Move | null {
+export function waterHint(level: Level, board: Placement[], collected?: Placement[][]): Move | null {
   const joins = board.map((_, i) => waterMoves(level, board, i))
   const blockers = (target: Placement[], index: number, p: Placement) =>
     target.filter((q, j) => j !== index && conflicts(level.words[index], p, level.words[j], q)).length
@@ -122,7 +122,13 @@ export function waterHint(level: Level, board: Placement[]): Move | null {
   let best: Move | null = null
   let bestScore = -Infinity
   let blocked: Placement[] | undefined
-  for (const target of layouts(level)) {
+  // A replay can lead to an undiscovered constellation. Old finishes
+  // stay legal, and ordinary hints resume once the collection is full.
+  const choices = layouts(level)
+  const unseen = collected?.length
+    ? choices.filter(target => !collected.some(known => target.every((p, i) => samePlacement(p, known[i]))))
+    : choices
+  for (const target of unseen.length ? unseen : choices) {
     let loss = 0
     for (const [i, p] of board.entries()) {
       if (!samePlacement(target[i], p)) loss += 100 + blockers(target, i, p)

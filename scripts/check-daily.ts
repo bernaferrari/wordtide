@@ -200,7 +200,7 @@ try {
   await solve(days.at(-1)!.level)
   await click('Copy link')
   assert.equal(await page.evaluate(() => window.copied), home + '?daily=' + dayKey(days.length - 1))
-  await page.goto(home)
+  await page.goto(home + '?classic')
   await button('Turn on sound').waitFor()
   await click('Wordtide menu')
   await page.getByRole('link', { name: 'Daily puzzle' }).tap()

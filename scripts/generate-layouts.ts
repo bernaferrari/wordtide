@@ -52,7 +52,7 @@ const composed: Partial<Record<number, Layout>> = {
   2: board('D5H F2H A9H', 'D5H F2V D5V'),
   // The date is out of place. FROM fits immediately, but THREE has
   // to leave the top bar before the two five-letter words can cross.
-  4: board('C1H C3H C9H', 'C3H E3V D5H'),
+  4: board('C1H B4V C9H', 'C3H E3V D5H'),
   // Both words turn in place. Either order works.
   5: board('D3V G4H B3V', 'B5H G4V B3V'),
   // Leave KITE exactly where the player last saw it. It now belongs
@@ -69,75 +69,88 @@ const composed: Partial<Record<number, Layout>> = {
   10: board('A1H I3V B9H', 'F2V D3V B5H'),
   // The anchor on the train becomes movable on the platform. Put HANDS
   // where TRAIN was and the two sides of the handshake connect.
-  13: board('E3V A1V I3V D9H', 'C4H A6H E3V G2V'),
+  13: board('C4H C9H B1H G2V I1V', 'C4H A6H E3V G2V E7H'),
   // MINE is still where it was on the platform. Give it to the larger
   // half of the pear, leaving the smaller one for HALF.
-  14: board('C7H A2H A6V I4V G2V', 'C7H E3H G2V C4V B5H', 0),
+  14: board('C7H A2H A6V I4V E9H', 'C7H E3H G2V C4V B5H', 0),
   // STILL and SMALL look alike. COAT needs the A, not the I.
   11: board('C1H C9H I3V D5H', 'B7H B3H F3V D5H'),
-  // The key starts in the pot's place. The E in BENEATH gives it away.
-  16: board('I2V C5V F2V C9H', 'B5H E3H F2V C5V', 2),
+  // Let EVEN compete with both endings before STREET narrows the choice.
+  15: board('A1H B9H I1V I6V', 'B6H E2V E5H G2V'),
+  // KEY sits in the pot’s place, and SPARE sits in the place of STILL.
+  // Move KEY first to free the last T crossing for BENEATH.
+  16: board('A4V F9H I2V B9H A1H', 'B3H E5H F2V D7H B3V'),
+  // Every short word has two homes until WEATHER comes in.
+  17: board('I1V D9H A3V E1H E3H', 'B5H E7H C2V E5V B2H'),
   // Move WHOLE to free the first letter of SNOWS.
-  18: board('I4V C3V C9H C1H', 'G4V C6H E4V C3V'),
-  19: board('E7H C5H B9H F1V', 'G5V C5H D3V D3H'),
+  18: board('I4V A3V C9H C1H', 'G4V C6H E4V C3V'),
+  // SIX is in the place of TIN. Its S needs the last S of SOCKS.
+  19: board('H2V C1H C9H A4V', 'G5V C5H D3V D3H'),
   // The first ring returns as a moon map, the beach and finally a window.
   // MAP closes the top of a tiny square. On the next page its three
   // letters cover RED precisely, until the player lifts it.
   20: board('C1H A3V I3V D9H', 'D4V C6H D4H F4V'),
-  31: board('B9H C1H A3H I5V', 'F3V D4H D4V C6H'),
+  31: board('A2V C1H I4V C9H', 'E3V C4H C4V B6H'),
   // After the three-way exchange, TIP and TAP can stay either way round.
   46: board('I7V A3H E7H A5V B9H B1H', 'D5V B5V B7H G3H H3V B5H'),
   // Lift the map to uncover RED.
-  21: board('C1H D4H D6H A3V', 'F2V H5V D6H D4H'),
+  21: board('A1H B4V B9H I2V', 'F2V H5V D6H D4H'),
   // The little corner can take TORN and TAIL in either order.
-  22: board('D3H C1H D9H A1V G2V D7H', 'D3H B5H H5V B5V G2V G5H'),
+  22: board('D3H C1H D9H A1V I6V D7H', 'D3H B5H H5V B5V G2V G5H'),
   // Revisit the key's discovery. FIGHT can turn on its F, PAPER on its E.
-  23: board('E9H F1H A2V D3H', 'D3H H3V B7H D3V'),
-  38: board('I3V A7V D9H F1H F3V', 'C3H C6V F3V D1V C6H'),
-  // A single shared pool. Which of the three four-letter words can
-  // complete THOUGHT without stranding the other half?
-  24: board('H2V A1H A9H F3V A7H', 'H2V D8H B5H B3V E2H', 0),
-  // The map survives the repair. Three short pieces compete for the other arms.
-  25: board('A3V I5V C1H F4H', 'F4V C6H C4V F4H'),
-  // PAIR gives the A and TIE gives the E. Either clue alone fits two words.
-  26: board('C1H D9H A3H I5V E4V', 'B6H G3V E4H C5V E4V', 4),
+  23: board('C1H A3V C9H I4V A7V', 'D3H B6V B7H D3V F5V'),
+  // A place at each side of the table. PAPER swings upright to meet
+  // PEN and TEA while CUPS makes room for BLUE on the smaller side.
+  38: board('E1H A9H I3V F9H A3V E4H', 'B3H E5H B8H C1V E5V C6H'),
+  // BACK starts under the other brother’s roof. It must cross to the
+  // other outline before THOUGHT and KEPT can meet.
+  24: board('A2V I5V C1V C6V F4V', 'H2V D8H B5H B3V E2H'),
+  // The torn kite and the moon map start as separate outlines. Four
+  // pieces can reach either one, including the already seated KITE.
+  25: board('C1H D9H A6V A2V I6V', 'B6H D3V B3H G4H G4V'),
+  // TAIL has to move before the first letter of TIE can catch it.
+  26: board('B1V F8H A6V D1H C9H', 'B6H G3V E4H C5V E4V'),
   // SORRY is in the wrong place. The first attempt at an apology
-  // goes sideways, echoing the much earlier date on the envelope.
-  27: board('I5V E3V C1H C9H', 'E7H D4H E3V B6H'),
+  // goes sideways. TRY must take the place of SAY at the end of SORRY.
+  27: board('B2V A5V C1H C9H I5V', 'E7H D4H E3V B6H H2V'),
   // Leave SORRY exactly where the player just put it. Turn it back around
   // the same O, this time to let SAY meet it at Y and RIGHT reach right.
-  28: board('A5V D4H C1H C9H', 'C7H E3V D4H E6H'),
+  28: board('C3V A3V C9H B1H I1V I6V', 'C7H E3V D4H E6H H1V I6V'),
   // Let the player finish the hug in one gesture before the exchange
   // on the beach. STUCK bridges both pairs at the same instant.
   29: board('A3H E6H D1H C2V G5V', 'A3H E6H E3V C2V G5V'),
   // REACH and BEACH cross perfectly at C, but the R belongs at the top.
-  30: board('C6H F3V I7V A1V', 'F3V C6H D5V C3H'),
-  // Three steps into the air. Either long word can end at the shared S.
-  32: board('C1H A1V E3H A5H A7H I4V', 'G1V C3V E3H A5H C9H G5V'),
+  30: board('C9H E1H I7V A1V', 'F3V C6H D5V C3H'),
+  // SAND stays where the wind left it. RUN must now cross it. Either
+  // GIVES or STARS can end at the shared S in the third outline.
+  32: board('C3H I7V B6H C1H A1V A8H', 'D4V G3H B6H I1V G5V C9H'),
   // The kite takes off with the same turn that unfolded the instructions.
-  33: board('E2V B4V I3V G4V', 'E2V B4H E2H D7H'),
-  34: board('A3V E1H I4V D2V', 'D2V F5V D3H C6H'),
+  33: board('A5H F2H A1H H6V C9H', 'A5H F2V F4H C4V A7H'),
+  34: board('A9H G1V A2V B7H I1V', 'E1V G5V E8H B3H B5H'),
   // SEA fits the S and ONE fits the E. Only SEE has both.
   // SEE starts where SEA goes. Two crossings can tell them apart here.
-  35: board('A7H E7H A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
+  35: board('A7H I7V A2V C9H B1H', 'E7H H3V F5V D5H B3H'),
   // LOOK and GONE appear to agree on O, just like REACH and BEACH.
-  37: board('A6H B1H F5V H5V B5V', 'B5V D4H D3V I3V A6H'),
+  37: board('A9H B1H F5V H5V A2V', 'B5V D4H D3V I3V A6H'),
   // Both versions of the kitchen work. ONE and SEE each end in E.
   // Leave ONE and SEE hanging from their windows. This time only
   // their final E matters, so they can trade seats at the table.
   36: board('F5V H3V B1H D9H', 'F2V A8H A4H C4V'),
   // LOOKS, GIVES and SMALL can change places in three valid arrangements.
   39: board('A3V D6H I5V A1H A9H H1V', 'E4H F2V C8H B2H C4V H1V'),
-  40: board('A4H A1H I4V G6V A9H B7H', 'A4H G1V A8H C3V A4V F2H', 0),
+  // FALL needs to rise. Even after it moves, YARDS and HANDS are
+  // still reversed at the two ends of HUNDRED.
+  40: board('A4H A1H I4V G6V A9H B7H', 'A4H G1V A8H C3V A4V F2H'),
   // Four words vie for the smaller outline. BOTH and EACH share a final H.
   41: board('C2H F2V I7V B6V I1V D4V D9H', 'C2H F2V A3H A2V E8H H5V C2V', 0),
   // GONE has to leave before HERE can arrive.
-  42: board('H6V D3H A3V I2V', 'D5H C7H F2V D3H'),
+  42: board('H6V B1H A3V I2V', 'D5H C7H F2V D3H'),
   // The E of BITE and the T of LAST together identify SWEET.
-  43: board('C1H C9H A1V I1V I6V', 'H4V A6H E5H E3V C3V'),
-  44: board('B1H C9H I4V D4V A2V', 'D5H B3V B7H D4V H1V'),
+  43: board('C1H B9H A1V E3V H6V A7H', 'E5H A6H I4V E3V C3V G3V'),
+  // COME needs to cross the other half of the board to free MEET.
+  44: board('A2H I1V G3V A9H A4H A6H', 'F1V A5H E5V B7H E8H C1H'),
   // After two exchanges, three summers rotate through three places.
-  45: board('B5H B7H H1V A1H B9H', 'H1V B5H B7H C3V C3H'),
+  45: board('I5V A3V G4V A9H A1H', 'H1V B5H B7H C3V C3H'),
   // One piece of blue paper becomes two letters, four words on each side.
   47: board('D1H G7H I2V C2V E9H A9H A1V E3V', 'D1H F5H A6H B3V F3V A6V H1V D4V', 0),
   // At the other end of the story, the whole first puzzle fits inside the last.
@@ -374,12 +387,9 @@ function stage(words: string[], target: Target, number: number, seated: number) 
   return best
 }
 
-// Shape a few key discoveries without changing the rules. On the train,
-// two words can trade places. Shortcut brings that idea back with no
-// false openings.
+// On the train, two words can trade places.
 const openings: Partial<Record<number, { seat: string; falseStarts: number; solutions: number }>> = {
   12: { seat: 'TRAIN', falseStarts: 1, solutions: 2 },
-  15: { seat: 'EVEN', falseStarts: 0, solutions: 2 },
 }
 
 function makeLayout(verse: Verse, number: number) {

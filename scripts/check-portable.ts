@@ -3,6 +3,7 @@ import { buttons } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { chapters, levels, otherReadings } from '../src/game/levels.ts'
+import { postscript } from '../src/game/postscripts.ts'
 
 // Play the single-file build without a server. A second, narrower pass
 // through the journal verifies every collected line after a reload.
@@ -24,7 +25,7 @@ try {
   const button = buttons(page)
   const click = (name: string | RegExp) => button(name).click()
   const dialog = page.getByRole('dialog')
-  await page.goto(new URL('../Wordtide.html', import.meta.url).href)
+  await page.goto(new URL('../Wordtide.html?classic', import.meta.url).href)
   assert.match((await page.title()) ?? '', /^Wordtide\b/)
   assert.equal(await page.locator('.brand').textContent(), 'Wordtide')
   assert(await page.locator('.brand img').evaluate(img => img instanceof HTMLImageElement && img.naturalWidth > 0))
@@ -52,6 +53,12 @@ try {
   }
   for (const [id, level] of levels.entries()) {
     assert.equal(await page.locator('h1').textContent(), level.title)
+    assert.equal(await page.locator('.chapter-string i').count(), 8)
+    assert.equal(await page.locator('.chapter-string [data-complete]').count(), id % 8)
+    assert.equal(
+      await page.locator('.chapter-string [data-current]').evaluate(el => el.matches(':last-child')),
+      id % 8 === 7,
+    )
     assert.equal(await page.locator('.level-title').textContent(), 'Level ' + String(id + 1).padStart(2, '0'))
     if (id >= 2 && id !== 8) {
       assert.equal(await page.locator('.guidance').textContent(), '', level.title + ' has an unexpected prompt')
@@ -61,14 +68,17 @@ try {
     assert(box && box.y + box.height <= 844, 'Controls below viewport in ' + level.title)
     await solve(level)
     if (otherReadings[id]) {
+      assert.equal(await dialog.locator('.reading-count').textContent(), 'One of two lines')
       await click('Find the other line')
       await solve(otherReadings[id])
+      assert.equal(await dialog.locator('.reading-count').textContent(), 'Both lines found')
       await button('Replay').waitFor()
     }
     if ((id + 1) % 8 === 0) console.log('Finished', level.title, 'at level', id + 1)
     if (id + 1 < levels.length) await click((id + 1) % 8 ? 'Next level' : 'Next chapter')
   }
   await button('Read the story').waitFor()
+  assert.equal(await page.locator('.win .voyage-link').getAttribute('href'), '?voyage')
   await click('Keep playing')
   await page.locator('.level-title').getByText('Free play').waitFor()
   const first = await page.locator('h1').textContent()
@@ -96,8 +106,19 @@ try {
   await button('Free play').waitFor()
   assert.equal(await dialog.locator('[data-solved]').count(), 8)
   await click('Journal')
+  const solved = levels.map((_, i) => i)
+  const readings = otherReadings.map(other => (other ? [0, 1] : []))
   for (const [i, chapter] of chapters.entries()) {
     await click(chapter)
+    const note = postscript({ solved, readings }, i)?.line
+    assert(note, chapter)
+    assert.equal(await dialog.locator('.postscript').textContent(), 'P.S. ' + note)
+    const reversed = readings.map(lines => lines.toReversed())
+    assert.notEqual(postscript({ solved, readings: reversed }, i)?.line, note)
+    const pending = readings.map(lines => lines.slice(0, 1))
+    const missing = postscript({ solved, readings: pending }, i)?.missing
+    assert(missing !== undefined && otherReadings[missing] && Math.floor(missing / 8) === i)
+    assert.equal(postscript({ solved: solved.filter(id => id !== i * 8), readings }, i), undefined)
     assert.deepEqual(
       (await dialog.locator('.journal p').allTextContents()).map(t => t.trim()),
       levels.slice(i * 8, i * 8 + 8).map(l => l.line),

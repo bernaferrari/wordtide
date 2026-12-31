@@ -18,7 +18,7 @@ try {
   page.setDefaultTimeout(10000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(url)
+  await page.goto(url + '?classic')
   await page.locator('.board').waitFor()
   await page.waitForFunction(key => !!localStorage.getItem(key), key)
   const starting = await page.evaluate(readSave, key)

@@ -236,6 +236,18 @@
   background-color: #acfbe90a;
   background-image: linear-gradient(120deg, #cdfff906, transparent 86%);
 }
+.line-pair {
+  position: absolute;
+  top: clamp(6px, 1.45dvh, 18px);
+  right: 8%;
+  width: clamp(14px, 2dvh, 21px);
+  height: auto;
+  color: #a1c7c1;
+}
+.line-pair[data-missing] {
+  color: var(--accent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 50%, transparent));
+}
 .level-list [data-solved]:not([aria-current]) .level-no {
   color: #a1c7c1;
 }
@@ -564,6 +576,159 @@ a.journal-toggle {
 .library-actions:empty {
   display: none;
 }
+.voyage-link {
+  text-decoration: none;
+}
+.chapter-extras {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1 / -1;
+  justify-self: center;
+  gap: clamp(12px, 3vw, 28px);
+}
+.chapter-extras:empty {
+  display: none;
+}
+.dialog.win .voyage-link {
+  position: static;
+  margin: 0;
+  padding: 0;
+  width: fit-content;
+  color: #aef4ff;
+  text-shadow: 0 1px 4px #080429;
+  font: 500 15px var(--display);
+}
+.win .reading-count {
+  color: #ffceb1;
+}
+.win .panel .find-line {
+  color: #ffceb1;
+  min-height: 44px;
+  font-weight: 550;
+}
+@media (min-height: 541px) {
+  .dialog.win:has(.reading-count)[open] {
+    padding-bottom: max(10svh, env(safe-area-inset-bottom));
+  }
+}
+@media (min-height: 541px) and (max-height: 740px) {
+  .win .panel:has(.reading-count) .poem {
+    font-size: clamp(16px, 4.6vw, 19px);
+    letter-spacing: 0.17em;
+    line-height: 2.35;
+    margin-block: 16px;
+  }
+}
+.win .panel .find-line:hover,
+.voyage-link:hover {
+  color: white;
+}
+@media (max-width: 360px) {
+  .chapter-navigation .chapter-name h2 {
+    font-size: clamp(22px, 7vw, 37px);
+  }
+}
+@media (max-width: 540px) {
+  .library-actions:has(.voyage-link) {
+    width: 96vw;
+    flex-wrap: nowrap;
+  }
+  .library .library-actions:has(.voyage-link) .free-play {
+    padding: 4px min(3vw, 14px);
+    gap: 5px;
+    flex-direction: column;
+    font-size: clamp(12px, 3.6vw, 15px);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .library .library-actions:has(.voyage-link) svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .library .library-actions:has(.free-play:nth-child(4)) .free-play {
+    padding-inline: 2vw;
+  }
+  .library .library-actions:has(.voyage-link) .free-play:only-child {
+    flex-direction: row;
+    font-size: 15px;
+  }
+}
+@media (max-height: 540px) and (min-width: 510px) {
+  .dialog.win .chapter-extras:has(.voyage-link) {
+    position: absolute;
+    grid-area: auto;
+    top: -5px;
+    inset-inline: 0;
+  }
+  .win .panel:has(.voyage-link) {
+    padding-top: 36px;
+  }
+  .win .panel:has(.voyage-link) .poem {
+    margin-block: 5px;
+  }
+}
+.journal .two-lines {
+  position: relative;
+}
+.journal .two-lines::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.postscript,
+.find-postscript {
+  margin: 0.6em auto 0;
+  text-wrap: balance;
+}
+.postscript {
+  position: relative;
+  width: min(96%, 26em);
+  padding: 0.8em 1.45em;
+  font:
+    italic 1.06em/1.35 Georgia,
+    'Times New Roman',
+    serif;
+  color: #1b3666;
+  background: linear-gradient(116deg, #d6f2ff, #b0d5ff 70%, #cfeaff);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1em), calc(100% - 1em) 100%, 0 100%);
+  transform: rotate(-0.8deg);
+}
+.postscript::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1em;
+  height: 1em;
+  background: #7399da;
+}
+.postscript b {
+  color: #45598c;
+}
+.find-postscript {
+  display: block;
+  padding: 0.55em 0;
+  color: var(--accent);
+  font-size: 0.95em;
+  line-height: 1.35;
+}
+.find-postscript b {
+  color: inherit;
+}
+.find-postscript svg {
+  margin-right: 0.5em;
+  vertical-align: -0.27em;
+}
+.find-postscript small {
+  display: block;
+  color: #d4d2ef;
+  margin-top: 0.3em;
+  font-size: max(13px, 0.86em);
+}
 .chapter-name.solo {
   margin-bottom: 1.5dvh;
 }
@@ -877,5 +1042,26 @@ a.journal-toggle {
   }
   .art:has([data-passage-ending]) ~ .win .end-options {
     margin-top: 8px;
+  }
+}
+.letter-bonus em {
+  display: block;
+  font-family: Georgia, serif;
+  color: #ffe6bc;
+}
+.letter-bonus button,
+.bonus-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 480 15px var(--display);
+  color: #ffdcaf;
+}
+@media (max-width: 360px) {
+  .win .chapter-extras :is(.voyage-link, .bonus-open) {
+    font-size: 14px;
+    gap: 5px;
   }
 }

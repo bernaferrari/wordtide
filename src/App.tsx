@@ -1,3 +1,7 @@
+import { useVoyageTime } from './voyage/time'
+import { unsent } from './game/unsent'
+import { VoyageMap, VoyageHeading, VoyageResult, voyagePrompt } from './voyage/Voyage'
+import { voyage } from './voyage'
 import { colorClass } from './game/tones'
 import { book, portuguese } from './books'
 import { t } from './books/copy'
@@ -10,6 +14,7 @@ import {
   PenLine,
   Check,
   CircleHelp,
+  Compass,
   LayoutGrid,
   Lightbulb,
   Scan,
@@ -30,7 +35,7 @@ import { parsePuzzleHash } from './game/share'
 import type { Level, Placement } from './game/types'
 import { Board } from './Board'
 import { arrive, departing, land, leave, returning, type Flight } from './motion'
-import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number } from './Dialogs'
+import { Dialog, PreferenceSwitch, HowTo, Victory, chapterSize, number, ChapterProgress } from './Dialogs'
 import { LevelMenu } from './LevelMenu'
 import { Refraction } from './Refraction'
 import { Starburst, VictorySky } from './VictorySky'
@@ -57,7 +62,7 @@ import {
 
 type Modal = 'studio' | 'help' | 'levels' | 'journal' | 'win'
 
-type CustomPlay = { level: Level; board: Placement[]; history: Placement[][]; shared: boolean }
+type CustomPlay = { letter?: number; level: Level; board: Placement[]; history: Placement[][]; shared: boolean }
 
 function incomingPuzzle(): CustomPlay | undefined {
   const draft = parsePuzzleHash(window.location.hash)
@@ -77,18 +82,20 @@ function App() {
   const [draft, setDraft] = useState<Draft>()
   const [custom, setCustom] = useState<CustomPlay | undefined>(incomingPuzzle)
   const [invalidAtStart] = useState(() => window.location.hash.startsWith('#play=') && !custom)
-  const preview = custom && !custom.shared
+  const preview = custom && !custom.shared && custom.letter === undefined
   const { board, history } = custom ?? currentPlay(progress)
   const { current, music, effects } = progress
   const story = !custom && current !== freeSlot
   const isDaily = daily && story
-  const ending = !book && !daily && story && current === freeSlot - 1
+  const ending = !voyage && !book && !daily && story && current === freeSlot - 1
   const sound = progress.sound && (music > 0 || effects > 0)
   const level = custom?.level ?? puzzleAt(progress)
   const result = analyze(level, board)
   const { won } = result
   const [revealing, setRevealing] = useState(false)
-  const [modal, setModal] = useState<Modal | null>(null)
+  const [modal, setModal] = useState<Modal | null>(
+    voyage && !custom && !progress.solved.length && !progress.games[current] ? 'levels' : null,
+  )
   const [pulse, setPulse] = useState<LightPulse | null>(null)
   const boardArea = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -102,9 +109,11 @@ function App() {
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
   const victory = useRef<number | undefined>(undefined)
-  const chapter = isDaily
-    ? [0, 1, 2, 3, 4, 5, 0][current % 7]
-    : chapterArt(current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize))
+  const chapter =
+    custom?.letter ??
+    (isDaily
+      ? [0, 1, 2, 3, 4, 5, 0][current % 7]
+      : chapterArt(current === freeSlot ? progress.freeRound % chapters.length : Math.floor(current / chapterSize)))
   const stage = current === freeSlot ? progress.freeRound : current
   const skyStage = current === freeSlot ? stage : Math.round(((current % chapterSize) * 7) / (chapterSize - 1))
   const showGuide = progress.guide ?? (!custom && !daily && current < 2)
@@ -237,12 +246,20 @@ function App() {
     })
   }
 
-  function playCustom(puzzle: Level) {
+  function playCustom(puzzle: Level, letter?: number, restart = false) {
     if (dialog.current?.dataset.leaving) return
     clear()
     playSound('next')
     leave(dialog.current, undefined, () => {
-      setCustom({ level: puzzle, board: puzzle.start, history: [], shared: custom?.shared ?? false })
+      const saved = letter !== undefined && !restart ? progress.letters?.[letter] : undefined
+      const resume = saved && !analyze(puzzle, saved.board).won ? saved : undefined
+      setCustom({
+        level: puzzle,
+        board: resume?.board ?? puzzle.start,
+        history: resume?.history ?? [],
+        shared: custom?.shared ?? false,
+        letter,
+      })
       setPulse(null)
       setFlight({ kind: 'intro', from: [] })
       setDeal(n => n + 1)
@@ -250,8 +267,13 @@ function App() {
     })
   }
 
+  function updateCustom(game: CustomPlay) {
+    setCustom(game)
+    if (game.letter !== undefined)
+      dispatch({ type: 'letter', chapter: game.letter, play: { board: game.board, history: game.history } })
+  }
   function record(next: Placement[]) {
-    if (custom) setCustom({ ...custom, board: next, history: [...history.slice(-59), board] })
+    if (custom) updateCustom({ ...custom, board: next, history: [...history.slice(-59), board] })
     else dispatch({ type: 'move', board: next })
   }
 
@@ -309,7 +331,7 @@ function App() {
     setPulse(null)
     if (!hint) {
       setFlight(returning(boardArea.current!, 'undo'))
-      if (custom) setCustom({ ...custom, board: history[history.length - 1], history: history.slice(0, -1) })
+      if (custom) updateCustom({ ...custom, board: history[history.length - 1], history: history.slice(0, -1) })
       else dispatch({ type: 'undo' })
     }
     playSound('undo')
@@ -333,7 +355,8 @@ function App() {
     message()
     const next = hint?.move ?? getHint(level, board)
     if (!next) return message(t('Try resetting this puzzle for a fresh start.'))
-    const direct = skip || showGuide || preview || level.openWater || level.stars || level.fog || level.linked
+    const direct =
+      skip || showGuide || preview || level.openWater || level.stars || (!voyage && (level.fog || level.linked))
     if (direct || hint?.step === 'focus') setHint({ step: 'preview', move: next })
     else if (hint) setHint({ ...hint, step: 'focus' })
     else {
@@ -341,7 +364,7 @@ function App() {
       if (secondLine) {
         const [a, b] = level.words.filter((_, i) => !samePlacement(levels[current].solution[i], secondLine.solution[i]))
         clue.question = `What if ${a} and ${b} traded places?`
-      } else if (atStart && story && !daily && !alternate)
+      } else if (atStart && (story || custom?.letter !== undefined) && !daily && !alternate)
         clue.question = (book ? bookOpening : openingQuestions)[level.title] ?? clue.question
       setHint({ step: 'question', move: next, clue })
     }
@@ -371,7 +394,10 @@ function App() {
     if (hint) {
       const placement = hint.move
       const word = level.words[placement.index]
-      if (level.openWater || level.stars) return 'Move ' + word + ' to the highlighted spot, or tap Place.'
+      if (level.openWater || level.stars)
+        return portuguese
+          ? 'Leve ' + word + ' até a marca ou toque em Colocar.'
+          : 'Move ' + word + ' to the highlighted spot, or tap Place.'
       if (!slotsFor(level, placement.index).some(p => samePlacement(p, placement.to))) {
         if (portuguese) return 'Afaste ' + word + ' para abrir espaço.'
         const displaced = level.solution.findIndex(
@@ -381,14 +407,24 @@ function App() {
           return 'Set ' + word + ' aside to make room for ' + level.words[displaced] + '.'
         return 'Set ' + word + ' aside to make room. Tap Place to move it.'
       }
-      if (level.linked) return 'Move ' + word + ' to the dotted outline, or tap Place.'
+      if (level.linked)
+        return portuguese
+          ? 'Mova ' + word + ' para o contorno ou toque em Colocar.'
+          : 'Move ' + word + ' to the dotted outline, or tap Place.'
       return explainFit(level, board, placement)
     }
     if (guide) {
-      if (progress.guide || book) return guide.text
+      if (progress.guide || book || voyage) return guide.text
       if (atStart && current === 0) return 'Drag TIDE to match the D’s.'
       if (atStart && current === 1) return guide.text
       return ''
+    }
+    if (level.voyage) {
+      if (level.stars && !atStart)
+        return portuguese
+          ? `Estrelas acesas: ${result.lit.length} de ${level.stars.length}. Ligue todas as palavras.`
+          : `${result.lit.length} of ${level.stars.length} stars lit. Connect every word.`
+      return atStart || level.fog ? voyagePrompt(current) : ''
     }
     if (secondLine) return anotherLine[level.title] ?? 'Can you find a different crossing?'
     if (isDaily) return atStart ? days[current].nudge : ''
@@ -418,6 +454,7 @@ function App() {
       if (placed < board.length - 1) return 'Fill the visible outline to clear the fog.'
     }
     if (result.groups.length === 1) return t('Fit every word inside the outline.')
+    if (atStart && custom?.letter !== undefined) return 'Unsent letter · Fit every word to open it.'
     if (atStart && custom) return 'Fit the words into the outline.'
     if (atStart && current === 0) return t('Drag matching letters together.')
     if (atStart && current === 1) return t('Tap a word to turn it.')
@@ -428,11 +465,12 @@ function App() {
     return ''
   }
 
+  useVoyageTime(!!level.voyage && !won && !modal && !route)
   if (route) return <Currents route={route} sound={sound} toggleSound={toggleSound} still={progress.still} />
 
   const prompt = instructions()
   const simple = story && !level.fog && !level.linked && !level.openWater && !level.stars
-  const menuLabel = preview ? 'Editor' : daily ? 'Daily archive' : t('Levels')
+  const menuLabel = preview ? 'Editor' : voyage ? (portuguese ? 'Mapa' : 'Map') : daily ? 'Daily archive' : t('Levels')
   const undoLabel = hint ? t('Cancel') : t('Undo')
   function shareResult() {
     if (dialog.current?.dataset.leaving) return
@@ -463,18 +501,18 @@ function App() {
           <VictorySky
             chapter={chapter}
             stage={skyStage}
-            ending={ending}
+            ending={ending || (!!level.voyage && progress.solved.length === levels.length)}
             letter={
               story && levels === campaign ? (current === 4 ? 'kite' : current === 9 ? 'spool' : undefined) : undefined
             }
             subject={
               book && story && skyStage === 7 ? book.chapters[Math.floor(current / chapterSize)].subject : undefined
             }
-            chapterEnd={!book && !daily && story && chapterSize === 8 && skyStage === 7}
+            chapterEnd={!voyage && !book && !daily && story && chapterSize === 8 && skyStage === 7}
           />
         )}
-        {pulse && <Starburst key={pulse.id} pulse={pulse} />}
-        {deal > 0 && <div key={deal} aria-hidden="true" className="prism-sweep" />}
+        {pulse && <Starburst key={'pulse-' + pulse.id} pulse={pulse} />}
+        {deal > 0 && <div key={'sweep-' + deal} aria-hidden="true" className="prism-sweep" />}
       </div>
       <header className="topbar" inert={!!modal || revealing}>
         <button className="brand" aria-label={t('Wordtide menu')} aria-haspopup="dialog" onClick={() => open('levels')}>
@@ -482,6 +520,16 @@ function App() {
           <span className={story && !daily && current > 0 ? 'sr-only' : undefined}>Wordtide</span>
         </button>
         <div className="options">
+          {levels === campaign && !custom && (
+            <>
+              <a className="voyage-shortcut shores-link" href="?shores">
+                Two Shores
+              </a>
+              <a className="voyage-shortcut" href="?voyage" aria-label="Voyage" title="Voyage · 480 puzzles">
+                <Compass size={20} />
+              </a>
+            </>
+          )}
           <button
             className="round"
             aria-label={sound ? t('Mute sound') : t('Turn on sound')}
@@ -496,44 +544,53 @@ function App() {
       </header>
       <div className="play" data-echo={ending && pulse?.win && !progress.still ? true : undefined} inert={!!modal}>
         <div key={'heading-' + deal} className="heading" aria-live="polite">
-          <div className={simple && !isDaily ? 'sr-only' : 'eyebrow stage-name'}>
-            <span className="level-title">
-              {isDaily
-                ? weekdays[current % 7] + ' · Daily'
-                : custom?.shared
-                  ? 'Shared'
-                  : custom
-                    ? 'Custom'
-                    : current === freeSlot
-                      ? t('Free play')
-                      : t('Level') + ' ' + number(current)}
-            </span>
-            {level.linked && (
-              <span className="extra-name">
-                <Link2 />
-                Linked Words
-              </span>
-            )}
-            {level.fog && (
-              <span className="extra-name">
-                <CloudFog />
-                Fog
-              </span>
-            )}
-            {level.openWater && (
-              <span className="water-name">
-                <Waves aria-hidden="true" />
-                Open Water
-              </span>
-            )}
-            {level.stars && (
-              <span className="map-name">
-                <Sparkle aria-hidden="true" />
-                Star Map
-              </span>
-            )}
-          </div>
-          <h1 className={custom ? 'custom-title' : simple ? 'story-title' : undefined}>{level.title}</h1>
+          {level.voyage ? (
+            <VoyageHeading progress={progress} />
+          ) : (
+            <>
+              <div className={simple && !isDaily ? 'sr-only' : 'eyebrow stage-name'}>
+                <span className="level-title">
+                  {isDaily
+                    ? weekdays[current % 7] + ' · Daily'
+                    : custom?.letter !== undefined
+                      ? 'Unsent letter ' + number(custom.letter)
+                      : custom?.shared
+                        ? 'Shared'
+                        : custom
+                          ? 'Custom'
+                          : current === freeSlot
+                            ? t('Free play')
+                            : t('Level') + ' ' + number(current)}
+                </span>
+                {level.linked && (
+                  <span className="extra-name">
+                    <Link2 />
+                    Linked Words
+                  </span>
+                )}
+                {level.fog && (
+                  <span className="extra-name">
+                    <CloudFog />
+                    Fog
+                  </span>
+                )}
+                {level.openWater && (
+                  <span className="water-name">
+                    <Waves aria-hidden="true" />
+                    Open Water
+                  </span>
+                )}
+                {level.stars && (
+                  <span className="map-name">
+                    <Sparkle aria-hidden="true" />
+                    Star Map
+                  </span>
+                )}
+              </div>
+              {simple && !isDaily && <ChapterProgress progress={progress} />}
+              <h1 className={custom ? 'custom-title' : simple ? 'story-title' : undefined}>{level.title}</h1>
+            </>
+          )}
         </div>
         <Board
           ref={boardArea}
@@ -552,8 +609,17 @@ function App() {
             {revealing ? null : won ? (
               <button
                 className="continue"
-                onClick={() => (custom || isDaily ? open('win') : visit(nextPuzzle(progress).next))}>
-                {custom ? 'View message' : isDaily ? 'View result' : t('Next')} <ArrowRight size={19} />
+                onClick={() => (custom || isDaily || voyage ? open('win') : visit(nextPuzzle(progress).next))}>
+                {custom
+                  ? 'View message'
+                  : voyage
+                    ? portuguese
+                      ? 'Ver resultado'
+                      : 'View result'
+                    : isDaily
+                      ? 'View result'
+                      : t('Next')}{' '}
+                <ArrowRight size={19} />
               </button>
             ) : (
               <span key={prompt}>
@@ -635,9 +701,23 @@ function App() {
             </button>
           )}
           {modal === 'studio' && <Studio draft={draft} onChange={setDraft} onPlay={playCustom} />}
-          {(modal === 'levels' || modal === 'journal') && (
-            <LevelMenu read={modal === 'journal'} progress={progress} onOpen={visit} onCreate={() => open('studio')} />
-          )}
+          {(modal === 'levels' || modal === 'journal') &&
+            (voyage ? (
+              <VoyageMap
+                progress={progress}
+                onOpen={visit}
+                stamp={card => dispatch({ type: 'stamp', card })}
+                unseal={sea => dispatch({ type: 'unseal', sea })}
+              />
+            ) : (
+              <LevelMenu
+                onLetter={i => playCustom(unsent[i], i)}
+                read={modal === 'journal'}
+                progress={progress}
+                onOpen={visit}
+                onCreate={() => open('studio')}
+              />
+            ))}
           {modal === 'help' && (
             <HowTo level={level} close={() => open(null)}>
               <div className="mix">
@@ -681,21 +761,32 @@ function App() {
               />
             </HowTo>
           )}
-          {modal === 'win' && (
-            <Victory
-              progress={progress}
-              onNext={visit}
-              onMenu={() => open('levels')}
-              onRead={() => open('journal')}
-              custom={custom?.level}
-              shared={custom?.shared}
-              onEdit={() => {
-                if (custom?.shared && !draft) setDraft(draftFor(''))
-                open('studio')
-              }}
-              onReplay={() => (custom ? playCustom(level) : visit(current, true))}
-            />
-          )}
+          {modal === 'win' &&
+            (level.voyage ? (
+              <VoyageResult
+                progress={progress}
+                onOpen={visit}
+                onMap={() => open('levels')}
+                stamp={card => dispatch({ type: 'stamp', card })}
+                unseal={sea => dispatch({ type: 'unseal', sea })}
+              />
+            ) : (
+              <Victory
+                progress={progress}
+                onNext={visit}
+                onMenu={() => open('levels')}
+                onRead={() => open('journal')}
+                custom={custom?.level}
+                shared={custom?.shared}
+                onEdit={() => {
+                  if (custom?.shared && !draft) setDraft(draftFor(''))
+                  open('studio')
+                }}
+                letter={custom?.letter}
+                onLetter={i => playCustom(unsent[i], i)}
+                onReplay={() => (custom ? playCustom(level, custom.letter, true) : visit(current, true))}
+              />
+            ))}
         </Dialog>
       )}
       {sharing && (

@@ -118,8 +118,9 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
     const inside = direct <= 0.5
     if (insideSlot && !inside) continue
     const visible = proximity(letter)
+    const gripDistance = Math.hypot(grip.x - pointer.x, grip.y - pointer.y)
     const aligned = Math.min(
-      Math.hypot(grip.x - pointer.x, grip.y - pointer.y),
+      gripDistance,
       turns ? Math.hypot(grip.x - letter.x, grip.y - letter.y) : Math.hypot(to.x - floating.x, to.y - floating.y),
     )
     const matching = crossings.some(c => sameCell(c, grip))
@@ -137,6 +138,9 @@ export function getDrag(gesture: Gesture, event: Pointer, level: Level, board: P
       score = Math.min(score, aligned - (matching ? 0.44 : turns ? 0.22 : 0.31))
     }
     if (held) score -= 0.16
+    // At an edge a clamped strip can look perfectly aligned with a
+    // perpendicular slot even though the grabbed cell is two places off.
+    if (!free && inside && gripDistance < 0.32) score -= 0.32
     if ((inside && !insideSlot) || score < best) {
       best = score
       insideSlot = inside

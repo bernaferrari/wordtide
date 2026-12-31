@@ -1,3 +1,4 @@
+import { unsent } from './game/unsent'
 import { colorClass } from './game/tones'
 import { Passage } from './Passage'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -5,6 +6,7 @@ import type { CSSProperties, PointerEvent } from 'react'
 import {
   ArrowUpRight,
   CalendarDays,
+  Mail,
   Library,
   ArrowLeftRight,
   PenLine,
@@ -22,13 +24,14 @@ import { ChapterArt, chapterInks, weekArt } from './ChapterArt'
 import { book, portuguese } from './books'
 import { Collections } from './Collections'
 import { t } from './books/copy'
-import { chapterSize, number } from './Dialogs'
+import { chapterSize, number, VoyageLink } from './Dialogs'
 import { playSound } from './audio'
 import { weekdays, dayIndex, archive } from './game/daily'
 import { chapterArt, chapters, daily, levels, otherReadings } from './game/levels'
 import type { Level } from './game/types'
 import { analyze, cells } from './game/rules'
 import { freeSlot, type Progress } from './game/progress'
+import { postscript } from './game/postscripts'
 
 const accents = ['#ffb19e', '#81f3db', '#ffc286', '#8ddfff', '#d3aaff', '#ffafa3']
 const colors = ['#ff7187', '#6adfff', '#ffb05d', '#b096ff', '#6be3b2', '#ff8fb9', '#6fa2ff', '#fbd079']
@@ -152,16 +155,18 @@ export function LevelMenu({
   progress,
   onOpen,
   onCreate,
+  onLetter,
 }: {
   read: boolean
   progress: Progress
-  onOpen: (level: number) => void
+  onOpen: (level: number, replay?: boolean) => void
   onCreate: () => void
+  onLetter: (chapter: number) => void
 }) {
   const complete = progress.solved.length === levels.length
   const [weeks] = useState(() => (daily ? archive() : null))
   const [page, setPage] = useState(() => {
-    if (read && complete && !daily) return 0
+    if (read && complete && !daily && !otherReadings[progress.current]) return 0
     const chapter = Math.min(chapters.length - 1, Math.floor(progress.current / chapterSize))
     return weeks ? weeks.findIndex(w => w.week === chapter) : chapter
   })
@@ -179,6 +184,8 @@ export function LevelMenu({
   const art = week?.sky ?? chapterArt(chapter)
   const first = chapter * chapterSize
   const entries = progress.solved.filter(id => id >= first && id < first + chapterSize).sort((a, b) => a - b)
+  const note = postscript(progress, chapter)
+  const missing = note?.missing
   const [direction, setDirection] = useState(1)
   const menu = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
@@ -291,7 +298,7 @@ export function LevelMenu({
         )}
       </button>
       {daily ? (
-        <a className="journal-toggle create-toggle" href={window.location.pathname}>
+        <a className="journal-toggle create-toggle" href="?classic">
           Main story
           <ArrowUpRight />
         </a>
@@ -364,6 +371,29 @@ export function LevelMenu({
               </div>
             ))
           )}
+          {note && (
+            <div className="letter-bonus">
+              {progress.letters?.[chapter]?.read && <em>{unsent[chapter].line}</em>}
+              <button onClick={() => onLetter(chapter)}>
+                <Mail size={17} />
+                {progress.letters?.[chapter]?.read ? 'Replay unsent letter' : 'Open unsent letter'} ·{' '}
+                {unsent[chapter].title}
+              </button>
+            </div>
+          )}
+          {note?.line ? (
+            <aside className="postscript" aria-label="Postscript">
+              <b>P.S.</b> {note.line}
+            </aside>
+          ) : missing !== undefined ? (
+            <button className="find-postscript" onClick={() => onOpen(missing, true)}>
+              <Mail size={20} />
+              <span>
+                Find the other line in <b>{levels[missing].title}</b>
+                <small>Find every reading to open this chapter’s postscript.</small>
+              </span>
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="level-list" key={chapter}>
@@ -371,15 +401,21 @@ export function LevelMenu({
             const id = first + i
             const cleared = progress.solved.includes(id)
             const active = id === progress.current
+            const pair = cleared && !daily && otherReadings[id]
+            const missingLine = pair && progress.readings?.[id]?.length === 1
             return (
               <button
                 key={id}
                 data-level={id}
                 data-solved={cleared || undefined}
+                aria-description={pair ? (missingLine ? 'One more line to find' : 'Both lines found') : undefined}
                 onClick={() => onOpen(id)}
                 aria-current={active ? 'step' : undefined}
                 style={{ animationDelay: i * 22 + 'ms' }}>
                 <Miniature id={id} />
+                {pair && (
+                  <ArrowLeftRight className="line-pair" data-missing={missingLine || undefined} aria-hidden="true" />
+                )}
                 {level.openWater && <span className="sr-only">Open Water</span>}
                 {level.stars && <span className="sr-only">Star Map</span>}
                 <span className="level-label">
@@ -408,6 +444,7 @@ export function LevelMenu({
             {page === chapters.length - 1 ? todayLabel : 'This week'}
           </button>
         )}
+        {!daily && <VoyageLink />}
         {!daily && !book && (
           <a className="free-play daily-link" href="?daily">
             <CalendarDays />

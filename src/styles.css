@@ -170,6 +170,29 @@ button:focus-visible {
   pointer-events: auto;
   gap: clamp(5px, 0.9vw, 17px);
 }
+.voyage-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: 6px;
+  font: 490 clamp(14px, 1.15vw, 21px) var(--display);
+  color: #fff1d9;
+  text-decoration: none;
+}
+.voyage-shortcut:hover {
+  color: var(--mint);
+}
+@media (max-width: 375px), (orientation: landscape) and (max-height: 540px) {
+  .voyage-shortcut span {
+    display: none;
+  }
+  .voyage-shortcut {
+    margin-right: 0;
+  }
+}
 .round {
   display: inline-grid;
   place-items: center;
@@ -225,6 +248,37 @@ h2 {
   text-transform: none;
   letter-spacing: 0.045em;
   padding-left: 0.045em;
+}
+.chapter-track {
+  display: flex;
+  align-items: center;
+  gap: 1.15em;
+  color: #dcd9f9;
+  font: 460 clamp(11px, 1.36svh, 19px)/1.4 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 4px #080429;
+}
+.chapter-string {
+  display: flex;
+  align-items: center;
+  gap: 0.57em;
+  padding-inline: 0.3em;
+}
+.chapter-string i {
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 50%;
+  background: #f7f4ff55;
+}
+.chapter-string [data-complete] {
+  background: var(--mint);
+}
+.chapter-string [data-current] {
+  transform: scale(1.45) rotate(45deg);
+  border-radius: 1px;
+  background: var(--gold);
+  box-shadow: 0 0 0.55em #ffae86a6;
 }
 .under-board {
   display: grid;
@@ -527,5 +581,15 @@ button.round:not(:disabled):active {
   }
   .toolbar .round {
     --diameter: min(2.95svh, 56px);
+  }
+}
+@media (max-width: 540px) {
+  .topbar:has(.shores-link) .brand span {
+    display: none;
+  }
+  .topbar .shores-link {
+    width: auto;
+    white-space: nowrap;
+    margin: 0;
   }
 }

@@ -1,0 +1,183 @@
+.sh-board.sh-echo,
+.sh-echo .echo-board {
+  height: calc(12 * var(--cell));
+}
+.sh-side .sh-echo {
+  top: calc(50% - 6 * var(--cell));
+}
+.echo-board {
+  --gold-ink: #ffe2a2;
+  --ice-ink: #98f3ef;
+}
+.echo-gold {
+  --echo: var(--gold-ink);
+}
+.echo-ice {
+  --echo: var(--ice-ink);
+}
+.echo-rail,
+.echo-beam,
+.echo-socket {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cell);
+  height: var(--cell);
+  pointer-events: none;
+}
+.echo-rail i {
+  position: absolute;
+  left: calc(50% - 2.5px);
+  top: calc(var(--cell) * 0.48);
+  background: currentColor;
+  opacity: 0.48;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.echo-rail i.bottom {
+  top: auto;
+  bottom: calc(var(--cell) * 0.48);
+}
+.echo-beam {
+  color: var(--echo);
+}
+.echo-beam::before {
+  position: absolute;
+  content: '';
+  top: calc(50% - 1px);
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+.echo-beam i {
+  position: absolute;
+  height: calc(var(--cell) * 0.2);
+  width: calc(var(--cell) * 0.2);
+  top: 40%;
+  right: 0;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.echo-beam i:first-child {
+  right: auto;
+  left: 0;
+}
+.echo-beam.reverse i {
+  transform: rotate(225deg);
+}
+.sh-echo .echo-board .word .echo-lit .face,
+.sh-echo .echo-board .echo-output .face {
+  color: #202044;
+  font-weight: 560;
+}
+.sh-echo .echo-board .echo-lit .face {
+  background: var(--echo);
+  box-shadow:
+    0 0 0 1.5px #23244599,
+    0 0 9px #1b163555;
+}
+.sh-echo .echo-board .echo-output .strip::before {
+  background: var(--echo);
+  box-shadow: 0 0 calc(0.32 * var(--cell)) color-mix(in srgb, var(--echo) 24%, transparent);
+}
+.sh-echo .echo-board .echo-anchor .strip::before {
+  background: #29274ee6;
+  border: 1px solid #eee8ff82;
+}
+.sh-echo .echo-board .echo-anchor .face {
+  color: var(--cream);
+}
+.echo-socket {
+  width: calc(var(--length) * var(--cell));
+  transform: var(--home);
+  border-radius: var(--radius);
+
+  font: 450 calc(0.46 * var(--cell))/1 var(--display);
+  color: #fffe;
+  text-shadow: 0 1px 3px #171435ba;
+}
+.echo-crossword {
+  width: 100%;
+  height: calc(4 * var(--cell));
+  position: absolute;
+  top: calc(8 * var(--cell));
+  left: 0;
+  overflow: visible;
+  fill: #100e3159;
+  stroke: #fffc;
+  stroke-width: 1.6px;
+  pointer-events: none;
+}
+.echo-socket.vertical {
+  width: var(--cell);
+  height: calc(var(--length) * var(--cell));
+}
+.echo-socket .tile {
+  z-index: 1;
+}
+.echo-socket.echo-guide {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sh-echo .echo-board .echo-match .face {
+  background: #262344;
+  color: var(--echo);
+}
+.echo-miss .face::after {
+  content: '';
+  position: absolute;
+  bottom: 5%;
+  height: 2px;
+  border-radius: 2px;
+  width: 41%;
+  background: currentColor;
+}
+.echo-target {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: var(--cell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--echo);
+  font: 500 calc(var(--cell) * 0.45)/1 var(--display);
+  letter-spacing: 0.14em;
+  gap: 0.25em;
+  pointer-events: none;
+}
+.echo-target svg {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 2;
+}
+.echo-held {
+  z-index: 6;
+  --duration: 0.11s;
+}
+.echo-held .strip::before {
+  outline: 1.5px solid #fff;
+  outline-offset: 1px;
+}
+.echo-board .word .tile::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: max(44px, 100%);
+  touch-action: none;
+}
+.shores .echo-board .word:disabled {
+  opacity: 1;
+}
+.echo-board .word:disabled .tile {
+  cursor: default;
+}
+.echo-board .word:focus-visible {
+  z-index: 5;
+}
+.sh-won .sh-echo :is(.echo-crossword, .echo-socket) {
+  opacity: 0;
+}

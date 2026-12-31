@@ -3,15 +3,20 @@ type Point = [number, number]
 // Trace each exposed edge once. Loops inside a crossword (four or more
 // interlocking words) produce extra closed paths cut out by even-odd fill.
 export function contour(mask: boolean[][]): string {
-  const edges = new Map<number, number>()
+  const edges = new Map<number, number[]>()
+  function edge(from: number, to: number) {
+    const exits = edges.get(from)
+    if (exits) exits.push(to)
+    else edges.set(from, [to])
+  }
   mask.forEach((row, y) =>
     row.forEach((inside, x) => {
       if (!inside) return
       const k = y * 10 + x
-      if (!mask[y - 1]?.[x]) edges.set(k, k + 1)
-      if (!row[x + 1]) edges.set(k + 1, k + 11)
-      if (!mask[y + 1]?.[x]) edges.set(k + 11, k + 10)
-      if (!row[x - 1]) edges.set(k + 10, k)
+      if (!mask[y - 1]?.[x]) edge(k, k + 1)
+      if (!row[x + 1]) edge(k + 1, k + 11)
+      if (!mask[y + 1]?.[x]) edge(k + 11, k + 10)
+      if (!row[x - 1]) edge(k + 10, k)
     }),
   )
 
@@ -22,9 +27,14 @@ export function contour(mask: boolean[][]): string {
     const points: number[] = []
     do {
       points.push(current)
-      const next = edges.get(current)
-      if (next == null) throw new Error('Disconnected crossword contour')
-      edges.delete(current)
+      const exits = edges.get(current)
+      if (!exits) throw new Error('Disconnected crossword contour')
+      // At a shared corner, turn right to stay on the current island.
+      // Leave the other exit for the neighboring outline.
+      const incoming = current - points[points.length - 2]
+      const right = Math.abs(incoming) === 1 ? incoming * 10 : -incoming / 10
+      const next = exits.length === 2 && exits[0] - current === right ? exits.shift()! : exits.pop()!
+      if (!exits.length) edges.delete(current)
       current = next
     } while (current !== start)
     const vertices = points

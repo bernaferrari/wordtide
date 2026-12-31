@@ -571,7 +571,7 @@
   .play:has(> .board-shell[data-parking]) .heading {
     margin-bottom: clamp(17px, 3svh, 52px);
   }
-  .play:has(.heading .stage-name) {
+  .play:has(.heading :is(.stage-name, .chapter-track)) {
     --subtitle: 25px;
   }
   .board-shell[data-parking] .board {

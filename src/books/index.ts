@@ -1,3 +1,4 @@
+import { voyage, inPortuguese } from '../voyage/index.ts'
 import { books, type Book } from './catalog.ts'
 import deals from './deals.json' with { type: 'json' }
 import { colorChapters } from '../game/tones.ts'
@@ -21,4 +22,4 @@ const query = new URLSearchParams(typeof window === 'undefined' ? '' : window.lo
 export const book = ['daily', 'cut', 'variations'].some(k => query.has(k))
   ? undefined
   : books.find(b => b.id === query.get('book'))
-export const portuguese = book?.language === 'pt-BR'
+export const portuguese = book?.language === 'pt-BR' || ((voyage || query.has('shores')) && inPortuguese)

@@ -1,6 +1,6 @@
 import type { SavedProgress } from '../src/game/progress.ts'
 import type { Pos } from '../src/game/types.ts'
-import { buttons, touchEvents } from './browser.ts'
+import { buttons, readSave, touchEvents } from './browser.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
@@ -67,7 +67,7 @@ async function play(touch: boolean) {
     await settle()
   }
 
-  await page.goto(url)
+  await page.goto(url + '?classic')
   await click('Mute sound')
   await settle()
   await click('Wordtide menu')
@@ -227,6 +227,7 @@ async function play(touch: boolean) {
         { x: 1, y: 8, vertical: false },
       ],
     }
+    progress.games[41].history = [progress.games[41].board]
     localStorage.setItem(key, JSON.stringify(progress))
   })
   await page.reload()
@@ -297,6 +298,7 @@ async function play(touch: boolean) {
         [0, 0],
       ].map(([x, y, v]) => ({ x, y, vertical: !!v })),
     }
+    save.games[47].history = [save.games[47].board]
     localStorage.setItem(key, JSON.stringify(save))
   })
   await page.reload()
@@ -323,12 +325,19 @@ async function play(touch: boolean) {
   await drag(bottom([2, 9]), bottom([0, 7]))
   await check('TIDE', 'across from row 8, column 1', 'retrieve TIDE')
   // Neither orientation nor a crossing should require parking a word.
-  // On Eleven Fifty, REACH and BEACH are in each other's slots.
+  // Put REACH and BEACH in each other's slots on Eleven Fifty. An earlier
+  // board in the history marks this as play, so it isn't dealt again.
   await page.evaluate(() => {
     const key = 'wordtide.progress.1'
     const save: SavedProgress = JSON.parse(localStorage.getItem(key)!)
     save.current = 29
-    delete save.games[29]
+    const board = [
+      { x: 2, y: 5, vertical: false },
+      { x: 5, y: 2, vertical: true },
+      { x: 8, y: 6, vertical: true },
+      { x: 0, y: 0, vertical: true },
+    ]
+    save.games[29] = { board, history: [board] }
     localStorage.setItem(key, JSON.stringify(save))
   })
   await page.reload()
@@ -355,7 +364,7 @@ async function play(touch: boolean) {
   await check('REACH', reachHome, 'cancel exchange')
   await check('BEACH', beachHome, 'restore partner')
   assert.equal(await page.locator('.exchangeable').count(), 0)
-  assert(await button('Undo').isDisabled())
+  assert.equal((await page.evaluate(readSave, 'wordtide.progress.1')).games[29].history.length, 1)
 
   await drag(beach([2, 5]), beach([5, 4]))
   await settle()
@@ -368,7 +377,7 @@ async function play(touch: boolean) {
   await settle()
   await check('REACH', reachHome, 'undo exchange')
   await check('BEACH', beachHome, 'undo partner')
-  assert(await button('Undo').isDisabled())
+  assert.equal((await page.evaluate(readSave, 'wordtide.progress.1')).games[29].history.length, 1)
   await start(beach([5, 2]))
   await move(beach([4, 5]))
   await page.locator('[data-word="REACH"][data-exchange="down"]').waitFor()

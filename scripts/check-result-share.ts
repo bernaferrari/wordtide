@@ -70,7 +70,7 @@ try {
     assert.equal(data.readUInt32BE(20), 1350)
     return data
   }
-  await page.goto(game)
+  await page.goto(game + '?classic')
   await click('Mute sound')
   await solve()
   await show(true)
@@ -106,7 +106,7 @@ try {
   await show(false)
   assert(hidden.equals(await download()), 'Hidden daily image revealed the chosen reading')
 
-  await page.goto(game)
+  await page.goto(game + '?classic')
   await click('Levels')
   await click('Create')
   await click('Try an example')

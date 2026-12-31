@@ -1,0 +1,595 @@
+.atlas {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: #0f1030;
+  --sky: clamp(140px, 28dvh, 300px);
+  padding: calc(var(--sky) - 3px) 0 max(16px, env(safe-area-inset-bottom));
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.atlas a {
+  color: inherit;
+  text-decoration: none;
+}
+.seascape {
+  width: 100%;
+  height: var(--sky);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.mail-boat {
+  animation: bob 3.7s ease-in-out infinite;
+}
+.art.still ~ .dialog .mail-boat {
+  animation: none;
+}
+.atlas-body {
+  margin: auto;
+  width: min(94vw, 516px);
+}
+.atlas-title,
+.postcard-caption,
+.log-settings,
+.voyage-totals,
+.postmarks,
+.map-stops button span,
+.log-settings nav,
+.log-settings a,
+.postcard-caption button,
+.atlas-back,
+.stamped,
+.riddle-tools,
+.riddle-tools button,
+.voyage-result > p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.atlas-title,
+.postcard-caption,
+.log-settings {
+  justify-content: space-between;
+}
+.atlas-title button:disabled,
+.riddle-tools button:disabled {
+  opacity: 0.28;
+}
+.dialog .atlas-title h2,
+.win .voyage-result h2 {
+  font: 420 clamp(25px, 3.9dvh, 35px)/1.2 var(--display);
+  letter-spacing: -0.025em;
+  padding: 0;
+  margin-top: 3px;
+}
+.atlas-title .eyebrow {
+  color: #ffcfac;
+}
+.voyage-totals {
+  gap: 22px;
+  font-size: 14px;
+  margin: 10px auto 13px;
+  color: #e2dfff;
+}
+.voyage-totals span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.voyage-totals svg {
+  color: #89ebe1;
+}
+.voyage-totals span:last-child svg,
+.postcard-caption button,
+.stamped {
+  color: #ffd299;
+}
+.postmarks {
+  gap: 0;
+}
+.postmarks button {
+  min-height: 44px;
+  flex: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.postmarks button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  left: 0;
+  right: 0;
+  background: #575679;
+  z-index: -1;
+}
+.postmarks button:first-child::before {
+  left: 50%;
+}
+.postmarks button:last-child::before {
+  right: 50%;
+}
+.postmarks button span {
+  display: grid;
+  place-items: center;
+  width: min(8.2vw, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #d1ceea;
+  background: #1c1c41;
+  border: 1px solid #56567f;
+  font-size: 14px;
+}
+.postmarks [data-ready='true'] span {
+  background: #283e51;
+  color: #95f6e2;
+  border-color: #77d2c6;
+}
+.postmarks [aria-pressed='true'] span {
+  background: #fff2cf;
+  color: #251f46;
+  border-color: transparent;
+  box-shadow: 0 0 19px #ffcc752e;
+}
+.postcard-caption {
+  margin: 6px 6px 4px;
+  min-height: 44px;
+  font-size: 14px;
+  color: #cac5ec;
+}
+.postcard-caption span:first-child {
+  color: #fff;
+}
+.postcard-caption button,
+.atlas-back,
+.riddle-tools button {
+  min-height: 44px;
+}
+.map-stops {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: clamp(14px, 2.7dvh, 32px);
+}
+.map-stops button {
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #ffffff08;
+  min-height: clamp(65px, 10dvh, 102px);
+  padding: 8px 3px;
+  color: #cbc8ee;
+  gap: 6px;
+}
+.map-stops button[aria-current] {
+  box-shadow: inset 0 0 0 1px #ffcfac;
+  background: #ffcfac14;
+  color: white;
+}
+.map-stops button span {
+  font-size: 14px;
+}
+.map-stops button span svg {
+  color: #8bf5df;
+}
+.map-stops .miniature {
+  width: clamp(32px, 5.4dvh, 59px);
+  height: clamp(32px, 5.4dvh, 59px);
+}
+.log-settings {
+  margin-top: clamp(14px, 3dvh, 40px);
+  border-top: 1px solid #ffffff24;
+  padding-top: 10px;
+}
+.log-settings nav {
+  gap: 2px;
+}
+.log-settings a,
+.atlas-back,
+.riddle-tools button {
+  padding: 0 clamp(6px, 1.8vw, 12px);
+  min-height: 44px;
+  border-radius: 14px;
+  color: #dad6f8;
+  font-size: clamp(13px, 3.6vw, 16px);
+}
+.log-settings a[aria-current] {
+  background: #8dfcf31c;
+  color: #92fdf3;
+}
+.atlas-detail {
+  font:
+    400 13px/1.45 'DM Sans',
+    sans-serif;
+  color: #bcbadd;
+  margin: 6px 14px;
+  text-wrap: balance;
+}
+.atlas-back {
+  margin: auto;
+}
+.letter-route {
+  display: flex;
+  justify-content: center;
+  margin: clamp(24px, 6dvh, 67px) auto 26px;
+  gap: min(1.5vw, 10px);
+}
+.letter-route span {
+  display: grid;
+  place-items: center;
+}
+.letter-route .miniature {
+  width: min(9.6vw, 58px);
+  height: min(9.6vw, 58px);
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+.letter-route .arrived .miniature {
+  opacity: 1;
+  filter: none;
+}
+.letter-route [data-current='true'] .miniature {
+  animation: sail-in 0.52s 0.18s var(--ease) backwards;
+}
+@keyframes sail-in {
+  from {
+    transform: scale(0.3) rotate(-30deg);
+    opacity: 0;
+  }
+}
+.voyage-result > p {
+  font: 400 17px/1.4 var(--display);
+  color: #e0dbf8;
+  margin-bottom: 32px;
+  text-wrap: balance;
+}
+.riddle {
+  width: min(94vw, 450px);
+  margin: 24px auto 0;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.riddle > p {
+  font-size: 14px;
+  color: #cfcaef;
+  text-wrap: balance;
+}
+.riddle .riddle-clue {
+  font: 400 clamp(18px, 2.4dvh, 24px)/1.5 var(--display);
+  color: white;
+}
+.guess,
+.bank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.guess span {
+  width: clamp(19px, 6.8vw, 33px);
+  height: 40px;
+  border-bottom: 2px solid #afaacb;
+  color: #fcdfb0;
+  font: 460 clamp(17px, 4.6vw, 25px)/36px var(--display);
+}
+.guess[data-won='true'] span,
+.riddle .stamped {
+  color: #85f6db;
+  border-color: #85f6db;
+}
+.bank {
+  max-width: 310px;
+  min-height: 54px;
+}
+.bank button {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: #faf4e4;
+  color: #222145;
+  font: 500 21px var(--display);
+}
+.bank button:disabled {
+  opacity: 0.16;
+}
+.riddle-tools {
+  gap: 8px;
+}
+@media (hover: hover) {
+  .map-stops button:hover,
+  .postmarks button:hover span,
+  .riddle-tools button:enabled:hover,
+  .log-settings a:hover {
+    background: #35335b;
+    color: white;
+  }
+  .bank button:enabled:hover {
+    background: #acf8eb;
+  }
+}
+@media (max-width: 355px) {
+  .log-settings a {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .log-settings,
+  .log-settings a {
+    gap: 3px;
+  }
+  .riddle {
+    width: 90vw;
+  }
+}
+@media (max-height: 690px) {
+  .atlas {
+    --sky: 138px;
+  }
+  .map-stops {
+    margin-bottom: 12px;
+  }
+  .postcard-caption {
+    margin: 0 5px;
+  }
+  .voyage-totals {
+    margin: 4px auto;
+  }
+  .log-settings {
+    margin-top: 10px;
+    padding-top: 3px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .win:has(.voyage-result) .panel {
+    display: block;
+    width: 80vw;
+  }
+}
+.move-budget,
+.result-budget {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #d7d6f0;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.move-budget svg,
+.result-budget svg {
+  color: #ffd28d;
+}
+.result-budget {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.result-budget[data-earned='true'] svg {
+  fill: #ffd28d;
+}
+.atlas .voyage-totals {
+  gap: 15px;
+  font-size: 13px;
+}
+.atlas .voyage-totals span:nth-child(2) svg {
+  color: #ffcf84;
+}
+.atlas-title #dialog-title,
+.win .voyage-result #dialog-title {
+  text-transform: none;
+}
+@media (max-height: 700px) {
+  .play:has(.move-budget) .heading {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+}
+.atlas .create-toggle {
+  color: white;
+}
+.atlas .atlas-body {
+  padding-bottom: 8px;
+}
+.album {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+  margin-top: 1.4rem;
+}
+.album > p {
+  text-wrap: balance;
+  color: #d6d3f7;
+  font-size: 15px;
+}
+.stamps {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 22px 5px;
+}
+.stamps button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.unearned,
+.stamp-art {
+  width: min(16vw, 81px);
+  aspect-ratio: 1;
+}
+.unearned {
+  display: grid;
+  place-items: center;
+  color: #bcb7db;
+  border: 1px dashed #7775a4;
+  border-radius: 6px;
+  background: #ffffff05;
+}
+.stamps small {
+  font-size: clamp(10px, 2.85vw, 13px);
+  text-transform: capitalize;
+  color: #d1cdea;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.riddle .stamp-art {
+  width: min(18dvh, 140px);
+  animation: stamp-in 0.31s var(--ease) backwards;
+  transform: rotate(-6deg);
+}
+.voyage-result > p .stamp-art {
+  width: 64px;
+  transform: rotate(-7deg);
+  margin-right: 7px;
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.27) rotate(-17deg);
+  }
+}
+@media (max-width: 450px) {
+  .stamps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .unearned,
+  .stamp-art {
+    width: min(19vw, 75px);
+  }
+}
+
+.stamp-order {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(92vw, 505px);
+  margin: 18px auto 0;
+  font: 400 15px/1.4 var(--display);
+  color: #eae6ff;
+}
+.stamp-order h3 {
+  font: 450 21px/1.2 var(--display);
+  color: #ffdfae;
+}
+.order-strip {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.order-strip button {
+  flex: 1;
+  min-width: 0;
+  max-width: 84px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  padding-block: 5px;
+  color: white;
+}
+.order-strip .stamp-art {
+  width: 100%;
+}
+.order-strip button[aria-pressed='true'] {
+  color: #ffdc98;
+  transform: translateY(-6px);
+}
+.order-strip button[aria-pressed='true'] svg {
+  outline: 2px solid #ffdc98;
+  outline-offset: 1px;
+  box-shadow: 0 4px 18px #ffc56959;
+}
+.order-strip small {
+  font-size: clamp(9px, 2.56vw, 12px);
+  letter-spacing: -0.02em;
+  max-width: 100%;
+  text-transform: lowercase;
+  overflow-wrap: anywhere;
+}
+.stamp-order ul {
+  display: grid;
+  gap: 7px;
+  padding: 0 5px;
+  margin: 0 auto 8px;
+  text-align: left;
+  list-style: none;
+}
+.stamp-order li {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 17px 1fr;
+  gap: 7px;
+}
+.stamp-order li i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffce9a;
+  margin: 7px auto;
+}
+.stamp-order li svg {
+  width: 17px;
+  height: 21px;
+  color: #99f2d8;
+}
+.stamp-order li[data-good='false'] {
+  color: #ffbea9;
+}
+.stamp-order li[data-good='false'] svg {
+  color: currentColor;
+}
+.stamp-order .letter-sheet-text {
+  background: #fff3d7;
+  border-radius: 3px;
+  padding: 20px 24px;
+  font:
+    400 clamp(17px, 4.8vw, 20px)/1.55 Georgia,
+    serif;
+  text-align: left;
+  color: #282044;
+  box-shadow: 0 8px 32px #08042170;
+  margin: 0 3px 8px;
+}
+.atlas:has(.stamp-order) {
+  --sky: clamp(116px, 18dvh, 210px);
+}
+.album .order-invite,
+.riddle .order-invite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 8px;
+  color: #ffdaa0;
+  font-weight: 500;
+}
+.voyage-result:has(.stamp-order) > .end-options {
+  margin: 0 auto;
+}
+
+.atlas:has(.album) {
+  --sky: clamp(125px, 24dvh, 275px);
+}
+.atlas .album {
+  gap: 14px;
+  margin-top: 14px;
+}
+.atlas:has(.riddle) {
+  --sky: clamp(116px, 17dvh, 210px);
+}
+@media (max-width: 375px) {
+  .order-strip {
+    gap: 3px;
+  }
+  .stamp-order ul {
+    font-size: 14px;
+  }
+}

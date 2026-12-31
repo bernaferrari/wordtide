@@ -17,15 +17,85 @@ npm run dev
 
 Open the URL printed by Vite. To try a different mode, append one of these suffixes to the base URL or to the path of the standalone HTML file.
 
-| Suffix                   | Opens                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `?cut`                   | The director’s cut, 12 puzzles across three chapters                                                                |
-| `?book=genesis`          | In the Beginning, CSB                                                                                               |
-| `?book=genesis-pt`       | No princípio, NAA                                                                                                   |
-| `?book=varal`            | O varal, an original poem in Brazilian Portuguese                                                                   |
-| `?daily` or `?daily=sat` | Today’s puzzle or a fixed puzzle. `?daily=sat` opens the first story’s Saturday and `?daily=8-mon` opens Night Bus. |
-| `?variations`            | Story boards with experimental rules and separate saves                                                             |
-| `#currents` or `#mix/1`  | Twelve prototypes, or a guided path through Drift, Confluence, and Hinges                                           |
+| Suffix                       | Opens                                                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `?voyage`                    | 480-stage campaign using the last topic and language played                                                                  |
+| `?voyage&topic=city&lang=pt` | The same campaign with city words in Brazilian Portuguese. Other topics are `coast` and `forest`. Use `lang=en` for English. |
+| `?cut`                       | The director’s cut, 12 puzzles across three chapters                                                                         |
+| `?book=genesis`              | In the Beginning, CSB                                                                                                        |
+| `?book=genesis-pt`           | No princípio, NAA                                                                                                            |
+| `?book=varal`                | O varal, an original poem in Brazilian Portuguese                                                                            |
+| `?daily` or `?daily=sat`     | Today’s puzzle or a fixed puzzle. `?daily=sat` opens the first story’s Saturday and `?daily=8-mon` opens Night Bus.          |
+| `?variations`                | Story boards with experimental rules and separate saves                                                                      |
+| `#currents` or `#mix/1`      | Twelve prototypes, or a guided path through Drift, Confluence, and Hinges                                                    |
+
+## Two Shores
+
+Use `?shores` for English or `?shores&lang=pt` for Brazilian Portuguese. Use `?shores=genesis` with either language for the first eight Creation readings. The original campaign is at `?classic`, and the earlier Still Water experiments are at `?still`. Existing campaign saves open in the original game until the player chooses Two Shores.
+
+### Echo
+
+Open `?shores=echo` or `?shores=echo&lang=pt`. Each entry in [echoStory.ts](../src/shores/echoStory.ts) provides a title, a line of the story, a short instruction, the starting words, beam rows, two crossing words and an optional starting placement for the echoes. Each language can use different letters and geometry.
+
+For example, `SAND0 TREE2 WAVE1` puts S, E and A on the upper beam. The trailing digit counts from zero. `[2]` reads row 2 from the left. `[1, -3]` reads row 1 from the left and row 3 from the right. All source words must reach both beams within six rows. One extra word creates a reserve beyond the light.
+
+In `SHeLL` and `SeA`, the lowercase letters mark the shared E. With one beam the across word stays on the board. With two beams both words must have the same length. Use three or four letters per echo and three to five per source word. The optional final string `'01'` seats the first echo across and the second down. Use `'10'` to reverse them.
+
+[echo.ts](../src/shores/echo.ts) derives the echoes from the current positions. Its solver tries both orientations and checks the required letters of each column together. It accepts any valid arrangement without a dictionary. Run `node scripts/check-echo.ts` to check the puzzles and opening moves, then `npm run portable` and `node scripts/check-echo-ui.ts` to test the offline game by touch.
+
+The optional palindrome puzzle lives at `?shores=mirror` or `?shores=mirror&lang=pt` and has its own save. Its vertical word reads the same in either direction. The horizontal word forms a different word in reverse. After the solve, `readBack` reverses both beams and shifts the horizontal strip to keep its crossing with the palindrome. Run `node scripts/check-mirror-ui.ts` after the offline build to check the two readings.
+
+### Six Words
+
+Open `?shores=six` or `?shores=six&lang=pt`. In [six.ts](../src/shores/six.ts), each language supplies six everyday words and three scenes. Each scene gives a title, a line of the story, starting positions, solution positions and an optional anchor index. Keep the pieces in the same order throughout. Their indices determine their colors. Use every word at least once in the story.
+
+The first scene starts with an anchor. The second splits the pool between two groups of three. For the finale, fill five slots with at least three matching crossings and leave the sixth word loose. The last gap should resist a direct placement. Check that exchanges lead to the finish. The hint logic relies on each puzzle having one solution.
+
+Run `node scripts/check-shores.ts` to enumerate solutions and test hints. After `npm run portable`, run `node scripts/check-six-ui.ts` to play both editions by touch, including the final exchanges.
+
+### Borrowed Light
+
+Open `?shores=light` or `?shores=light&lang=pt`. [light.ts](../src/shores/light.ts) defines both editions. Each page supplies a line, pieces, solution and starting coordinates. An optional zero-based piece index fixes an anchor. A final flag replaces the outline with stars at the authored intersections.
+
+For example, `TOWN WENt NINE` circles the T in WENT. All letters are visible in uppercase. A lowercase letter in the source marks a required crossing, and the crossing must match that letter. In the optional symbol view each distinct letter gets a different icon on that board. Switching views preserves legal moves.
+
+For split boards, place the two groups of slots apart using the same coordinate system. Keep at least one length in common across the two halves. The first six pages each have one solution. The last two have open geometry, and the finale saves each discovery. Hints favor layouts the player has yet to find.
+
+Run `node scripts/check-shores.ts` to check uniqueness, openings and replays. After `npm run portable`, run `node scripts/check-light-ui.ts` for a touch playthrough of both languages with whole words and a check of the optional symbol view.
+
+### Author a page
+
+[stories.ts](../src/shores/stories.ts) holds the lines and the words available to the player. A page can be as small as the following example.
+
+```ts
+{
+  title: 'The Crossing',
+  line: 'I took the first boat home. My brother took the last.',
+  pieces: 'BOAT HOME BROTHER LAST',
+  rule: 'crossing',
+}
+```
+
+Pick a few distinct uppercase words from the sentence with shared letters. Use NFC text and one code unit per cell. Accents are significant. Translations can use different words, lengths and crossings. The current board supports left-to-right text and top-to-bottom columns. A new script with complex grapheme clusters or right-to-left layout would need rendering and input work.
+
+[compile.ts](../src/shores/compile.ts) uses the editor's existing layout search and deal generator. The default eight-page sequence is below. Set a page's `rule` explicitly to reorder it or use `plain` for an ordinary crossword. If a passage already has a playable `Level`, supply it as `layout` to keep the original positions and rules. The `fromBook` adapter does this for existing collections and carries the verse reference through to the reading. It doesn't duplicate or rewrite the text.
+
+| Rule       | What to look for                                                          |
+| ---------- | ------------------------------------------------------------------------- |
+| dawn       | A word that can host several crossings                                    |
+| ebb        | A chain of three words, opened from one end                               |
+| crossing   | Two linked words that start facing the right way                          |
+| wings      | A linked pair that needs to turn to fit                                   |
+| reflection | Two equal-length words in separate slots that cannot stay exchanged       |
+| twilight   | Two interchangeable words first in the list, plus an `alternate` sentence |
+| bridge     | Two branches joined by a third word                                       |
+| home       | A linked pair whose outline opens the rest of the crossword               |
+
+If the compiler cannot make the specified interaction, it reports the page title. Change the word selection, choose another rule or supply a prepared layout. Use a fresh story ID for a different work. Keep it stable across translations. Progress is separated by story and language. Bump the save version or migrate the saved coordinates if you redeal a published page.
+
+[copy.ts](../src/shores/copy.ts) holds prompts. The shared board gets its English and Portuguese instructions from [books/copy.ts](../src/books/copy.ts) and [guide.ts](../src/game/guide.ts). The palette changes presentation without replacing the board. Prism uses the original Refraction background and shared piece styles. Ink uses CSS alone. Coast and Hills use a panorama. Themes can respond to progress and the reading selected by the player. No vocabulary or illustration mapping is required.
+
+Run `node scripts/check-shores.ts` for opening moves and solver checks. Run `npm run portable` and `npm run test:shores` for the offline browser checks, or set `GAME_URL` to a running server's root URL.
 
 ## Source map
 
@@ -67,6 +137,18 @@ The [link format](../src/game/share.ts) stores the message and layout after `#pl
 ## Puzzle design
 
 The player learns one rule about crossings. The puzzle designer gets to decide when that rule will surprise them. A pair of words at the beach agrees at its crossing, but a third word proves the pair is reversed. At breakfast, two crossings together identify a word that either one leaves ambiguous. The opening crossword fits inside the finale. At the midpoint of a reconciliation, one word connects two separate groups. The simplicity of that move gives the next puzzle room to be difficult.
+
+### Tuning Voyage
+
+[The route](../src/voyage/route.ts) has six regions of ten postcards each. Eight stages make a postcard. The [generator](../scripts/generate-voyage.ts) uses a fixed seed and a shared plan for word lengths, board shape, anchors, linked pairs, and opening swaps. The last board on each postcard requires a decision even along an efficient solution. Later regions use more words of the same length and longer cycles of misplaced words.
+
+1. Edit the [word lists](../scripts/vocabulary.ts) in topic order, English first and Brazilian Portuguese second. Use uppercase words in NFC form. A letter with an accent must match the same accent. Keep a broad selection of lengths from three through six. The [difficulty checks](../scripts/check-difficulty.ts) enforce minimum counts. Keep pack IDs stable for saves.
+2. Run `npm run voyage` to regenerate [boards.json](../src/voyage/boards.json). The compiler fills the same outline six ways, checking legal placements and the number of possible endings. When revising published boards, version or migrate affected positions in [progress.ts](../src/game/progress.ts). Save completions by stage and unfinished coordinates by vocabulary.
+3. Run `npm test`. The [difficulty estimate](../scripts/difficulty.ts) counts decisions, misleading fits, displaced words, legal swaps, and deduction rounds. The [Voyage checks](../scripts/check-voyage.ts) compare the underlying crossword on a 100-point scale. All six versions of a stage must be within eight points. Region means must stay within two points across vocabularies and rise by more than two for each vocabulary. The checks separately play each actual rule, follow hints, and verify an achievable move target. An efficient route can use a direct swap even when hints would set a word aside.
+4. Keep [riddles](../src/voyage/riddles.ts), [titles](../src/voyage/titles.ts), and [stamp art](../src/voyage/StampArt.tsx) in postcard order. Each region’s [stamp puzzle](../src/voyage/orders.ts) uses the same clues and stamp IDs in both languages. The tests try every ordering and check that every clue matters. The [letters](../src/voyage/Letter.tsx) mention those pictures in solution order.
+5. Build with `npm run portable` and run `npm run test:voyage`. For a quick browser pass use `GAME_URL=http://127.0.0.1:5173/ npm run test:voyage` on a running dev server.
+
+The 8–12 hour design target assumes an average of 60–90 seconds of active play per stage across the full journey. The scores estimate puzzle complexity. They cannot predict how quickly a person reads a word, handles a drag, or sees a pattern. For playtests, compare time in **Map → Album** at each region boundary and ask which boards felt repetitive. The timer stays on the device, counts time on active boards, pauses in menus and hidden tabs, and stops after 90 seconds without input. Riddles and letters are extra.
 
 ### Change a story board
 
@@ -155,25 +237,26 @@ The [Bible boards](../scripts/bible-boards.ts) have independently authored layou
 
 Build the offline file first with `npm run portable`. Most browser suites use Google Chrome through Playwright. The collection suite uses Playwright’s Chromium by default. Install it with `npx playwright install chromium` or run `PLAYWRIGHT_CHANNEL=chrome npm run test:books` with Chrome installed.
 
-| Command                    | Coverage                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| `npm run test:portable`    | Offline story, alternate readings, journal, free play, and reload                   |
-| `npm run test:books`       | Collections, quote reveals, interrupted transitions, journal, and save upgrades     |
-| `npm run test:game`        | Mouse, keyboard, and touch on an isolated production preview                        |
-| `npm run test:hints`       | Staged clues, crossing previews, keyboard play, saved boards and both languages     |
-| `npm run test:endings`     | Six chapter illustrations, normal and reduced motion, and phone and desktop layouts |
-| `npm run test:discoveries` | Authored story sequences by touch with hints off                                    |
-| `npm run test:frames`      | React commits during a drag, 120 Hz input simulation, and same-frame release        |
-| `npm run test:drops`       | Off-center grabs, turns, release movement, cancellation, and rapid joins            |
-| `npm run test:motion`      | Normal and reduced motion, interrupted resets, replay, and level changes            |
-| `npm run test:screens`     | Phone through 4K layouts. Add `-- --cut` for the short story.                       |
-| `npm run test:studio`      | Editor, custom play, file round trips, Fog, and Linked Words                        |
-| `npm run test:links`       | Shared puzzles across sessions, manual copy, phone sharing, and invalid links       |
-| `npm run test:share`       | Solution pictures, hidden letters, PNG download, and native sharing                 |
-| `npm run test:daily`       | All 56 puzzles, alternate readings, date changes, archive, journal and pinned links |
-| `npm run test:cut`         | Short story, alternate solution, and save isolation                                 |
-| `npm run test:variations`  | Open Water and Star Map with real drags, undo, hints, and reload                    |
-| `npm run test:currents`    | Drift, Confluence, Hinges, and their guided sequence                                |
+| Command                    | Coverage                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:portable`    | Offline story, alternate readings, journal, free play, and reload                                                     |
+| `npm run test:voyage`      | First postcard, swaps and reset, switching vocabularies, late rules, final stamp puzzle, saved letter and story bonus |
+| `npm run test:books`       | Collections, quote reveals, interrupted transitions, journal, and save upgrades                                       |
+| `npm run test:game`        | Mouse, keyboard, and touch on an isolated production preview                                                          |
+| `npm run test:hints`       | Staged clues, crossing previews, keyboard play, saved boards and both languages                                       |
+| `npm run test:endings`     | Six chapter illustrations, normal and reduced motion, and phone and desktop layouts                                   |
+| `npm run test:discoveries` | Authored story sequences by touch with hints off                                                                      |
+| `npm run test:frames`      | React commits during a drag, 120 Hz input simulation, and same-frame release                                          |
+| `npm run test:drops`       | Off-center grabs, turns, release movement, cancellation, and rapid joins                                              |
+| `npm run test:motion`      | Normal and reduced motion, interrupted resets, replay, and level changes                                              |
+| `npm run test:screens`     | Phone through 4K layouts. Add `-- --cut` for the short story.                                                         |
+| `npm run test:studio`      | Editor, custom play, file round trips, Fog, and Linked Words                                                          |
+| `npm run test:links`       | Shared puzzles across sessions, manual copy, phone sharing, and invalid links                                         |
+| `npm run test:share`       | Solution pictures, hidden letters, PNG download, and native sharing                                                   |
+| `npm run test:daily`       | All 56 puzzles, alternate readings, date changes, archive, journal and pinned links                                   |
+| `npm run test:cut`         | Short story, alternate solution, and save isolation                                                                   |
+| `npm run test:variations`  | Open Water and Star Map with real drags, undo, hints, and reload                                                      |
+| `npm run test:currents`    | Drift, Confluence, Hinges, and their guided sequence                                                                  |
 
 ### Drag performance
 
