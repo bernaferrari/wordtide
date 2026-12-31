@@ -1,5 +1,5 @@
 import { Glow } from './Light'
-import { useEffect, useState, useContext } from 'react'
+import { useEffect, useState, useContext, useSyncExternalStore } from 'react'
 import { remember } from '../shores/save'
 import { playSound } from '../audio'
 
@@ -11,11 +11,23 @@ export function read<T>(key: string, empty: T): T {
   }
 }
 const marks = 'wordtide.gallery.album.1'
-export const album = () => new Set(read<string[]>(marks, []).filter?.(x => typeof x === 'string') ?? [])
+let progress = new Set(read<string[]>(marks, [])?.filter?.(x => typeof x === 'string') ?? [])
+export const album = () => progress
+const listeners = new Set<() => void>()
+function subscribe(cb: () => void) {
+  listeners.add(cb)
+  return () => {
+    listeners.delete(cb)
+  }
+}
+export function useAlbum() {
+  return useSyncExternalStore(subscribe, album)
+}
 export function collect(id: string) {
-  const all = album()
-  all.add(id)
-  remember(marks, [...all])
+  if (progress.has(id)) return
+  progress = new Set([...progress, ...(read<string[]>(marks, [])?.filter?.(x => typeof x === 'string') ?? []), id])
+  remember(marks, [...progress])
+  listeners.forEach(cb => cb())
 }
 export function usePages<T>(name: string, initial: T, valid: (state: T) => boolean, complete: (state: T) => boolean) {
   const glow = useContext(Glow)
@@ -29,6 +41,7 @@ export function usePages<T>(name: string, initial: T, valid: (state: T) => boole
     }
     return [initial]
   })
+  const [ripple, pulse] = useState<{ id: number; points: number[] }>()
   const [back, preview] = useState(0)
   const now = pages.at(-1)!
   const won = complete(now)
@@ -36,24 +49,32 @@ export function usePages<T>(name: string, initial: T, valid: (state: T) => boole
     remember(key, pages)
     if (won) collect(name)
   }, [key, pages, won, name])
-  function move(next: T, cue: 'match' | 'rotate' | 'drop' = 'match') {
+  function move(next: T, cue: 'match' | 'rotate' | 'drop' = 'match', points: number[] = []) {
     if (back || !valid(next)) return
     update([...pages.slice(-60), next])
     const finished = complete(next)
-    if (cue === 'match' || finished) glow(finished)
+    if (cue === 'match' || finished) {
+      const tile = document.querySelector(points.length ? '[data-cell-id="' + points[0] + '"]' : '.gather-group .mark')
+      const rect = tile?.getBoundingClientRect()
+      glow(finished, rect)
+      pulse({ id: performance.now(), points })
+    } else pulse(undefined)
     playSound(finished ? 'win' : cue)
   }
   function seek(n: number) {
+    pulse(undefined)
     update(pages.slice(0, -n))
     preview(0)
     playSound('undo')
   }
   function reset() {
+    pulse(undefined)
     update([initial])
     preview(0)
     playSound('reset')
   }
   return {
+    ripple,
     current: pages.at(-1 - back) ?? now,
     move,
     won,

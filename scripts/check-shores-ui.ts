@@ -37,7 +37,7 @@ try {
       await touch('touchMove', end)
       await touch('touchEnd')
     }
-    await page.goto(root + ['', '?shores&lang=pt', '?shores=genesis', '?shores=genesis&lang=pt'][s])
+    await page.goto(root + ['?shores', '?shores&lang=pt', '?shores=genesis', '?shores=genesis&lang=pt'][s])
     await page.locator('.sh-board').waitFor()
     assert.equal(await page.locator('html').getAttribute('lang'), story.language)
     await button(pt ? 'Silenciar' : 'Mute sound').tap()

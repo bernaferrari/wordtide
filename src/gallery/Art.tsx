@@ -10,7 +10,7 @@ export function Mini({ study: s }: { study: Pick<Study, 'slots' | 'width' | 'hei
           key={i}
           strokeLinecap="round"
           strokeLinejoin="round"
-          stroke={lights[i % lights.length]}
+          stroke={lights[(path[0] + path.length + 2 * i) % lights.length]}
           strokeWidth=".79"
           fill="none">
           {[path, echo].map(

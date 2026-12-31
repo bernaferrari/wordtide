@@ -73,7 +73,7 @@ export function Shores() {
   const [save, setSave] = useState(() => load(key, puzzles))
   const [prefs, setPrefs] = useState(preferences)
   const [pictures, setPictures] = useState(false)
-  const [menu, setMenu] = useState<Menu>()
+  const [menu, setMenu] = useState<Menu | undefined>(location.hash === '#book' ? 'pages' : undefined)
   const [hint, setHint] = useState<Move | null>(null)
   const [notice, setNotice] = useState('')
   const stage = useRef<HTMLDivElement>(null)
@@ -191,6 +191,9 @@ export function Shores() {
       608,
     ),
   )
+  useEffect(() => {
+    if (location.hash === '#book') window.history.replaceState(null, '', location.href.split('#')[0])
+  }, [])
   useEffect(() => remember(key, save), [save])
   useEffect(() => {
     setAudio(!prefs.muted)

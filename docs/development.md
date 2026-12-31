@@ -15,11 +15,12 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. To try a different mode, append one of these suffixes to the base URL or to the path of the standalone HTML file.
+Open the URL printed by Vite to see the [40-puzzle journey](#journey). To try a different mode, append one of these suffixes to the base URL or to the path of the standalone HTML file.
 
 | Suffix                       | Opens                                                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `?curiosities`               | English word gallery. Add `&lang=pt` for the Portuguese set, or use `?curiosities=6` for the first reversal.                 |
+| `?curiosities=letter`        | The collected story, with a line for each completed English puzzle                                                           |
 | `?curiosities=36`            | Homecoming, the final five puzzles in Curiosities                                                                            |
 | `?garden`                    | Local calendar. Add `&date=YYYY-MM-DD` to select an earlier day.                                                             |
 | `?classic&create`            | Message puzzle composer                                                                                                      |
@@ -35,7 +36,7 @@ Open the URL printed by Vite. To try a different mode, append one of these suffi
 
 ## Two Shores
 
-Use `?shores` for English or `?shores&lang=pt` for Brazilian Portuguese. Use `?shores=genesis` with either language for the first eight Creation readings. The original campaign is at `?classic`, and the earlier Still Water experiments are at `?still`. Existing campaign saves open in the original game until the player chooses Two Shores.
+Use `?shores` for English or `?shores&lang=pt` for Brazilian Portuguese. Use `?shores=genesis` with either language for the first eight Creation readings. The original campaign is at `?classic`, and the earlier Still Water experiments are at `?still`. The book on the journey map opens the story selector at `?shores#book`.
 
 ### Echo
 
@@ -237,13 +238,17 @@ The first Monday is December 21, 2026. The calendar converts the player’s loca
 
 The [Bible boards](../scripts/bible-boards.ts) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. On levels 30, 37, and 45, the single-word route requires setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
 
-## Gallery
+## Journey
 
-A word study in [words.ts](../src/gallery/words.ts) specifies a path for each strip. The capital in each crossing word marks its pivot and the leading digit names its position on the main word, starting at zero. A slash separates the two faces of a reversible strip. The first face is the authored solution. The validator checks shared letters and unique slots for any arrangement. A night print transposes both paths, the pins and the fold.
+[Journey](../src/gallery/journey.ts) groups 35 word studies and five Homecoming puzzles into eight chapters. Each chapter has a palette, an illustration and a five-letter word made from the initials of its reward lines. Preserve the order when editing the story. The chapter map and letter read the same completion marks. The bookmark points to the last unfinished puzzle the player visited. A board with incompatible moves restarts without losing its completion mark.
+
+In [words.ts](../src/gallery/words.ts), `sketch` takes a list of strips with zero-based x and y positions. A strip runs across by default. Use `'down'` for a column or a zero-based turning index for a bend. Separate two faces with a slash. The first face belongs to the authored solution. A two-sided strip starts on its second face unless its index is in `open`. Each lock is a strip index and a letter index. Use `tablet` for a word square. The Portuguese miniatures use `weave`, where the capital marks a pivot and the leading digit gives its position on the main word.
+
+A legal placement fills a free path of matching length and agrees with every shared and pinned letter. The hint solver tries to finish the current arrangement before suggesting a correction. A night print transposes the paths, pins and folds. Daily puzzles and night prints store progress separately from the letter.
 
 [Homecoming](../src/gallery/islands.ts) stores one arrangement for each miniature. Play uses only the relative positions of words inside each starting group. Matching perpendicular letters translate one group onto another. Every overlap must agree, and a short search checks that the remaining groups can still join. The final puzzle also requires equal group sizes and two simultaneous crossings on the last move. Each undo snapshot stores the ordered letter pairs, which replay through the same rules on load.
 
-Run `npm test` for the word checks, calendar rotation and every reachable Homecoming path. Run `npm run portable` and then `npm run test:gallery` for the offline Chrome tests. Set `GAME_URL` to the development server to exercise that build instead.
+Run `npm test` for the word checks, calendar rotation and every reachable Homecoming path. Run `npm run portable` and then `npm run test:journey` and `npm run test:gallery` for the offline Chrome tests. Set `GAME_URL` to the development server to exercise that build instead.
 
 ## Browser tests
 
@@ -251,6 +256,8 @@ Build the offline file first with `npm run portable`. Most browser suites use Go
 
 | Command                    | Coverage                                                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:journey`     | All 40 puzzles played in sequence by touch without hints, including the final letter and reload                       |
+| `npm run test:gallery`     | Flips, nesting, group joins, rewind, garden, message composer and posters                                             |
 | `npm run test:portable`    | Offline story, alternate readings, journal, free play, and reload                                                     |
 | `npm run test:voyage`      | First postcard, swaps and reset, switching vocabularies, late rules, final stamp puzzle, saved letter and story bonus |
 | `npm run test:books`       | Collections, quote reveals, interrupted transitions, journal, and save upgrades                                       |

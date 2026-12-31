@@ -35,8 +35,8 @@ try {
   }
   const cell = (i: number) => '[data-cell-id="' + i + '"]'
   const strip = (i: number) => '[data-strip="' + i + '"]'
-  await open('shores')
-  await page.locator('.sh-book').tap()
+  await page.goto(root)
+  await page.getByRole('link', { name: 'More stories' }).tap()
   await page.getByRole('link', { name: 'Curiosities', exact: true }).tap()
   await page.getByRole('link', { name: 'A listening heart' }).tap()
   await drag(strip(0), cell(7))

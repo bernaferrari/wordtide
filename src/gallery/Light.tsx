@@ -2,7 +2,7 @@ import { createContext, useState, type ReactNode } from 'react'
 import { Refraction } from '../Refraction'
 import type { LightPulse } from '../refractionGL'
 
-export const Glow = createContext<(win: boolean) => void>(() => {})
+export const Glow = createContext<(win: boolean, at?: DOMRect) => void>(() => {})
 
 export function Light({
   stage,
@@ -17,9 +17,14 @@ export function Light({
 }) {
   const [pulse, send] = useState<LightPulse | null>(null)
   const [view, move] = useState(0)
-  function light(win: boolean) {
+  function light(win: boolean, at?: DOMRect) {
     if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    send({ id: performance.now(), x: 0.5, y: 0.47, win })
+    send({
+      id: performance.now(),
+      x: at ? (at.left + at.width / 2) / innerWidth : 0.5,
+      y: at ? (at.top + at.height / 2) / innerHeight : 0.47,
+      win,
+    })
     move(n => n + 1)
   }
   return (

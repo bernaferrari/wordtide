@@ -1,6 +1,9 @@
+import { chapters as stages, journey, complete, resume } from './journey'
+import { Emblem } from './Emblem'
+import { Letter, Thread, accent } from './Letter'
 import { Light } from './Light'
 import { Seascape } from './Scenes'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Network,
+  Mail,
   Volume2,
   VolumeX,
   Pencil,
@@ -20,23 +24,27 @@ import { preferences, remember } from '../shores/save'
 import { brasil, descriptions, studies, transpose } from './words'
 import { homecoming } from './islands'
 import { Mini } from './Art'
-import { album, unlocked } from './session'
+import { album, unlocked, useAlbum, read } from './session'
 import { deal, stamp } from './schedule'
 import { WordPlay } from './WordPlay'
 import { Gather } from './Gather'
 import { chapters } from '../game/verses'
 import './gallery.css'
+import './journey.css'
 
 const query = new URLSearchParams(location.search)
 const pt = query.has('curiosities') && query.get('lang') === 'pt' && query.get('curiosities') !== 'day'
-const collection = pt ? brasil : [...studies, ...homecoming]
+const collection = pt ? brasil : journey
 const calendar = query.has('garden')
 const section = 'curiosities'
 const lang = pt ? '&lang=pt' : ''
 const route = (idx: number) => '?' + section + '=' + (idx + 1) + lang
-const raw = query.get(section)
-const index = Number(raw) - 1
-const name = pt ? 'Curiosidades' : 'Curiosities'
+const readRoute = () =>
+  location.hash.startsWith('#journey/')
+    ? location.hash.slice(9)
+    : (new URLSearchParams(location.search).get(section) ?? '')
+const bookmark = 'wordtide.journey.last'
+const name = pt ? 'Curiosidades' : 'Wordtide'
 const number = (n: number) => String(n + 1).padStart(2, '0')
 const today = stamp()
 const date = query.get('date') ?? ''
@@ -121,30 +129,38 @@ function Garden() {
     </section>
   )
 }
-function Library() {
+function Library({ first }: { first: number }) {
   const done = album(),
     opened = unlocked()
   const pages = collection
   const prefix = pt ? 'pt.' : 'words.'
-  const first = Math.max(
-    0,
-    pages.findIndex((_, i) => !done.has(prefix + i)),
-  )
+  const full = !pt && complete(done)
+  const begun = !pt && (pages.some((_, i) => done.has(prefix + i)) || read<number>(bookmark, -1) >= 0)
   return (
     <div className="cg-library">
       <section className="cg-cover">
         <div>
           <small>
-            {pages.length} {pt ? 'jogos' : 'puzzles'}
+            {pt
+              ? '5 jogos'
+              : full
+                ? 'All eight chapters complete'
+                : begun
+                  ? 'Chapter ' + (1 + Math.floor(first / 5)) + ' · ' + stages[Math.floor(first / 5)].title
+                  : '8 chapters · 40 puzzles'}
           </small>
           <h1>{name}</h1>
           <p>
             {pt
               ? 'Descubra cinco maneiras de brincar com as palavras.'
-              : 'Start with a word inside a word. Finish by joining whole crosswords.'}
+              : full
+                ? 'Your letter is ready to read.'
+                : begun
+                  ? pages[first].title
+                  : 'Follow a paper boat home, one crossword at a time.'}
           </p>
-          <a className="cg-main" href={route(first)}>
-            {pt ? 'Jogar' : first ? 'Continue' : 'Play'}
+          <a className="cg-main" href={full ? '?curiosities=letter' : route(first)}>
+            {pt ? 'Jogar' : full ? 'Read the letter' : begun ? 'Continue' : 'Play'}
             <ArrowRight />
           </a>
         </div>
@@ -157,15 +173,11 @@ function Library() {
           const bonus = !pt && opened[group]
           const offset = Array.from({ length: 5 }, (_, j) => start + j).find(i => !done.has('night.' + i)) ?? start
           return (
-            <section key={group}>
+            <section key={group} style={accent(group)}>
               <h2>
+                <Emblem chapter={group} />
                 {title}
-                {bonus && (
-                  <small>
-                    <Check />
-                    From {group ? chapters[group - 1] : 'Two Shores'}
-                  </small>
-                )}
+                {!pt && <Thread chapter={group} done={done} />}
               </h2>
               <div>
                 {pages.slice(start, start + 5).map((p, j) => {
@@ -185,7 +197,7 @@ function Library() {
               </div>
               {bonus && (
                 <a className="cg-night-link" href={route(offset) + '&night'}>
-                  Night prints ·{' '}
+                  <span className="sr-only">From {group ? chapters[group - 1] : 'Two Shores'}</span>Night prints ·{' '}
                   {Array.from({ length: 5 }, (_, j) => done.has('night.' + (start + j))).filter(Boolean).length} / 5{' '}
                   <ArrowRight />
                 </a>
@@ -195,6 +207,11 @@ function Library() {
         })}
       </div>
       <footer>
+        <a href={pt ? '?shores&lang=pt' : '?shores'}>
+          <BookOpen />
+          {pt ? 'Duas margens' : 'Two Shores'}
+        </a>
+        <a href="?classic">Original story</a>
         <a href={'?curiosities' + (pt ? '' : '&lang=pt')}>
           <ArrowLeftRight />
           {pt ? 'English' : 'Português'}
@@ -209,12 +226,28 @@ function Library() {
 }
 export function Gallery() {
   const [prefs, change] = useState(preferences)
+  const [raw, setRoute] = useState(readRoute)
+  const index = Number(raw) - 1
+  const done = useAlbum()
+  const first = pt
+    ? Math.max(
+        0,
+        brasil.findIndex((_, i) => !done.has('pt.' + i)),
+      )
+    : resume(done, read<number>(bookmark, -1))
+  const letter = !pt && !calendar && raw === 'letter'
   const n = raw === 'day' && dated ? deal(date) : index
   const page = !calendar && Number.isInteger(n) ? collection[n] : undefined
   const day = !!page && raw === 'day' && dated
   const night = !!page && !pt && !day && query.has('night') && unlocked()[Math.floor(n / 5)]
   const library = '?' + section + lang
-  const back = day ? '?garden&date=' + date : page ? library : pt ? '?shores&lang=pt' : '?shores'
+  const back = day
+    ? '?garden&date=' + date
+    : page || letter || calendar
+      ? library
+      : pt
+        ? '?shores&lang=pt#book'
+        : '?shores#book'
   const next = day
     ? back
     : night
@@ -223,23 +256,59 @@ export function Gallery() {
         : library
       : n + 1 < collection.length
         ? route(n + 1)
-        : library
+        : pt
+          ? library
+          : '?curiosities=letter'
   const inGame = !!page
+  const chapter = page ? Math.floor(n / 5) : Math.floor(first / 5)
+  useEffect(() => {
+    const pop = () => setRoute(readRoute())
+    addEventListener('popstate', pop)
+    return () => removeEventListener('popstate', pop)
+  }, [])
+  useEffect(() => {
+    if (page && !pt && !night && !day) remember(bookmark, n)
+  }, [page, n, night, day])
+  // Keep the light and the audio context alive between consecutive pages.
+  // Local file URLs support fragment navigation even without a web server.
+  function follow(e: MouseEvent) {
+    if (pt || calendar || day || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const link = (e.target as Element).closest('a')
+    const url = link?.getAttribute('href')
+    if (!url || !/^\?curiosities(=(letter|\d+))?$/.test(url) || night) return
+    e.preventDefault()
+    const value = new URLSearchParams(url).get(section) ?? ''
+    const dest = location.protocol === 'file:' ? '#journey/' + value : url
+    if (page && value) history.replaceState(null, '', dest)
+    else history.pushState(null, '', dest)
+    setRoute(value)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    if (!e.detail)
+      requestAnimationFrame(() => {
+        const title = document.querySelector('h1')
+        if (title) {
+          title.tabIndex = -1
+          title.focus({ preventScroll: true })
+        }
+      })
+  }
   const id = (night ? 'night.' : pt ? 'pt.' : 'words.') + (day ? date : n)
   useEffect(() => {
     document.documentElement.lang = pt ? 'pt-BR' : 'en'
-    document.title = (calendar ? 'Daily garden' : (page?.title ?? name)) + ' · Wordtide'
+    document.title = (calendar ? 'Daily garden' : letter ? 'The letter' : (page?.title ?? 'Journey')) + ' · Wordtide'
     setAudio(!prefs.muted)
     remember('wordtide.shores.options', prefs)
-  }, [prefs, page])
+  }, [prefs, page, letter])
   const content = calendar ? (
     <Garden />
+  ) : letter ? (
+    <Letter done={done} first={first} />
   ) : !page ? (
-    <Library />
+    <Library first={first} />
   ) : 'kind' in page ? (
-    <WordPlay s={night ? transpose(page) : page} id={id} next={next} pt={pt} />
+    <WordPlay key={id} s={night ? transpose(page) : page} id={id} next={next} pt={pt} />
   ) : (
-    <Gather s={page} id={id} next={next} last={n === collection.length - 1} />
+    <Gather key={id} s={page} id={id} next={next} last={n === collection.length - 1} />
   )
   return (
     <main
@@ -250,22 +319,46 @@ export function Gallery() {
         (prefs.still ? ' cg-still' : '') +
         (night ? ' cg-night' : '')
       }
+      style={accent(chapter)}
+      onClick={follow}
       onPointerDownCapture={initAudio}
       onKeyDownCapture={initAudio}>
       <nav>
-        <a href={back} aria-label={pt ? 'Voltar' : 'Back'}>
-          <ArrowLeft />
-          <span>{day ? 'Garden' : page ? (pt ? 'Páginas' : 'All puzzles') : 'Wordtide'}</span>
+        <a href={back} aria-label={pt ? 'Voltar' : page || letter || calendar ? 'Back' : 'More stories'}>
+          {page || letter || calendar ? <ArrowLeft /> : <BookOpen />}
+          <span>
+            {day
+              ? 'Garden'
+              : page || letter || calendar
+                ? pt
+                  ? 'Páginas'
+                  : 'All chapters'
+                : pt
+                  ? 'Histórias'
+                  : 'Stories'}
+          </span>
         </a>
         {inGame ? (
-          <div className="cg-progress" aria-hidden="true">
-            {page && !day && Array.from({ length: 5 }, (_, i) => <i key={i} data-current={n % 5 === i || undefined} />)}
-          </div>
+          !day && !night && !pt ? (
+            <a className="cg-thread-link" href="?curiosities=letter" aria-label="Read your letter">
+              <Thread chapter={chapter} done={done} current={n} />
+            </a>
+          ) : (
+            <div className="cg-progress" aria-hidden="true">
+              {!day && Array.from({ length: 5 }, (_, i) => <i key={i} data-current={n % 5 === i || undefined} />)}
+            </div>
+          )
         ) : (
           <div>
-            <a href={'?curiosities' + lang} aria-current={!calendar ? 'page' : undefined}>
-              {pt ? 'Curiosidades' : 'Curiosities'}
+            <a href={'?curiosities' + lang} aria-current={!calendar && !letter ? 'page' : undefined}>
+              {pt ? 'Curiosidades' : 'Journey'}
             </a>
+            {!pt && (
+              <a href="?curiosities=letter" aria-label="The letter" aria-current={letter ? 'page' : undefined}>
+                <Mail />
+                <span>Letter</span>
+              </a>
+            )}
             <a href="?garden" aria-label="Daily garden" aria-current={calendar ? 'page' : undefined}>
               <CalendarDays />
               <span>{pt ? 'Jardim' : 'Garden'}</span>
@@ -279,21 +372,12 @@ export function Gallery() {
         </button>
       </nav>
       {inGame ? (
-        <Light
-          stage={n}
-          theme={
-            night
-              ? 'stars'
-              : n >= studies.length
-                ? ([1, 'water', 4, 2, 0] as const)[n - studies.length]
-                : Math.floor(n / 5) % 6
-          }
-          still={prefs.still}>
+        <Light stage={n} theme={night ? 'stars' : stages[chapter].theme} still={prefs.still}>
           {content}
         </Light>
       ) : (
         <>
-          <Seascape garden={calendar} />
+          <Seascape garden={calendar} chapter={letter ? 7 : chapter} />
           {content}
         </>
       )}

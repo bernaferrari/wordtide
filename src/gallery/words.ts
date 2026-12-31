@@ -11,7 +11,10 @@ export type Study = {
   pins: Record<number, string>
   width: number
   height: number
-  fold?: number
+  lesson?: string
+  coach?: (page: Page) => string | undefined
+  open?: number[]
+  folds: number[]
   water: number[]
 }
 export type Strip = { slot: number; face: number }
@@ -59,7 +62,7 @@ function manuscript(kind: Kind, title: string, line: string, entries: Entry[], c
     height: Math.max(...ys) - top + 1,
     pins,
     water,
-    fold: corner && key(corner),
+    folds: corner ? [key(corner)] : [],
   }
 }
 // A capital in a cross word marks the pivot. A numeral specifies its
@@ -83,86 +86,521 @@ function weave(kind: Kind, title: string, line: string, main: string, arms: stri
   }
   return manuscript(kind, title, line, entries, turn === undefined ? undefined : path[turn])
 }
-const square = (title: string, line: string, rows: string) =>
-  manuscript(
-    'square',
-    title,
-    line,
-    rows.split(' ').map((word, i) => [word, run(word, 0, i)]),
-  )
+// The first letters of the five lines in each chapter make a word.
+// Read the eight words in order to find the message inside the letter.
+function faceOf(word: string) {
+  return word.split('/')[0]
+}
+type Line = [string, number, number, ('down' | number)?]
+function sketch(
+  kind: Kind,
+  title: string,
+  line: string,
+  lesson: string,
+  lines: Line[],
+  options: Pick<Study, 'open' | 'coach'> & { locks?: [number, number][] } = {},
+) {
+  const corners: Point[] = []
+  const entries: Entry[] = lines.map(([word, x, y, dir]) => {
+    const path = run(faceOf(word), x, y, dir === 'down')
+    if (typeof dir === 'number') {
+      corners.push(path[dir])
+      for (let i = dir + 1; i < path.length; i++) path[i] = [x + dir, y + i - dir]
+    }
+    return [word, path]
+  })
+  const s = manuscript(kind, title, line, entries)
+  const left = Math.min(...entries.flatMap(([, p]) => p.map(([x]) => x)))
+  const top = Math.min(...entries.flatMap(([, p]) => p.map(([, y]) => y)))
+  s.folds = corners.map(([x, y]) => (y - top) * s.width + x - left)
+  s.lesson = lesson
+  s.coach = options.coach
+  s.open = options.open
+  if (options.locks) {
+    s.pins = {}
+    for (const [i, j] of options.locks) s.pins[s.slots[i].path[j]] = s.words[i][0][j]
+  }
+  if (kind === 'bridge')
+    s.water = s.slots
+      .filter(slot => slot.path.length === s.width && slot.path[1] === slot.path[0] + 1)
+      .flatMap(slot => slot.path.slice(2, -2))
+  return s
+}
+function tablet(
+  title: string,
+  line: string,
+  lesson: string,
+  rows: string,
+  options: { locks?: [number, number][]; inside?: Line } = {},
+) {
+  const lines: Line[] = rows.split(' ').map((word, i) => [word, 0, i])
+  if (options.inside) lines.push(options.inside)
+  return sketch('square', title, line, lesson, lines, options)
+}
+
 export const studies: Study[] = [
-  weave('nest', 'A listening heart', 'I held a shell to my heart. Inside, an ear.', 'HEART', '0sHore 4Tide', 'EAR'),
-  weave('nest', 'Low water', 'The tide rolled a ton of stone into my palm.', 'STONE', '0Sand 4sEa', 'TON ONE'),
-  weave('nest', 'Hurry', 'In the rush to save it, I crushed the flower.', 'CRUSHED', '0Cloud 4sHip 6Dawn', 'RUSH US'),
-  weave(
+  sketch(
+    'nest',
+    'A listening heart',
+    'Somewhere inside a shell, I heard your laugh.',
+    'Drag HEART across the middle, or tap it and then a dot.',
+    [
+      ['HEART', 0, 1],
+      ['SHORE', 0, 0, 'down'],
+      ['TIDE', 4, 1, 'down'],
+      ['EAR', 1, 1],
+    ],
+    {
+      coach: ([heart, shore, tide, ear]) => {
+        if (heart.slot === 1 || shore.slot === 0)
+          return 'Try HEART across and SHORE down. Tap a checked word to lift it.'
+        if (heart.slot < 0) return ear.slot >= 0 ? 'Slide HEART over EAR. The three middle letters match.' : undefined
+        if (ear.slot < 0) return 'Tuck EAR inside HEART. Match the three middle letters.'
+        if (shore.slot < 0 && tide.slot < 0) return 'Now cross the H and T with your two remaining words.'
+        return shore.slot < 0 ? 'Match the H in SHORE with the H in HEART.' : 'Let TIDE flow down from the T.'
+      },
+    },
+  ),
+  sketch(
+    'nest',
+    'Low water',
+    'My shoe caught on a stone at low tide.',
+    'Two little words can share a letter inside a longer one.',
+    [
+      ['STONE', 0, 2],
+      ['SAND', 0, 2, 'down'],
+      ['SEA', 4, 1, 'down'],
+      ['TON', 1, 2],
+      ['ONE', 2, 2],
+    ],
+  ),
+  sketch(
+    'nest',
+    'Pressed petals',
+    'A crushed blue flower lay underneath.',
+    'Look for a word inside a word inside a word.',
+    [
+      ['CRUSHED', 0, 2],
+      ['CLOUD', 0, 2, 'down'],
+      ['SHIP', 4, 1, 'down'],
+      ['DAWN', 6, 2, 'down'],
+      ['RUSH', 1, 2],
+      ['US', 2, 2],
+    ],
+  ),
+  sketch(
     'nest',
     'The small hours',
-    'A star kept watch in the dark of the morning.',
-    'STARTING',
-    '0Sea 3Rain 7Glow',
-    'STAR ART TIN',
+    'Long ago we picked those flowers before sunrise.',
+    'A word can hide upright, too. Find the star and the rain.',
+    [
+      ['STARTING', 0, 2],
+      ['SEA', 0, 2, 'down'],
+      ['TRAIN', 3, 1, 'down'],
+      ['GLOW', 7, 2, 'down'],
+      ['STAR', 0, 2],
+      ['RAIN', 3, 2, 'down'],
+    ],
   ),
-  weave('nest', 'Sea within', 'Under the seashell, another sea.', 'SEASHELL', '1rEd 4Home 7saLt', 'SEA SHE SHELL'),
-  weave('reverse', 'Upstream', 'Against the flow, a wolf made of foam.', 'WOLF/FLOW', '0Wave 3leaF'),
-  weave('reverse', 'After dark', 'A star fell. The rats ran out to see.', 'STAR/RATS', '0duSk 3Rise'),
-  weave('reverse', 'Borrowed hour', 'The clock would only emit the time we had left.', 'TIME/EMIT', '0Tide 2Moon 3rEd'),
-  weave('reverse', 'High tide', 'The gulls flew over the tops of the masts.', 'TOPS/SPOT', '0sTern 1rOpe 3Sail'),
-  weave(
+  sketch(
+    'nest',
+    'In the lining',
+    'Little creases ran across the map you’d folded into a boat.',
+    'Some strips belong entirely inside others. Follow both folds.',
+    [
+      ['SEASHELL', 0, 2],
+      ['SHELTER', 3, 2, 'down'],
+      ['SHELL', 3, 2],
+      ['SHE', 3, 2, 'down'],
+      ['SEA', 0, 2],
+      ['SALT', 7, 0, 'down'],
+      ['TREE', 3, 6],
+    ],
+  ),
+  sketch(
+    'reverse',
+    'Upstream',
+    'Here was the wolf we drew where the river bends.',
+    'Tap FLOW to reverse it. Which end belongs beside the wave?',
+    [
+      ['WOLF/FLOW', 0, 0],
+      ['WAVE', 0, 0, 'down'],
+      ['LEAF', 3, -3, 'down'],
+    ],
+    {
+      coach: ([wolf]) => {
+        if (wolf.face === 1) return wolf.slot >= 0 ? 'Tap the double arrow beside FLOW to turn it around.' : undefined
+        if (wolf.slot < 0) return 'Drag WOLF into the frame. Look for a W and an F.'
+        return 'The two ends of WOLF must meet the other words.'
+      },
+    },
+  ),
+  sketch(
+    'reverse',
+    'After dark',
+    'And the star we followed when the path went dark.',
+    'Read the strip both ways. It might already face the right way.',
+    [
+      ['STAR/RATS', 0, 2],
+      ['DUSK', 0, 0, 'down'],
+      ['RISE', 3, 2, 'down'],
+      ['SEAL', 3, 4],
+    ],
+    { open: [0] },
+  ),
+  sketch(
+    'reverse',
+    'Borrowed hour',
+    'Neither of us wore a watch that summer.',
+    'Two strips can turn. Their shared letter must work both ways.',
+    [
+      ['TIME/EMIT', 0, 3],
+      ['TIDE', 0, 3, 'down'],
+      ['MOON', 2, 3, 'down'],
+      ['DOOR', 0, 5],
+      ['LIVE/EVIL', 3, 0, 'down'],
+    ],
+    { open: [4] },
+  ),
+  sketch(
+    'reverse',
+    'High tide',
+    'Down by the docks the masts drew lines across the sky.',
+    'A short strip can hide inside a reversible one.',
+    [
+      ['TOPS/SPOT', 2, 1],
+      ['STERN', 2, 0, 'down'],
+      ['ROPE', 3, 0, 'down'],
+      ['SAIL', 5, 1, 'down'],
+      ['TOP', 2, 1],
+      ['LIVE/EVIL', 5, 4],
+    ],
+    { open: [0] },
+  ),
+  sketch(
     'reverse',
     'Return address',
-    'A drawer opened. Out came a paper reward.',
-    'REWARD/DRAWER',
-    '0Rain 2Wind 3mAp 5Dock',
+    'Someone had added an arrow in fresh red ink.',
+    'Find a path from one end of the map to the other. Three strips turn.',
+    [
+      ['REWARD/DRAWER', 0, 2],
+      ['RAIN', 0, 2, 'down'],
+      ['WAIT', 2, 2, 'down'],
+      ['MAP', 3, 1, 'down'],
+      ['DOCK', 5, 2, 'down'],
+      ['NET/TEN', 0, 5],
+      ['KEEL/LEEK', 5, 5],
+    ],
+    { open: [5] },
   ),
-  weave('mirror', 'Still water', 'We held the boat level until the hills came back.', 'LEVEL', '0gLow 1sEa'),
-  weave('mirror', 'A signal', 'Radar drew the wings of a bird in the fog.', 'RADAR', '0Rain 1mAst'),
-  weave('mirror', 'Dividing line', 'The map was torn along a single civic boundary.', 'CIVIC', '0Cloud 1rIver'),
-  weave('mirror', 'High windows', 'From the kayak, every window had a twin.', 'KAYAK', '0sKy 1wAke'),
-  weave('mirror', 'Back again', 'The racecar left two tracks in the sand.', 'RACECAR', '0Road 1sAnd 2arC'),
-  square('First stone', 'A ball rolled down the steps. Each step rang twice.', 'BALL AREA LEAD LADY'),
-  square('Postmarked', 'I sent a card across the square. It came back folded.', 'CARD AREA REAR DART'),
-  square('The baker', 'A rose warmed on the sill above the oven.', 'ROSE OVEN SEND ENDS'),
-  square('Weather vane', 'Sea air turns the iron the color of a lime.', 'LIME IRON MOLD ENDS'),
-  square('Embers', 'In the heart of the last ember, a pine forest.', 'HEART EMBER ABUSE RESIN TREND'),
-  weave('shimmer', 'An open window', 'I went silent to listen to the rain.', 'SILENT/LISTEN', '0Sun 2gLow 5sTar'),
-  weave('shimmer', 'A handful', 'We planted a heart in the earth.', 'EARTH/HEART', '0sEa 2Rain 4Home'),
-  weave('shimmer', 'Last light', 'The night held one bright thing.', 'NIGHT/THING', '0Nest 2Gull 4sTar'),
-  weave('shimmer', 'The long way', 'Below the bend, the river rests on one elbow.', 'BELOW/ELBOW', '0Boat 2Lake 4Wave'),
-  weave(
+  sketch(
+    'mirror',
+    'Still water',
+    'Still as glass, the inlet held a second sky.',
+    'Only a palindrome can cross the crease. The other strips appear twice.',
+    [
+      ['LEVEL', 0, 2],
+      ['GLOW', 0, 1, 'down'],
+      ['SEAS', 1, 1, 'down'],
+    ],
+  ),
+  sketch(
+    'mirror',
+    'A signal',
+    'Two small boats blinked in and out of the fog.',
+    'The little word fits inside a longer one on both sides.',
+    [
+      ['RADAR', 0, 1],
+      ['RAIN', 0, 1, 'down'],
+      ['MAST', 1, 0, 'down'],
+      ['IN', 0, 3, 'down'],
+    ],
+  ),
+  sketch(
+    'mirror',
+    'The clock tower',
+    'In the water the town clock ran backwards.',
+    'Watch the corners. A reversible word ties two long strips together.',
+    [
+      ['REVIVER', 0, 2],
+      ['ROAD', 0, 2, 'down'],
+      ['ECHO', 1, 2, 'down'],
+      ['DOG/GOD', 0, 5],
+    ],
+  ),
+  sketch(
+    'mirror',
+    'Two paddles',
+    'Light slipped between the strokes of a paddle.',
+    'Two little words hide inside the reflected strips.',
+    [
+      ['KAYAK', 0, 2],
+      ['SKIFF', 0, 1, 'down'],
+      ['WATER', 1, 1, 'down'],
+      ['SKI', 0, 1, 'down'],
+      ['ATE', 1, 2, 'down'],
+    ],
+  ),
+  sketch(
+    'mirror',
+    'The long way round',
+    'Looping back, I found our tracks beside the pier.',
+    'Follow the mirrored paths. A short word can cross on both shores.',
+    [
+      ['RACECAR', 0, 2],
+      ['REED/DEER', 0, 2, 'down'],
+      ['RAIN', 1, 1, 'down'],
+      ['CODE', 2, 2, 'down'],
+      ['END', 0, 4],
+      ['ODE', 2, 3, 'down'],
+    ],
+  ),
+  tablet(
+    'First stone',
+    'Granite steps. A ball bounced down them in the dusk.',
+    'Each row writes its own column. Start with the ringed letter.',
+    'BALL AREA LEAD LADY',
+    { locks: [[0, 0]] },
+  ),
+  tablet(
+    'Postmarked',
+    'Under a loose tile, a postcard waited.',
+    'Read down as well as across. Every letter is a crossing.',
+    'CARD AREA REAR DART',
+  ),
+  tablet(
+    'The gate',
+    'I knew the rusty gate by its squeak.',
+    'One strip reads backwards. Check the far corner.',
+    'GRID RISE ISLE DEER/REED',
+  ),
+  tablet(
+    'The hollow tree',
+    'Deep in the branches, a raven stirred.',
+    'Fit five rows. One short strip fits inside the last row and column.',
+    'RAVEN ALIVE VINES EVENT NESTS',
+    { inside: ['NEST', 0, 4] },
+  ),
+  tablet(
+    'A fork in the road',
+    'Even now I could find that road in my sleep.',
+    'Five roads across, five down. Find the little owl inside.',
+    'ROADS OWLET ALONE DENSE STEEL',
+    { inside: ['OWL', 0, 1] },
+  ),
+  sketch(
     'shimmer',
-    'A warning',
-    'The rocks were a garden. The garden was a danger.',
-    'GARDEN/DANGER',
-    '0Gull 2aRc 4sEa 5Nest',
+    'The window',
+    'Past the open window, I stopped to listen.',
+    'Tap the sparkle to rearrange a word. Let its crossings decide.',
+    [
+      ['SILENT/LISTEN', 0, 2],
+      ['SUN', 0, 2, 'down'],
+      ['GLOW', 2, 1, 'down'],
+      ['STAR', 5, 1, 'down'],
+    ],
   ),
-  weave('bridge', 'Ferry', 'Our bridge was a boat with a bell at each end.', 'BRIDGE', '0Boat 5sEa'),
-  weave('bridge', 'Gull flight', 'A gull stitched one island to another.', 'ISLAND', '0tIde 5Dawn 1Sea'),
-  weave(
+  sketch(
+    'shimmer',
+    'A handful',
+    'A handful of earth still held our marbles.',
+    'A new shape for the letters may uncover a smaller word.',
+    [
+      ['EARTH/HEART', 0, 1],
+      ['SEA', 0, 0, 'down'],
+      ['RAIN', 2, 1, 'down'],
+      ['HOME', 4, 1, 'down'],
+      ['EAR', 0, 1],
+      ['ART', 1, 1],
+    ],
+  ),
+  sketch(
+    'shimmer',
+    'One bright thing',
+    'Pinned to the fence was a scrap of red silk.',
+    'Three strips can change. One already reads the right way.',
+    [
+      ['NIGHT/THING', 0, 1],
+      ['NEST', 0, 1, 'down'],
+      ['GULL', 2, 1, 'down'],
+      ['STAR/RATS', 4, 0, 'down'],
+      ['TALE/LATE', 0, 4],
+    ],
+    { open: [3] },
+  ),
+  sketch(
+    'shimmer',
+    'Below the bend',
+    'Every gust pulled it toward the river.',
+    'Two strips shimmer. Try changing one at a time.',
+    [
+      ['BELOW/ELBOW', 0, 2],
+      ['BOAT', 0, 2, 'down'],
+      ['LEAST/STEAL', 2, 2, 'down'],
+      ['WAVE', 4, 2, 'down'],
+      ['TASTE', 0, 5],
+      ['EAST', 2, 3, 'down'],
+    ],
+    { open: [0] },
+  ),
+  sketch(
+    'shimmer',
+    'The garden',
+    'Round the garden wall, a red thread ran to the gate.',
+    'Look for a loop. A sparkle rearranges letters and an arrow reverses them.',
+    [
+      ['GARDEN/DANGER', 0, 2],
+      ['GLOW', 0, 2, 'down'],
+      ['NIGHT/THING', 5, 2, 'down'],
+      ['ROAD', 2, 2, 'down'],
+      ['DASH', 2, 5],
+      ['FLOW/WOLF', -3, 5],
+      ['LOW', 0, 3, 'down'],
+    ],
+    { open: [5] },
+  ),
+  sketch(
     'bridge',
-    'Across the bay',
-    'The lantern crossed the bay before its boat.',
-    'LANTERN',
-    '0gLow 6Night 1sAnd 5Rain',
+    'The ferry',
+    'By the landing, the ferry bell rang once.',
+    'Use the ringed letter to anchor one bank. Bridge the water.',
+    [
+      ['BRIDGE', 0, 2],
+      ['BOAT', 0, 2, 'down'],
+      ['EAST', 5, 2, 'down'],
+      ['RAIN', 1, 2, 'down'],
+    ],
+    { locks: [[1, 1]] },
   ),
-  weave(
+  sketch(
     'bridge',
-    'Suspension',
-    'A tightrope tied the last two houses together.',
-    'TIGHTROPE',
-    '0Tower 8sEa 1wInd 7Pier',
+    'Gull flight',
+    'Overhead a gull traced our route to the island.',
+    'The right bank has a hidden word. Leave a place for the bridge.',
+    [
+      ['ISLAND', 0, 2],
+      ['TIDE', 0, 1, 'down'],
+      ['DARK', 5, 2, 'down'],
+      ['SAND', 1, 2, 'down'],
+      ['NEST', 4, 2, 'down'],
+      ['ARK', 5, 3, 'down'],
+    ],
+    { locks: [[2, 0]] },
   ),
-  weave(
+  sketch(
     'bridge',
-    'First crossing',
-    'The footpath vanished. We walked on its reflection.',
-    'FOOTPATH',
-    '0Fog 7Home 1bOat 6sTar',
+    'A lantern',
+    'A lantern swung from the rail of the last boat.',
+    'Two banks, two lights. Check the arrow before you cross.',
+    [
+      ['LANTERN', 0, 2],
+      ['GLOW', 0, 1, 'down'],
+      ['NIGHT/THING', 6, 2, 'down'],
+      ['SAND', 1, 1, 'down'],
+      ['RATS/STAR', 5, 2, 'down'],
+      ['LOW', 0, 2, 'down'],
+    ],
+    { locks: [[1, 0]] },
   ),
-  weave('bend', 'Round the cape', 'The coast turned. The wind turned with us.', 'COAST/TOAST', '0Cloud 4sTar', '', 2),
-  weave('bend', 'One letter', 'A river cut a silver corner through the field.', 'RIVER/DIVER', '0Rain 4aRc', '', 2),
-  weave('bend', 'In the reeds', 'A crane drew a question on the water.', 'CRANE/CRATE', '0Cold 3Nest 4sEa', '', 2),
-  weave('bend', 'A change of air', 'A breeze slid under the door.', 'BREEZE/FREEZE', '0Boat 2sEa 5rEd', '', 3),
-  weave('bend', 'Safe passage', 'A single light led us into the harbor.', 'LIGHT/NIGHT', '0Lake 1tIde 4Tree', '', 2),
+  sketch(
+    'bridge',
+    'Two crossings',
+    'The two bridges hummed different notes in the wind.',
+    'Join the banks twice. Both long words must meet the same two posts.',
+    [
+      ['STREAM/MASTER', 0, 0],
+      ['SALT', 0, 0, 'down'],
+      ['MOON', 5, 0, 'down'],
+      ['TAVERN', 0, 3],
+      ['TUNA', 1, 0, 'down'],
+      ['AJAR', 4, 0, 'down'],
+    ],
+    { locks: [[1, 1]], open: [0] },
+  ),
+  sketch(
+    'bridge',
+    'The footpath',
+    'Something red was caught beneath the planks.',
+    'Two bridges share their banks. Find the words tucked into the longer strips.',
+    [
+      ['FOOTPATH', 0, 0],
+      ['FROST', 0, 0, 'down'],
+      ['HEART/EARTH', 7, 0, 'down'],
+      ['TWILIGHT', 0, 4],
+      ['PATH', 4, 0],
+      ['ART', 7, 2, 'down'],
+    ],
+    { locks: [[1, 0]] },
+  ),
+  sketch(
+    'bend',
+    'Round the cape',
+    'Each knot in the string was one of yours.',
+    'Follow the gold corner. Tap the marked strip to change one letter.',
+    [
+      ['COAST/TOAST', 0, 0, 2],
+      ['CLOUD', 0, 0, 'down'],
+      ['STAR', 1, 2],
+      ['OASIS', 1, 0, 'down'],
+    ],
+  ),
+  sketch(
+    'bend',
+    'One letter',
+    'Very gently, I eased the wet knot loose.',
+    'One letter changes the river into someone who swims in it.',
+    [
+      ['RIVER/DIVER', 0, 1, 2],
+      ['RAIN', 0, 1, 'down'],
+      ['ROPE', 2, 3],
+      ['ECHO', 3, 0, 'down'],
+      ['OAR', 3, 3, 'down'],
+    ],
+    { open: [0] },
+  ),
+  sketch(
+    'bend',
+    'In the reeds',
+    'Every reed bent as I pulled.',
+    'One strip bends. A second one flips. Make their letters meet.',
+    [
+      ['CRANE/CRATE', 0, 0, 2],
+      ['COLD', 0, 0, 'down'],
+      ['NEST', 2, 1],
+      ['EATS', 2, 2],
+      ['STAR/RATS', 4, 1, 'down'],
+    ],
+  ),
+  sketch(
+    'bend',
+    'A change of air',
+    'Red paper rose from the reeds, dripping silver.',
+    'Follow both corners. One word shimmers and the other changes a letter.',
+    [
+      ['BREEZE/FREEZE', 0, 0, 3],
+      ['BOAT', 0, 0, 'down'],
+      ['EARTH/HEART', 3, 2, 2],
+      ['RISE', 1, 0, 'down'],
+      ['TENT', 0, 3],
+      ['HILL', 5, 4],
+    ],
+    { open: [2] },
+  ),
+  sketch(
+    'bend',
+    'Safe passage',
+    'You were on the far shore, holding the other end.',
+    'Two turning strips share a path. Find a smaller word and a reversal.',
+    [
+      ['LIGHT/NIGHT', 0, 1, 2],
+      ['LAKE', 0, 1, 'down'],
+      ['TOWER/POWER', 2, 3, 2],
+      ['TIDE', 1, 0, 'down'],
+      ['OWE', 3, 3, 1],
+      ['RATS/STAR', 4, 5],
+    ],
+    { open: [0] },
+  ),
 ]
 export const brasil = [
   weave('nest', 'À beira-mar', 'Guardo o mar dentro de uma concha.', 'AMAR', '0Asa 3Rio', 'MAR'),
@@ -172,15 +610,16 @@ export const brasil = [
   weave('bend', 'Na noite', 'Um gato dorme no cais.', 'GATO/PATO', '0Gelo 3Onda', '', 1),
 ]
 export function startPage(s: Study): Page {
-  return s.words.map(w => ({ slot: -1, face: w.length - 1 }))
+  return s.words.map((w, i) => ({ slot: -1, face: s.open?.includes(i) ? 0 : w.length - 1 }))
 }
 export function impressions(s: Study, page: Page) {
   const ink = new Map<number, { letter: string; writers: number[] }>()
-  if (page.length !== s.words.length) return
+  if (!Array.isArray(page) || page.length !== s.words.length) return
   const used = new Set<number>()
   for (const [i, { slot, face }] of page.entries()) {
+    if (!Number.isInteger(face) || !Number.isInteger(slot)) return
     const word = s.words[i][face]
-    if (!word || !Number.isInteger(face) || !Number.isInteger(slot)) return
+    if (!word) return
     if (slot === -1) continue
     const space = s.slots[slot]
     if (!space || used.has(slot) || space.path.length !== word.length) return
@@ -200,12 +639,45 @@ export function impressions(s: Study, page: Page) {
 export function put(page: Page, i: number, slot: number, face = page[i].face) {
   return page.map((p, j) => (i === j ? { slot, face } : p))
 }
-export function suggest(page: Page) {
-  // Lift only a conflicting piece. Never silently rearrange the whole grid.
-  const wrong = page.findIndex((p, i) => p.slot >= 0 && (p.slot !== i || p.face !== 0))
-  if (wrong !== -1) return { i: wrong, next: put(page, wrong, -1, 0), slot: -1 }
-  const i = page.findIndex(p => p.slot < 0)
-  return { i, next: put(page, i, i, 0), slot: i }
+export function changeKind(faces: string[]) {
+  const [a, b] = faces
+  if (!b) return
+  if ([...a].reverse().join('') === b) return 'reverse'
+  if ([...a].sort().join('') === [...b].sort().join('')) return 'shimmer'
+  return 'bend'
+}
+
+// Search by word, pruning at each new crossing. Hints preserve a player's
+// alternative solution, even if two equal-length strips trade places.
+export function solutions(s: Study) {
+  const answers: Page[] = []
+  function visit(p: Page, i: number) {
+    if (i === p.length) {
+      answers.push(p)
+      return
+    }
+    for (const [j, slot] of s.slots.entries()) {
+      if (slot.path.length !== s.words[i][0].length) continue
+      for (let face = 0; face < s.words[i].length; face++) {
+        const next = put(p, i, j, face)
+        if (impressions(s, next)) visit(next, i + 1)
+      }
+    }
+  }
+  visit(startPage(s), 0)
+  return answers
+}
+export function suggest(s: Study, page: Page) {
+  const conflicts = (answer: Page) =>
+    page.flatMap((p, i) => (p.slot >= 0 && (p.slot !== answer[i].slot || p.face !== answer[i].face) ? [i] : []))
+  const [best] = solutions(s)
+    .map(answer => ({ answer, wrong: conflicts(answer) }))
+    .sort((a, b) => a.wrong.length - b.wrong.length)
+  const i = best.wrong[0] ?? page.findIndex(p => p.slot < 0)
+  const { slot, face } = best.answer[i]
+  const next = put(page, i, slot, face)
+  if (impressions(s, next)) return { i, next, slot }
+  return { i, next: put(page, i, -1), slot: -1 }
 }
 
 // Night prints keep the crossing graph but swap the two axes. The path
@@ -219,6 +691,6 @@ export function transpose(s: Study): Study {
     slots: s.slots.map(({ path, echo }) => ({ path: path.map(flip), echo: echo?.map(flip) })),
     pins: Object.fromEntries(Object.entries(s.pins).map(([k, v]) => [flip(Number(k)), v])),
     water: s.water.map(flip),
-    fold: s.fold === undefined ? undefined : flip(s.fold),
+    folds: s.folds.map(flip),
   }
 }

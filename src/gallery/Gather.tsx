@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
+import { Emblem } from './Emblem'
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { ArrowRight, Check, Download, Lightbulb, RotateCcw, Undo2 } from 'lucide-react'
 import { useSize } from '../still/useSize'
 import { Rewind } from '../Rewind'
@@ -83,7 +84,49 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     say('')
     grip.current = null
   }
+  // Snapshot both islands before React reparents their letters. Animate
+  // each from its actual pickup position, including an interrupted glide.
+  const before = useRef(new Map<string, DOMRect>())
+  const parts = () => stage.current?.querySelectorAll<HTMLElement>('[data-bar],[data-tile]')
+  function snapshot() {
+    before.current.clear()
+    if (stage.current?.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    parts()?.forEach(el => before.current.set(el.dataset.bar ?? el.dataset.tile!, el.getBoundingClientRect()))
+  }
+  useLayoutEffect(() => {
+    if (!before.current.size) return
+    parts()?.forEach(el => {
+      const from = before.current.get(el.dataset.bar ?? el.dataset.tile!)
+      if (!from) return
+      el.getAnimations().forEach(a => a.cancel())
+      const to = el.getBoundingClientRect()
+      const dx = from.left - to.left,
+        dy = from.top - to.top
+      if (!to.width || !to.height) return
+      el.animate(
+        [
+          {
+            transformOrigin: 'top left',
+            transform:
+              'translate(' +
+              dx +
+              'px,' +
+              dy +
+              'px) scale(' +
+              from.width / to.width +
+              ',' +
+              from.height / to.height +
+              ')',
+          },
+          { transformOrigin: 'top left', transform: 'none' },
+        ],
+        { duration: 290, easing: 'cubic-bezier(.22,.85,.27,1.04)' },
+      )
+    })
+    before.current.clear()
+  }, [current])
   function join(m: Match) {
+    snapshot()
     clear()
     move([...current, [m.u.id, m.v.id]])
   }
@@ -143,6 +186,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   return (
     <section className={'cg-play cg-gather' + (won ? ' cg-won' : '')}>
       <header>
+        <Emblem chapter={7} />
         <small>Homecoming · {s.words.length} words</small>
         <h1>{s.title}</h1>
       </header>
@@ -219,6 +263,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                 {g.words.map(({ i, at }) => (
                   <span
                     className="gather-strip"
+                    data-bar={'word' + i}
                     key={i}
                     style={
                       {
@@ -271,7 +316,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
           })}
         </div>
       </div>
-      {won ? <blockquote>{s.line}</blockquote> : <p role="status">{advice}</p>}
+      {won ? <blockquote className="cg-reward">{s.line}</blockquote> : <p role="status">{advice}</p>}
       <footer>
         {!won && (
           <Rewind
@@ -280,6 +325,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
             disabled={!rewind.count}
             onUndo={() => {
               clear()
+              snapshot()
               rewind.onUndo()
             }}
             onSeek={n => {

@@ -1,7 +1,19 @@
+import { Emblem } from './Emblem'
+import { chapters } from './journey'
 import { poster } from './poster'
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { ArrowLeftRight, Check, Download, Lightbulb, RotateCcw, Sparkles, Undo2, ArrowRight } from 'lucide-react'
-import { descriptions, impressions, put, startPage, suggest, type Page, type Study } from './words'
+import {
+  Replace,
+  ArrowLeftRight,
+  Check,
+  Download,
+  Lightbulb,
+  RotateCcw,
+  Sparkles,
+  Undo2,
+  ArrowRight,
+} from 'lucide-react'
+import { changeKind, descriptions, impressions, put, startPage, suggest, type Page, type Study } from './words'
 import { lights, Strips } from './Strips'
 import { playSound } from '../audio'
 import { Rewind } from '../Rewind'
@@ -22,6 +34,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     won,
     reset,
     rewind,
+    ripple,
   } = usePages(
     id,
     startPage(s),
@@ -35,10 +48,13 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const grip = useRef<Grab | null>(null)
   const handled = useRef(false)
   const grid = useRef<HTMLDivElement>(null)
+  const chapter = chapters.findIndex(c => c.pages.includes(s))
+  const regular = chapter >= 0 && !id.includes('-')
+  const boundary = regular && chapters[chapter].pages.at(-1) === s
   const night = id.startsWith('night.')
   const [heading, lesson] = descriptions[s.kind]
   const width = s.width
-  const proposal = hint && !won ? suggest(page) : undefined
+  const proposal = hint && !won ? suggest(s, page) : undefined
   const active = proposal?.i ?? chosen
   const ink = impressions(s, page)!
   const visible = new Set(s.slots.flatMap(slot => slot.path.concat(slot.echo ?? [])))
@@ -66,7 +82,15 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     }
     if (next.some((p, i) => p.slot !== page[i].slot || p.face !== page[i].face)) {
       const added = next.some((p, i) => p.slot >= 0 && p.slot !== page[i].slot)
-      move(next, added ? 'match' : 'drop')
+      const after = impressions(s, next)!
+      const crossed = [...after].filter(
+        ([n, c]) => c.writers.length > 1 && c.writers.length > (ink.get(n)?.writers.length ?? 0),
+      )
+      move(
+        next,
+        added && crossed.length ? 'match' : 'drop',
+        crossed.map(([n]) => n),
+      )
     }
   }
   function transform(i: number) {
@@ -81,6 +105,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   function select(i: number) {
     if (page[i].slot >= 0) commit(put(page, i, -1))
     else if (chosen === i && s.words[i].length > 1) transform(i)
+    else if (chosen === i) clear()
     else {
       choose(i)
       show(false)
@@ -100,7 +125,13 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     }
     const i = ink.get(n)?.writers.at(-1)
     if (i !== undefined && chosen === undefined) select(i)
-    else say(pt ? 'Tente outro encaixe.' : 'Try another opening or turn the marked strip.')
+    else if (
+      chosen !== undefined &&
+      s.words[chosen].length > 1 &&
+      s.slots.some((slot, j) => slot.path.includes(n) && impressions(s, put(page, chosen, j, 1 - page[chosen].face)))
+    )
+      say(pt ? 'Experimente a outra face.' : 'Try the other side of this strip.')
+    else say(pt ? 'Tente outro encaixe.' : 'Try another opening. Tap a checked strip to lift it.')
   }
   function begin(e: PointerEvent, i: number, offset: number) {
     if (won || !e.isPrimary || e.button || grip.current) return
@@ -134,17 +165,19 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const order = page.map((_, i) => i).sort((a, b) => s.words[a].at(-1)!.localeCompare(s.words[b].at(-1)!))
   const advice = proposal
     ? (proposal.slot < 0 ? (pt ? 'Retire ' : 'Lift ') : pt ? 'Coloque ' : 'Place ') +
-      s.words[proposal.i][proposal.slot < 0 ? page[proposal.i].face : 0]
+      s.words[proposal.i][proposal.next[proposal.i].face]
     : note ||
       (chosen !== undefined && !fits.length
         ? pt
           ? 'Toque na seta ou retire uma palavra.'
-          : 'Tap the mark to change the word, or lift a strip.'
+          : s.words[chosen].length > 1
+            ? 'Try the other side, or lift a checked strip.'
+            : 'Tap a checked strip to make room.'
         : night
           ? 'Pick up a strip to light its paths. Only the crossings stay lit.'
           : pt
             ? lessons[s.kind]
-            : lesson)
+            : (s.coach?.(page) ?? s.lesson ?? lesson))
   return (
     <section
       className={'cg-play cg-' + s.kind + (won ? ' cg-won' : '')}
@@ -176,6 +209,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         else choose(g.i)
       }}>
       <header>
+        {regular && <Emblem chapter={chapter} />}
         <small>{night ? 'Night print · ' + heading : pt ? 'Curiosidades' : heading}</small>
         <h1>{s.title}</h1>
       </header>
@@ -207,7 +241,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   layers.length > 1 && 'cg-join',
                   s.pins[n] && 'cg-pin',
                   preview && 'cg-ghost',
-                  s.fold === n && 'cg-turn',
+                  s.folds.includes(n) && 'cg-turn',
                   s.water.includes(n) && 'cg-water',
                 ]
                   .filter(Boolean)
@@ -215,8 +249,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 style={{ '--paint': lights[(preview ? active! : (top ?? 0)) % lights.length] } as CSSProperties}
                 onPointerDown={e => {
                   handled.current = false
-                  if (top !== undefined && chosen === undefined && !hint)
-                    begin(e, top, s.slots[page[top].slot].path.indexOf(n))
+                  if (top !== undefined && chosen === undefined && !hint) {
+                    const { path, echo } = s.slots[page[top].slot]
+                    begin(e, top, path.includes(n) ? path.indexOf(n) : (echo?.indexOf(n) ?? 0))
+                  }
                 }}
                 onClick={e => {
                   if (!e.detail || !handled.current) cell(n)
@@ -225,6 +261,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   {night && !won && layers.length === 1 && !preview && !s.pins[n] ? '·' : letter || '·'}
                 </span>
                 {layers.length > 1 && s.kind === 'nest' && <i />}
+                {ripple?.points.includes(n) && <b className="cg-wave" key={ripple.id} aria-hidden="true" />}
               </button>
             )
           })}
@@ -240,7 +277,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           {order.map(i => {
             const p = page[i],
               word = s.words[i][p.face],
-              dual = s.words[i].length > 1
+              dual = changeKind(s.words[i])
             return (
               <div
                 key={i}
@@ -249,6 +286,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 <button
                   disabled={won}
                   data-strip={i}
+                  data-twin={dual ? s.words[i][1 - p.face] : undefined}
+                  aria-pressed={active === i}
                   aria-label={(p.slot >= 0 ? (pt ? 'Retirar ' : 'Lift ') : '') + word}
                   onPointerDown={e => {
                     const rect = e.currentTarget.getBoundingClientRect()
@@ -260,7 +299,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   {p.slot >= 0 && <Check size={14} />}
                   <span key={word}>
                     {[...word].map((l, k) =>
-                      s.kind === 'bend' && dual && l !== s.words[i][1 - p.face][k] ? <u key={k}>{l}</u> : l,
+                      dual === 'bend' && l !== s.words[i][1 - p.face][k] ? <u key={k}>{l}</u> : l,
                     )}
                   </span>
                 </button>
@@ -269,7 +308,13 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                     className="cg-flip"
                     aria-label={(pt ? 'Transformar em ' : 'Change to ') + s.words[i][1 - p.face]}
                     onClick={() => transform(i)}>
-                    {s.kind === 'shimmer' ? <Sparkles size={18} /> : <ArrowLeftRight size={18} />}
+                    {dual === 'shimmer' ? (
+                      <Sparkles size={18} />
+                    ) : dual === 'bend' ? (
+                      <Replace size={18} />
+                    ) : (
+                      <ArrowLeftRight size={18} />
+                    )}
                   </button>
                 )}
               </div>
@@ -277,9 +322,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           })}
         </div>
       ) : (
-        <blockquote>{s.line}</blockquote>
+        <blockquote className={regular ? 'cg-reward' : ''}>{s.line}</blockquote>
       )}
-      <p role="status">{!won ? advice : pt ? 'Uma página para guardar' : 'A page to keep'}</p>
+      {!won && <p role="status">{advice}</p>}
       <footer>
         {!won && (
           <Rewind
@@ -313,7 +358,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
               {pt ? 'Salvar' : 'Poster'}
             </button>
             <a className="cg-main" href={next}>
-              {pt ? 'Avançar' : 'Continue'}
+              {pt ? 'Avançar' : boundary ? chapters[chapter + 1].title : 'Continue'}
               <ArrowRight />
             </a>
           </>

@@ -25,23 +25,12 @@ if (book) {
 }
 
 const query = new URLSearchParams(window.location.search)
-const gallery = ['curiosities', 'garden'].some(k => query.has(k))
+const gallery =
+  (!location.search && (!location.hash || location.hash.startsWith('#journey/'))) ||
+  query.has('curiosities') ||
+  query.has('garden')
 const still = query.has('still')
-function opening() {
-  if (query.has('shores')) return true
-  if (location.search || location.hash) return false
-  try {
-    return !localStorage.getItem('wordtide.progress.1') || localStorage.getItem('wordtide.opening') === 'shores'
-  } catch {
-    return true
-  }
-}
-const shores = opening()
-try {
-  if (shores || query.has('classic')) localStorage.setItem('wordtide.opening', shores ? 'shores' : 'classic')
-} catch {
-  /* URL navigation also works without storage. */
-}
+const shores = query.has('shores')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>{gallery ? <Gallery /> : still ? <Still /> : shores ? <Shores /> : <App />}</StrictMode>,

@@ -39,7 +39,8 @@
     "test:daily": "node scripts/check-daily.ts",
     "test:share": "node scripts/check-result-share.ts",
     "test:shores": "node scripts/check-shores-ui.ts && node scripts/check-light-ui.ts && node scripts/check-six-ui.ts && node scripts/check-echo-ui.ts && node scripts/check-mirror-ui.ts",
-    "test:gallery": "node scripts/check-gallery-ui.ts"
+    "test:gallery": "node scripts/check-gallery-ui.ts",
+    "test:journey": "node scripts/check-journey.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

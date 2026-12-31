@@ -1,0 +1,87 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { journey, message } from '../src/gallery/journey.ts'
+import { opening, choices, type Match } from '../src/gallery/islands.ts'
+import { startPage } from '../src/gallery/words.ts'
+import { center, touchEvents } from './browser.ts'
+
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const root = process.env.GAME_URL ?? new URL('../Wordtide.html', import.meta.url).href
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    offline: root.startsWith('file:'),
+    reducedMotion: 'reduce',
+  })
+  const errors: string[] = []
+  p.on('pageerror', e => errors.push(e.message))
+  p.setDefaultTimeout(5000)
+  const touch = touchEvents(await p.context().newCDPSession(p))
+  async function drag(from: string, to: string) {
+    const a = await center(p.locator(from)),
+      b = await center(p.locator(to))
+    await touch('touchStart', a)
+    await touch('touchMove', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+    await touch('touchMove', b)
+    await touch('touchEnd')
+  }
+  await p.goto(root)
+  await p.locator('.cg-library').waitFor()
+  assert.equal(await p.locator('.cg-index a').count(), 40)
+  // Start out of order. Opening the letter should preserve the active puzzle.
+  await p.locator('.cg-index a').nth(9).tap()
+  await p.getByRole('link', { name: 'Read your letter' }).tap()
+  await p.locator('.cg-cover .cg-main').tap()
+  await p.getByRole('heading', { name: journey[9].title, exact: true }).waitFor()
+  await p.getByRole('link', { name: 'Back' }).tap()
+  await p.locator('.cg-index a').first().tap()
+  for (const [n, s] of journey.entries()) {
+    await p.getByRole('heading', { name: s.title, exact: true }).waitFor()
+    if (n % 5 === 0) console.log('Chapter ' + (1 + n / 5) + ' · ' + s.title)
+    if (n === 5) {
+      await p.getByRole('link', { name: 'Back' }).tap()
+      await p.reload()
+      await p.getByRole('link', { name: 'Continue' }).tap()
+      await p.getByRole('heading', { name: s.title, exact: true }).waitFor()
+    }
+    if ('kind' in s) {
+      // Place by the actual rack and board, including every face change.
+      const page = startPage(s)
+      for (const [i, word] of s.words.entries()) {
+        const strip = '[data-strip="' + i + '"]'
+        if (page[i].face === 1) await p.locator(strip + ' + .cg-flip').tap()
+        const path = s.slots[i].path
+        const cell =
+          path.find(
+            k =>
+              !s.slots.some((slot, index) => index > i && slot.path.length === word[0].length && slot.path.includes(k)),
+          ) ?? path[0]
+        await drag(strip, '[data-cell-id="' + cell + '"]')
+        if (i < page.length - 1)
+          assert.equal(await p.locator('.cg-strip.seated').count(), i + 1, s.title + ' / ' + word[0])
+      }
+    } else {
+      let parts: ReturnType<typeof opening> = opening(s)
+      while (parts.length > 1) {
+        const { u, v, next }: Match = choices(s, parts).at(-1)!
+        await drag('[data-tile="' + u.id + '"]', '[data-tile="' + v.id + '"]')
+        assert.equal(await p.locator('.gather-group').count(), next.length, s.title + ' / ' + u.id + ' and ' + v.id)
+        parts = next
+      }
+    }
+    assert.equal(await p.locator('blockquote').textContent(), s.line)
+    await p.locator('footer .cg-main').tap()
+  }
+  await p.locator('.cg-letterbook').waitFor()
+  assert.equal(await p.locator('.cg-passage .read').count(), 40)
+  assert.equal((await p.locator('h1').textContent())?.toUpperCase(), message + '.')
+  await p.reload()
+  await p.locator('.cg-letterbook').waitFor()
+  assert.equal(await p.locator('.cg-passage .read').count(), 40)
+  assert.deepEqual(errors, [])
+  console.log('Played 40 boards in sequence without hints. Letter and chapter progress survived reload.')
+} finally {
+  await browser.close()
+}

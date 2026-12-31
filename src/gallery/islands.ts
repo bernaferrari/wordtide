@@ -19,7 +19,7 @@ function chapter(title: string, line: string, lesson: string, pieces: Run[][], r
 export const homecoming = [
   chapter(
     'The old address',
-    'One word in the sand, in your handwriting. Home.',
+    'Near your feet, one word in the sand. Home.',
     'Drag the N in SAND onto the N in HAND. The whole group comes along.',
     [
       [
@@ -34,7 +34,7 @@ export const homecoming = [
   ),
   chapter(
     'A rising tide',
-    'The tide lifted the hull. The bay carried us home.',
+    'I pushed the little boat into the rising tide.',
     'Bring the two little crosswords together with one loose word.',
     [
       [
@@ -50,7 +50,7 @@ export const homecoming = [
   ),
   chapter(
     'In red ink',
-    'You drew a pier in red ink. I drew us rowing toward it.',
+    'Grinning, you drew a second boat on the map.',
     'Find a letter where two words can cross. Then move the larger group.',
     [
       [
@@ -69,7 +69,7 @@ export const homecoming = [
   ),
   chapter(
     'The red tail',
-    'At dusk, the wind tugged our kite like a fish on a line.',
+    'High above us our old kite tugged like a fish.',
     'Two groups can meet at more than one letter. Every crossing must agree.',
     [
       [
@@ -92,7 +92,7 @@ export const homecoming = [
   ),
   chapter(
     'All the way home',
-    'We tied a letter to the kite. This time, we held the string together.',
+    'This time, we held the string together.',
     'Join the trios in pairs. Then close the loop at two letters at once.',
     [
       [

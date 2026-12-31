@@ -12,13 +12,8 @@
 .gather-group {
   position: absolute;
   pointer-events: none;
-  transition:
-    left 0.42s var(--spring),
-    top 0.42s var(--spring),
-    transform 0.32s var(--spring);
 }
 .gather-group.held {
-  transition: none;
   z-index: 3;
   opacity: 0.84;
   filter: drop-shadow(0 10px 14px #070d3799);
@@ -30,11 +25,6 @@
 .gather-strip,
 .gather-group button {
   position: absolute;
-  transition:
-    left 0.42s var(--spring),
-    top 0.42s var(--spring),
-    width 0.42s var(--spring),
-    height 0.42s var(--spring);
 }
 .gather-strip {
   border-radius: 100px;

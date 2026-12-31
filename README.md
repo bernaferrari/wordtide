@@ -1,15 +1,13 @@
 # Wordtide
 
-**Two Shores** tells the story of two brothers and a red kite in eight crosswords. Drag a word by any letter, tap to turn it and match letters at the crossings. On _Day for Night_, exchange two words on the finished board to change the memory.
+A paper boat carries a folded map. A red thread leads across the water. Follow them home through **40 crosswords in eight chapters**. Each puzzle adds one line to a letter. The first letters hide a message of their own.
 
-Open the book to play [Echo](#echo), [Six Words](#six-words) or [Borrowed Light](#borrowed-light), read your collected lines, switch to Brazilian Portuguese, play the first eight Genesis readings or return to the original 48-puzzle story. Tap the **palette** beside the book to choose a theme. **Prism** uses the original luminous pieces and refracted light. **Ink** pairs softer pieces with a quiet background. **Coast** and **Hills** add scenery. You can switch mid-puzzle and keep your moves.
-
-**[Play offline](#play-offline)** · [Curiosities](#curiosities) · [Homecoming](#homecoming) · [Daily garden](#daily-garden) · [How to play](#how-to-play) · [Voyage](#voyage) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
+**[Play offline](#play-offline)** · [How to play](#how-to-play) · [Homecoming](#homecoming) · [Daily garden](#daily-garden) · [Two Shores](#two-shores) · [Voyage](#voyage) · [Collections](#collections) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
 
 <p align="center">
-  <img src="previews/Shores-Prism.jpg" width="31%" alt="First Light in the original Prism theme">
-  <img src="previews/Shores-Memory.jpg" width="31%" alt="Day for Night, with two words that can change the sentence">
-  <img src="previews/Shores.jpg" width="31%" alt="The same First Light puzzle in Ink">
+  <img src="previews/Curiosities.jpg" width="31%" alt="A paper boat above the illustrated chapter map">
+  <img src="previews/Nested.jpg" width="31%" alt="The three letters of EAR tucked inside HEART">
+  <img src="previews/Letter.jpg" width="31%" alt="The first five lines of the letter beneath a red kite">
 </p>
 
 ## Play offline
@@ -20,32 +18,26 @@ Progress and custom puzzles live in your browser. Keep the file in the same plac
 
 ## How to play
 
-1. **Drag a word by any letter.** Open spots that fit light up in the word’s color. On the first board, slide the **N** in **HAND** onto the **N** in **SAND**. Release when the word snaps into place.
-2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. [Words with a chain symbol](previews/Shores-Crossing.jpg) move together. Drag or tap either word to move or turn the pair. Only anchored words stay fixed.
-3. **Swap equal-length words.** Drag one onto the other to preview the exchange. Release to trade places if both words fit their new crossings. Undo returns both words in one step.
-4. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
+Choose **Play** to begin _A listening heart_. Drag HEART across the middle, then slide EAR inside it. Three letters turn gold. Cross the two ends with SHORE and TIDE to uncover the first line.
 
-Hold a connected word until the group lights up, then drag the whole group. A group with an anchor stays put. With a keyboard, focus a word and use **Shift + arrow keys**. Tap **Undo** for one move or hold it and slide left to preview several earlier moves. Release to keep the preview, slide back past the starting point to cancel, or press **Esc**. Press **←** on Undo to rewind up to four moves.
+- **Drag a strip** to a matching path. You can also select a strip and tap a cell. Tap a checked strip to lift it.
+- **Tap a double arrow** to reverse a word, a sparkle to rearrange it, or a switch to change one letter. Sometimes the word already faces the right way.
+- **Hold Undo** and slide back to revisit several moves. **Hint** previews a move that fits your arrangement when possible. **Place** makes the move.
+- **Open the envelope** on the map or tap the five dots above a puzzle to read your letter. Choose **Continue** to pick up where you left off. Every chapter is open from the start.
 
 ## Curiosities
 
+Each chapter introduces a trick, then combines it with one you already know. A palindrome spans a mirror. A square writes the same words across and down. Later, a word can turn a corner while another hides inside it. In [Homecoming](#homecoming), the frame falls away and entire crosswords move together.
+
 <p align="center">
-  <img src="previews/Curiosities.jpg" width="31%" alt="The paper boat above the Curiosities puzzle gallery">
-  <img src="previews/Homecoming.jpg" width="31%" alt="Two small crosswords waiting to join in Homecoming">
-  <img src="previews/Daily-garden.jpg" width="31%" alt="The Daily garden calendar beneath a moonlit terrarium">
+  <img src="previews/Stone-square.jpg" width="31%" alt="A five-by-five square that reads in both directions">
+  <img src="previews/Bridges.jpg" width="31%" alt="The first of two bridges across water">
+  <img src="previews/Homecoming.jpg" width="31%" alt="Two little crosswords waiting to join">
 </p>
 
-Open the book and choose **Curiosities**. Start with _A listening heart_. Drag HEART across the five spaces, then set EAR inside it. Three letters turn gold. You can also select a strip and then a cell. Tap a checked strip to lift it. **Hint** previews a move before you commit it.
-
-The 40 English puzzles form eight chapters. Nest short words inside long ones, flip a word backwards, or bridge a mirror with a palindrome. In a stone square, each row also writes a column. A sparkling word has an anagram on the other side. Next, bridge two islands and turn a corner by changing one letter. In [Homecoming](#homecoming), move entire crosswords at once. Choose **Português** for five puzzles written for Brazilian Portuguese.
+Choose **Português** below the map for five word puzzles written for Brazilian Portuguese. The letter follows the English journey. Open the book for [Two Shores](#two-shores) and the other stories. Choose **Curiosities** there to return to the map.
 
 Finishing **Two Shores** and each of the six original story chapters opens five **Night prints** in the English gallery. These versions turn the board on its side. Pick up a strip to see its paths. Only crossings and anchors keep their letters until you finish. The regular gallery is always open.
-
-<p align="center">
-  <img src="previews/Nested.jpg" width="31%" alt="EAR placed inside HEART">
-  <img src="previews/Night-prints.jpg" width="31%" alt="A palindrome across a horizontal crease in a Night print">
-  <img src="previews/Stone-square.jpg" width="31%" alt="A completed five-by-five square">
-</p>
 
 Choose **Poster** on a solved page to save the arrangement and its line as a PNG. The download icon does the same in Two Shores, Echo, Looking Glass, Six Words and Borrowed Light.
 
@@ -65,7 +57,33 @@ The book’s **Homecoming** shortcut opens the first unfinished puzzle in this c
 
 ## Daily garden
 
-Choose **Daily garden** in the book. Each local date has one English puzzle from the first seven chapters of Curiosities. Sunday rotates through the seven word mechanics. Finishing a puzzle opens a whole flower on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
+Tap the calendar on the map. Each local date has one English puzzle from the first seven chapters of Curiosities. Sunday rotates through the seven word mechanics. Finishing a puzzle opens a whole flower on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
+
+<p align="center">
+  <img src="previews/Daily-garden.jpg" width="31%" alt="The garden calendar beneath a moonlit terrarium">
+  <img src="previews/Night-prints.jpg" width="31%" alt="A palindrome across a horizontal crease in a Night print">
+</p>
+
+## Two Shores
+
+**Two Shores** tells the story of two brothers and a red kite in eight crosswords. Drag a word by any letter, tap to turn it and match letters at the crossings. On _Day for Night_, exchange two words on the finished board to change the memory.
+
+Open the book to play [Echo](#echo), [Six Words](#six-words) or [Borrowed Light](#borrowed-light), read your collected lines, switch to Brazilian Portuguese, play the first eight Genesis readings or return to the original 48-puzzle story. Tap the **palette** beside the book to choose a theme. **Prism** uses the original luminous pieces and refracted light. **Ink** pairs softer pieces with a quiet background. **Coast** and **Hills** add scenery. You can switch mid-puzzle and keep your moves.
+
+<p align="center">
+  <img src="previews/Shores-Prism.jpg" width="31%" alt="First Light in the original Prism theme">
+  <img src="previews/Shores-Memory.jpg" width="31%" alt="Day for Night, with two words that can change the sentence">
+  <img src="previews/Shores.jpg" width="31%" alt="The same First Light puzzle in Ink">
+</p>
+
+### Moving words in Two Shores
+
+1. **Drag a word by any letter.** Open spots that fit light up in the word’s color. On the first board, slide the **N** in **HAND** onto the **N** in **SAND**. Release when the word snaps into place.
+2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. [Words with a chain symbol](previews/Shores-Crossing.jpg) move together. Drag or tap either word to move or turn the pair. Only anchored words stay fixed.
+3. **Swap equal-length words.** Drag one onto the other to preview the exchange. Release to trade places if both words fit their new crossings. Undo returns both words in one step.
+4. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
+
+Hold a connected word until the group lights up, then drag the whole group. A group with an anchor stays put. With a keyboard, focus a word and use **Shift + arrow keys**. Tap **Undo** for one move or hold it and slide left to preview several earlier moves. Release to keep the preview, slide back past the starting point to cancel, or press **Esc**. Press **←** on Undo to rewind up to four moves.
 
 ## Echo
 

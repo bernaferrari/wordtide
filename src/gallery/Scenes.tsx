@@ -1,3 +1,5 @@
+import { chapters } from './journey'
+import { Emblem } from './Emblem'
 import { ChapterArt } from '../ChapterArt'
 
 function Glints() {
@@ -60,8 +62,21 @@ function PaperBoat() {
   )
 }
 
-export function Seascape({ garden }: { garden: boolean }) {
+export function Seascape({ garden, chapter }: { garden: boolean; chapter: number }) {
   if (garden) return <ChapterArt chapter={1} subject="garden" />
+  if (chapter > 0)
+    return (
+      <ChapterArt chapter={chapters[chapter].sky}>
+        <ellipse cy="216" rx="64" ry="4" fill="#fff2d766" />
+        <path d="M-58 223H47M-32 229H38" stroke="#fff2cd80" strokeWidth="2" />
+        <g className="cg-floating-art">
+          <g transform="translate(-67 78)">
+            <Emblem chapter={chapter} />
+          </g>
+        </g>
+        <Glints />
+      </ChapterArt>
+    )
   return (
     <ChapterArt chapter={0}>
       <PaperBoat />

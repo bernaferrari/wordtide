@@ -5,9 +5,11 @@ export type Size = { width: number; height: number }
 export function useSize(element: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState<Size>({ width: window.innerWidth, height: window.innerHeight })
   useLayoutEffect(() => {
-    const watch = new ResizeObserver(([entry]) =>
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
-    )
+    // The first pointer can arrive before the first observer delivery.
+    const measure = ({ width, height }: Size) =>
+      setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }))
+    measure(element.current!.getBoundingClientRect())
+    const watch = new ResizeObserver(([entry]) => measure(entry.contentRect))
     watch.observe(element.current!)
     return () => watch.disconnect()
   }, [element])

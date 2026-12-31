@@ -1,11 +1,27 @@
 import { homecoming, choices, shape, replay, type State } from '../src/gallery/islands.ts'
 import { deal, stamp } from '../src/gallery/schedule.ts'
 import assert from 'node:assert/strict'
-import { brasil, studies, transpose, impressions, put, startPage, suggest } from '../src/gallery/words.ts'
+import { message, journey, resume } from '../src/gallery/journey.ts'
+import {
+  brasil,
+  studies,
+  changeKind,
+  solutions,
+  transpose,
+  impressions,
+  put,
+  startPage,
+  suggest,
+} from '../src/gallery/words.ts'
 import { applyMove, shiftGroup } from '../src/game/movement.ts'
 import { story } from '../src/game/levels.ts'
 import { analyze } from '../src/game/rules.ts'
 
+assert.equal(message, 'SMALL HANDS STILL GUIDE PAPER BOATS EVERY NIGHT')
+assert.equal(journey.length, 40)
+assert.equal(new Set(journey.map(p => p.title)).size, 40)
+assert.equal(resume(new Set(['words.0']), 0), 1)
+assert.equal(resume(new Set(), 13), 13)
 for (const study of [...studies, ...brasil]) {
   const { kind, words, slots, title } = study
   const solved = words.map((_, slot) => ({ slot, face: 0 }))
@@ -17,21 +33,50 @@ for (const study of [...studies, ...brasil]) {
     for (const n of slot.path) assert(Number.isInteger(n) && n >= 0 && n < study.width * study.height)
     const [a, b] = words[i]
     if (b) {
-      if (kind === 'reverse') assert.equal([...a].reverse().join(''), b)
-      if (kind === 'shimmer') assert.deepEqual([...a].sort(), [...b].sort())
-      if (kind === 'bend') assert.equal([...a].filter((c, j) => c !== b[j]).length, 1)
+      if (changeKind(words[i]) === 'reverse') assert.equal([...a].reverse().join(''), b)
+      if (changeKind(words[i]) === 'shimmer') assert.deepEqual([...a].sort(), [...b].sort())
+      if (changeKind(words[i]) === 'bend') assert.equal([...a].filter((c, j) => c !== b[j]).length, 1)
       assert(!impressions(study, put(solved, i, i, 1)), title + ' allows the unchanged face')
     }
   }
-  if (kind === 'square') assert([...printed.values()].every(p => p.writers.length === 2))
+  if (kind === 'square') assert([...printed.values()].every(p => p.writers.length >= 2))
   if (kind === 'mirror') assert.equal([...words[0][0]].reverse().join(''), words[0][0])
   if (kind === 'nest') assert(slots.some((s, i) => i && s.path.every(n => slots[0].path.includes(n))))
   let page = startPage(study)
   for (let i = 0; i < words.length; i++) {
-    page = suggest(page).next
+    page = suggest(study, page).next
     assert(impressions(study, page), title)
   }
   assert.deepEqual(page, solved)
+  assert(study.height <= 9 && study.width <= 9, title)
+  const reached = new Set(slots[0].path)
+  for (let pass = 0; pass < slots.length; pass++) {
+    for (const slot of slots) {
+      const cells = slot.path.concat(slot.echo ?? [])
+      if (cells.some(n => reached.has(n))) cells.forEach(n => reached.add(n))
+    }
+  }
+  assert.equal(reached.size, printed.size, title)
+  for (const answer of solutions(study)) {
+    for (let j = 0; j < answer.length; j++) {
+      const partial = put(answer, j, -1)
+      assert.deepEqual(suggest(study, partial).next, answer, title)
+    }
+  }
+  for (const [i, faces] of words.entries())
+    for (const [slot] of slots.entries())
+      for (const [face] of faces.entries()) {
+        let trial = put(startPage(study), i, slot, face)
+        if (!impressions(study, trial)) continue
+        for (let j = 0; j <= words.length && trial.some(p => p.slot < 0); j++) {
+          trial = suggest(study, trial).next
+          assert(impressions(study, trial), title)
+        }
+        assert(
+          trial.every(p => p.slot >= 0),
+          title,
+        )
+      }
 }
 assert.deepEqual(
   homecoming.map(s => s.words.length),
