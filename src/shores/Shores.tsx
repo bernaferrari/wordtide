@@ -20,7 +20,9 @@ import {
   Palette,
   RotateCcw,
   Shapes,
-  Sparkles,
+  AudioLines,
+  MoonStar,
+  Telescope,
   Undo2,
   Volume2,
   VolumeX,
@@ -475,7 +477,7 @@ export function Shores() {
               </button>
               {level.stars && (
                 <button className="sh-swap" aria-label={t.skies} onClick={() => setMenu('pages')}>
-                  <Sparkles />
+                  <Telescope />
                   {game.skies?.length}
                 </button>
               )}
@@ -606,7 +608,7 @@ export function Shores() {
                   .filter(story => story !== current && (story.route !== 'mirror' || volume === 'echo'))
                   .map(story => (
                     <a key={story.route} href={address(story.route)}>
-                      {story.route === 'echo' && <Sparkles />}
+                      {story.route === 'echo' && <AudioLines />}
                       {story.title}
                     </a>
                   ))}
@@ -673,13 +675,13 @@ export function Shores() {
                   )}
                   {book.id === 'brothers' && (
                     <a href={pt ? '?curiosities&lang=pt' : '?curiosities=1&night'}>
-                      <Sparkles />
+                      {pt ? <BookOpen /> : <MoonStar />}
                       {pt ? 'Curiosidades' : 'Night prints'}
                       <ArrowRight />
                     </a>
                   )}
                   <a href={address(lanterns ? 'six' : volume === 'echo' ? 'mirror' : 'echo')}>
-                    <Sparkles />
+                    {lanterns ? <BookOpen /> : volume === 'echo' ? <ArrowLeftRight /> : <AudioLines />}
                     {lanterns
                       ? t.six
                       : volume === 'echo'

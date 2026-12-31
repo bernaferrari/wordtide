@@ -9,7 +9,7 @@ import {
   Download,
   Lightbulb,
   RotateCcw,
-  Sparkles,
+  Shuffle,
   Undo2,
   ArrowRight,
 } from 'lucide-react'
@@ -23,7 +23,7 @@ const lessons: Partial<Record<Study['kind'], string>> = {
   nest: 'Encaixe a palavra menor dentro da maior, na mesma linha.',
   reverse: 'Toque na seta para inverter a palavra. Arraste até um cruzamento.',
   mirror: 'Os lados se refletem. Só um palíndromo atravessa a dobra.',
-  shimmer: 'Toque no brilho para trocar as letras de lugar.',
+  shimmer: 'Toque nas setas cruzadas para rearranjar as letras.',
   bend: 'Siga a curva. Toque na palavra marcada para trocar uma letra.',
 }
 type Grab = { id: number; i: number; x: number; y: number; offset: number }
@@ -334,7 +334,14 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           {order.map(i => {
             const p = page[i],
               word = s.words[i][p.face],
-              dual = changeKind(s.words[i])
+              dual = changeKind(s.words[i]),
+              twin = s.words[i][1 - p.face],
+              action =
+                dual === 'shimmer'
+                  ? pt
+                    ? `Rearranjar ${word} em ${twin}`
+                    : `Rearrange ${word} into ${twin}`
+                  : (pt ? 'Transformar em ' : 'Change to ') + twin
             return (
               <div
                 key={i}
@@ -342,7 +349,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 style={{ '--paint': lights[i % lights.length] } as CSSProperties}>
                 <button
                   data-strip={i}
-                  data-twin={dual ? s.words[i][1 - p.face] : undefined}
+                  data-twin={twin}
                   aria-pressed={active === i}
                   aria-label={word}
                   onPointerDown={e => {
@@ -359,12 +366,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   </span>
                 </button>
                 {dual && (
-                  <button
-                    className="cg-flip"
-                    aria-label={(pt ? 'Transformar em ' : 'Change to ') + s.words[i][1 - p.face]}
-                    onClick={() => transform(i)}>
+                  <button className="cg-flip" aria-label={action} title={action} onClick={() => transform(i)}>
                     {dual === 'shimmer' ? (
-                      <Sparkles size={18} />
+                      <Shuffle size={18} />
                     ) : dual === 'bend' ? (
                       <Replace size={18} />
                     ) : (

@@ -24,7 +24,7 @@ export const descriptions: Record<Kind, [string, string]> = {
   reverse: ['Reversals', 'Tap a ⇄ strip to read it backwards. Drag it to a matching crossing.'],
   mirror: ['Mirror studies', 'The wings reflect each other. Only a palindrome can cross the crease.'],
   square: ['Stone squares', 'Each row writes its own column. Fit every word so both readings agree.'],
-  shimmer: ['Shimmer words', 'Tap a sparkling word to rearrange its letters. Match every crossing.'],
+  shimmer: ['Anagrams', 'Tap the crossed arrows to rearrange the letters. Match every crossing.'],
   bridge: ['Island crossings', 'Join the banks with one long word. Ringed letters stay fixed.'],
   bend: ['Turning points', 'Follow the corner. Tap a marked strip to change its underlined letter.'],
 }
@@ -392,13 +392,22 @@ export const studies: Study[] = [
     'shimmer',
     'The window',
     'Past the open window, I stopped to listen.',
-    'Tap the sparkle to rearrange a word. Let its crossings decide.',
+    'Tap the crossed arrows to turn LISTEN into SILENT.',
     [
       ['SILENT/LISTEN', 0, 2],
       ['SUN', 0, 2, 'down'],
       ['GLOW', 2, 1, 'down'],
       ['STAR', 5, 1, 'down'],
     ],
+    {
+      coach: ([silent]) => {
+        if (silent.slot >= 0)
+          return silent.face
+            ? 'Tap LISTEN to lift it, then use the crossed arrows.'
+            : 'Match the letters in SILENT to the words that cross it.'
+        if (!silent.face) return 'The same letters now spell SILENT. Try it across.'
+      },
+    },
   ),
   sketch(
     'shimmer',
@@ -432,7 +441,7 @@ export const studies: Study[] = [
     'shimmer',
     'Below the bend',
     'Every gust pulled it toward the river.',
-    'Two strips shimmer. Try changing one at a time.',
+    'Two words have anagrams. Try changing one at a time.',
     [
       ['BELOW/ELBOW', 0, 2],
       ['BOAT', 0, 2, 'down'],
@@ -447,7 +456,7 @@ export const studies: Study[] = [
     'shimmer',
     'The garden',
     'Round the garden wall, a red thread ran to the gate.',
-    'Look for a loop. A sparkle rearranges letters and an arrow reverses them.',
+    'Crossed arrows rearrange letters. Straight arrows reverse them.',
     [
       ['GARDEN/DANGER', 0, 2],
       ['GLOW', 0, 2, 'down'],
@@ -584,7 +593,7 @@ export const studies: Study[] = [
     'bend',
     'A change of air',
     'Red paper rose from the reeds, dripping silver.',
-    'Follow both corners. One word shimmers and the other changes a letter.',
+    'Follow both corners. Rearrange one word and change a letter in the other.',
     [
       ['BREEZE/FREEZE', 0, 0, 3],
       ['BOAT', 0, 0, 'down'],

@@ -504,9 +504,6 @@
   outline-offset: 4px;
   translate: 0 -3px;
 }
-.cg-shimmer .cg-flip svg {
-  animation: cg-glow 2.2s infinite alternate;
-}
 .cg-floating {
   position: fixed;
   z-index: 8;
@@ -610,12 +607,6 @@
   from {
     transform: rotateX(-80deg);
     opacity: 0.25;
-  }
-}
-@keyframes cg-glow {
-  to {
-    filter: drop-shadow(0 0 5px white);
-    transform: rotate(18deg);
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -813,10 +804,6 @@
 }
 .cg .cg-strip button {
   white-space: nowrap;
-}
-.cg .cg-strip button > svg {
-  width: 14px;
-  height: 14px;
 }
 
 .cg-days [aria-pressed='true'] b {
