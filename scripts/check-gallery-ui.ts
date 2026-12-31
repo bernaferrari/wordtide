@@ -1,5 +1,4 @@
-import { solve } from './solve-glass.ts'
-import { windows } from '../src/gallery/glass.ts'
+import { homecoming, choices, opening } from '../src/gallery/islands.ts'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { buttons, center, touchEvents } from './browser.ts'
@@ -36,7 +35,6 @@ try {
   }
   const cell = (i: number) => '[data-cell-id="' + i + '"]'
   const strip = (i: number) => '[data-strip="' + i + '"]'
-  const at = (i: number) => '[data-at="' + i + '"]'
   await open('shores')
   await page.locator('.sh-book').tap()
   await page.getByRole('link', { name: 'Curiosities', exact: true }).tap()
@@ -63,20 +61,52 @@ try {
   await button('WOLF').waitFor()
   await drag(strip(0), cell(studies[5].slots[0].path[1]))
   await button('Lift WOLF').waitFor()
-  await open('glass=1')
-  await drag(at(11), at(13))
-  await page.locator('.cg-finish').waitFor()
-  await open('glass=edit')
-  await button('Test & share').tap()
-  await page.locator(at(11)).tap()
-  await page.locator(at(13)).tap()
-  await page.locator('.cg-proof button').tap()
-  const proof = await page.locator('.cg-proof input').inputValue()
-  await open('glass=shared#' + proof.split('#').at(-1))
-  await drag(at(11), at(13))
-  await page.locator('.cg-finish').waitFor()
+  const tile = (id: string) => '[data-tile="' + id + '"]'
+  await open('shores')
+  await page.locator('.sh-book').tap()
+  await page.getByRole('link', { name: 'Homecoming' }).tap()
+  await page.getByText(homecoming[0].title).waitFor()
+  await drag(tile('0-2'), tile('3-1'))
+  assert.equal(await page.locator('.gather-group').count(), 2, 'nonmatching letters')
+  await drag(tile('0-2'), tile('2-2'))
+  await page.locator('blockquote').waitFor()
+  for (const [i, s] of homecoming.entries()) {
+    await open('curiosities=' + (studies.length + i + 1))
+    await button('Restart').tap()
+    let chunks = opening(s)
+    for (let n = 0; chunks.length > 1; n++) {
+      const { u, v, next } = choices(s, chunks)[0]
+      if (s.ring && chunks.length === 2) {
+        await button('Hint').tap()
+        assert.equal(await page.locator('.gather-group .mark').count(), 4)
+      }
+      if (i === 1) {
+        await page.locator(tile(u.id)).tap()
+        await page.locator(tile(v.id)).tap()
+      } else await drag(tile(v.id), tile(u.id))
+      assert.equal(await page.locator('.gather-group').count(), next.length, s.title)
+      if (n === 0 && s.ring) {
+        await page.reload()
+        await page.locator('[data-words="6"]').waitFor()
+        await button('Undo').tap()
+        assert.equal(await page.locator('.gather-group').count(), 4)
+        await button('Hint').tap()
+        await button('Place').tap()
+      }
+      if (s.ring && next.length === 2) assert.equal(await page.locator('[data-words="6"]').count(), 2)
+      chunks = next
+    }
+    assert.equal(await page.locator('blockquote').textContent(), s.line)
+    if (s.ring) {
+      assert.equal(await page.locator('.cross').count(), 12)
+      await page.getByRole('link', { name: 'Finish' }).tap()
+      await page.locator('.cg-library').waitFor()
+    }
+  }
+  console.log('Homecoming passed by touch, including two six-word groups and a double crossing.')
   await open('garden')
-  await page.locator('.cg-daily').first().tap()
+  assert.equal(await page.locator('.cg-daily').count(), 1)
+  await page.locator('.cg-daily').tap()
   await page.locator('.cg-play').waitFor()
   for (let i = 0; i < 10 && !(await page.locator('.cg-won').count()); i++) {
     await button('Hint').tap()
@@ -115,7 +145,7 @@ try {
   assert.equal(await page.locator('.seated').count(), 1)
   await open('classic&create')
   await page.getByRole('dialog').waitFor()
-  console.log('Verified touch stacking, rewind, saved games, flips, drag mixing, editor proof, garden and composer.')
+  console.log('Verified touch stacking, rewind, saved games, flips, garden and composer.')
   for (const [i, s] of [...studies, ...brasil].entries()) {
     const pt = i >= studies.length
     await open('curiosities=' + (pt ? i + 1 - studies.length + '&lang=pt' : i + 1))
@@ -131,17 +161,6 @@ try {
       assert.equal((await download).suggestedFilename(), s.title + '.png')
     }
   }
-  for (const [i, pane] of windows.entries()) {
-    await open('glass=' + (i + 1))
-    await button('Restart').tap()
-    const moves = solve(pane.start)!
-    for (const [from, to] of moves) {
-      await page.locator(at(from)).tap()
-      await page.locator(at(to)).tap()
-    }
-    await page.locator('.cg-finish').waitFor()
-  }
-  console.log('All 18 Tideglass windows solved by touch.')
   assert.deepEqual(errors, [])
   console.log('All 40 word rewards and PNG export work.')
 } finally {

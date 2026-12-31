@@ -4,7 +4,7 @@
 
 Open the book to play [Echo](#echo), [Six Words](#six-words) or [Borrowed Light](#borrowed-light), read your collected lines, switch to Brazilian Portuguese, play the first eight Genesis readings or return to the original 48-puzzle story. Tap the **palette** beside the book to choose a theme. **Prism** uses the original luminous pieces and refracted light. **Ink** pairs softer pieces with a quiet background. **Coast** and **Hills** add scenery. You can switch mid-puzzle and keep your moves.
 
-**[Play offline](#play-offline)** · [Curiosities](#curiosities) · [Tideglass](#tideglass) · [Daily garden](#daily-garden) · [How to play](#how-to-play) · [Voyage](#voyage) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
+**[Play offline](#play-offline)** · [Curiosities](#curiosities) · [Homecoming](#homecoming) · [Daily garden](#daily-garden) · [How to play](#how-to-play) · [Voyage](#voyage) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
 
 <p align="center">
   <img src="previews/Shores-Prism.jpg" width="31%" alt="First Light in the original Prism theme">
@@ -31,13 +31,13 @@ Hold a connected word until the group lights up, then drag the whole group. A gr
 
 <p align="center">
   <img src="previews/Curiosities.jpg" width="31%" alt="The paper boat above the Curiosities puzzle gallery">
-  <img src="previews/Tideglass-cover.jpg" width="31%" alt="The floating crystal and Tideglass windows">
+  <img src="previews/Homecoming.jpg" width="31%" alt="Two small crosswords waiting to join in Homecoming">
   <img src="previews/Daily-garden.jpg" width="31%" alt="The Daily garden calendar beneath a moonlit terrarium">
 </p>
 
 Open the book and choose **Curiosities**. Start with _A listening heart_. Drag HEART across the five spaces, then set EAR inside it. Three letters turn gold. You can also select a strip and then a cell. Tap a checked strip to lift it. **Hint** previews a move before you commit it.
 
-The 35 English pages come in seven sets. Nest short words inside long ones, flip a word backwards, or bridge a mirror with a palindrome. In a stone square, each row also writes a column. A sparkling word has an anagram on the other side. The last two sets take you across water and around a corner, where the underlined letter can change. Choose **Português** for five puzzles written for Brazilian Portuguese.
+The 40 English puzzles form eight chapters. Nest short words inside long ones, flip a word backwards, or bridge a mirror with a palindrome. In a stone square, each row also writes a column. A sparkling word has an anagram on the other side. Next, bridge two islands and turn a corner by changing one letter. In [Homecoming](#homecoming), move entire crosswords at once. Choose **Português** for five puzzles written for Brazilian Portuguese.
 
 Finishing **Two Shores** and each of the six original story chapters opens five **Night prints** in the English gallery. These versions turn the board on its side. Pick up a strip to see its paths. Only crossings and anchors keep their letters until you finish. The regular gallery is always open.
 
@@ -49,21 +49,23 @@ Finishing **Two Shores** and each of the six original story chapters opens five 
 
 Choose **Poster** on a solved page to save the arrangement and its line as a PNG. The download icon does the same in Two Shores, Echo, Looking Glass, Six Words and Borrowed Light.
 
-## Tideglass
+## Homecoming
 
-Open the book and choose **Tideglass**. On each of the 18 windows, paint the petals above the board and use every piece. Drag one shape onto another or tap the pair in sequence. Hold over a piece to preview a mix. Every pigment has a distinct shape and pattern. The **?** button shows the recipes.
+After _Safe passage_, the frame disappears. Two small crosswords float free. Drag the N in SAND over the N in HAND and the whole group comes with you. You can also tap the two letters in turn. Every join becomes a single piece you can move again. Try different arrangements, or hold **Undo** to revisit an earlier join.
 
-- Mix blue and yellow to make green. A prism splits a blend back into two pigments.
-- A thread pulls two pieces together. Leave room for the far end. Glass wakes when you paint its small symbol.
-- A pearl copies the color it touches. A black cross takes one piece away without painting.
+Across five puzzles, four words grow to twelve. The final puzzle starts with four trios. Build two six-word halves and bring them together. Two letters meet at once, closing a loop.
 
-<p align="center"><img src="previews/Tideglass.jpg" width="31%" alt="The last window with a prism, a thread and four pieces under glass"></p>
+<p align="center">
+  <img src="previews/Trios.jpg" width="31%" alt="Four three-word crosswords">
+  <img src="previews/Six-against-six.jpg" width="31%" alt="Two six-word groups ready to join">
+  <img src="previews/All-the-way-home.jpg" width="31%" alt="The red kite flying from the completed twelve-word crossword">
+</p>
 
-In **Workshop**, tap a shape and a spot to paint. Drag pieces to rearrange them. Choose a pigment and **+ Petal** to add a goal, or tap a goal to remove it. **Test & share** lets you play the window. Solve it to get a code offline or a link on a hosted copy. Paste either into **Play a shared window**. The code includes your moves so the game can check the solution locally.
+The book’s **Homecoming** shortcut opens the first unfinished puzzle in this chapter. These five puzzles are in English.
 
 ## Daily garden
 
-Choose **Daily garden** in the book. Each local date has an English word puzzle and a Tideglass window drawn from the handcrafted sets. Sunday rotates through the seven word mechanics. Each finish colors four petals on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
+Choose **Daily garden** in the book. Each local date has one English puzzle from the first seven chapters of Curiosities. Sunday rotates through the seven word mechanics. Finishing a puzzle opens a whole flower on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
 
 ## Echo
 

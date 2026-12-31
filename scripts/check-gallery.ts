@@ -1,8 +1,7 @@
-import { solve } from './solve-glass.ts'
+import { homecoming, choices, shape, replay, type State } from '../src/gallery/islands.ts'
 import { deal, stamp } from '../src/gallery/schedule.ts'
 import assert from 'node:assert/strict'
 import { brasil, studies, transpose, impressions, put, startPage, suggest } from '../src/gallery/words.ts'
-import { cleared, decode, encode, playable, replay, stroke, windows } from '../src/gallery/glass.ts'
 import { applyMove, shiftGroup } from '../src/game/movement.ts'
 import { story } from '../src/game/levels.ts'
 import { analyze } from '../src/game/rules.ts'
@@ -34,27 +33,36 @@ for (const study of [...studies, ...brasil]) {
   }
   assert.deepEqual(page, solved)
 }
-for (const { start, title } of windows) {
-  assert(playable(start), title)
-  const path = solve(start)
-  assert(path, title)
-  assert(cleared(replay(start, path)!))
-  assert.equal(encode(start, path.slice(1)), undefined)
-  const proof = encode(start, path)!
-  assert.deepEqual(decode(proof), start)
-  assert.equal(decode(proof + 'x'), undefined)
-}
-const thread = windows[10].start
-assert(!stroke(thread, [6, 18]))
 assert.deepEqual(
-  stroke(thread, [6, 11])!
-    .next.pieces.filter(p => p.tie)
-    .map(p => p.at)
-    .sort(),
-  [11, 13],
+  homecoming.map(s => s.words.length),
+  [4, 5, 6, 8, 12],
 )
-assert(!stroke(windows[8].start, [2, 22]))
-assert(!decode('!'))
+for (const s of homecoming) {
+  assert(shape(s, s.groups.flat()), s.title)
+  assert.equal(replay(s, [['0-0', '0-0']]), undefined)
+  const explore = (state: State) => {
+    const parts = replay(s, state)!
+    assert.equal(parts.length, s.groups.length - state.length)
+    assert.equal(parts.flatMap(g => g.words).length, s.words.length)
+    if (parts.length === 1) {
+      if (s.ring) assert.equal(parts[0].tiles.filter(t => t.writers.length === 2).length, 12)
+      return
+    }
+    if (s.ring && parts.length === 2)
+      assert.deepEqual(
+        parts.map(g => g.words.length),
+        [6, 6],
+      )
+    const moves = choices(s, parts)
+    assert(moves.length, s.title)
+    for (const { u, v, next } of moves) {
+      const path: State = [...state, [u.id, v.id]]
+      assert.deepEqual(replay(s, path), next)
+      explore(path)
+    }
+  }
+  explore([])
+}
 let checked = false
 for (const level of story) {
   if (level.fixed.length || level.linked) continue
@@ -75,17 +83,16 @@ for (const level of story) {
     }
 }
 assert(checked)
-console.log('Checked all 40 word studies, 18 glass windows, solution links, glass, threads and connected drags.')
+console.log('Checked 40 word studies, every Homecoming merge path and connected drags.')
 
 const calendar = Array.from({ length: 50 }, (_, i) => stamp(new Date(2026, 11, 27 + i, 12)))
-assert.equal(new Set(calendar.slice(0, 35).map(d => deal(d, false))).size, studies.length)
-assert.equal(new Set(calendar.slice(0, 18).map(d => deal(d, true))).size, windows.length)
+assert.equal(new Set(calendar.slice(0, 35).map(d => deal(d))).size, studies.length)
 assert.equal(
   new Set(
     calendar
       .filter((_, i) => i % 7 === 0)
       .slice(0, 7)
-      .map(d => studies[deal(d, false)].kind),
+      .map(d => studies[deal(d)].kind),
   ).size,
   7,
 )

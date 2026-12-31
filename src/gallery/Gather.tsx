@@ -1,0 +1,344 @@
+import { useMemo, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
+import { ArrowRight, Check, Download, Lightbulb, RotateCcw, Undo2 } from 'lucide-react'
+import { useSize } from '../still/useSize'
+import { Rewind } from '../Rewind'
+import { playSound } from '../audio'
+import { lights } from './Strips'
+import { choices, replay, type Gathering, type Chunk, type Match, type State, type Tile } from './islands'
+import { usePages } from './session'
+import { printBoard } from './poster'
+import './gather.css'
+
+// Try each row break (at most eight layouts). Keep the letter pitch equal
+// across groups so crossings line up exactly while dragging.
+function arrange(groups: Chunk[], width: number, height: number) {
+  let best = { size: 0, places: [] as { x: number; y: number }[] }
+  const gap = width < 326 ? 0.5 : height < 390 ? 0.75 : 1.15
+  for (let mask = 0; mask < 1 << (groups.length - 1); mask++) {
+    const rows: Chunk[][] = [[]]
+    groups.forEach((g, i) => {
+      if (i && mask & (1 << (i - 1))) rows.push([])
+      rows.at(-1)!.push(g)
+    })
+    const widths = rows.map(row => row.reduce((n, g) => n + g.width + gap, -gap))
+    const heights = rows.map(row => Math.max(...row.map(g => g.height)))
+    const h = heights.reduce((n, v) => n + v + gap, -gap)
+    const size = Math.min(65, width / Math.max(...widths), height / h)
+    if (size <= best.size) continue
+    let y = (height - size * h) / 2
+    const places = rows.flatMap((row, i) => {
+      let x = (width - size * widths[i]) / 2
+      const points = row.map(g => {
+        const p = { x, y: y + ((heights[i] - g.height) * size) / 2 }
+        x += (g.width + gap) * size
+        return p
+      })
+      y += (heights[i] + gap) * size
+      return points
+    })
+    best = { size, places }
+  }
+  return best
+}
+type Grip = { pointer: number; group: number; x: number; y: number }
+type Motion = { group: number; dx: number; dy: number; snap?: Match }
+function connects(m: Match, a: string, b: string) {
+  return (m.u.id === a && m.v.id === b) || (m.v.id === a && m.u.id === b)
+}
+export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: string; last: boolean }) {
+  const { current, move, reset, rewind } = usePages<State>(
+    id,
+    [],
+    p => !!replay(s, p),
+    p => p.length === s.groups.length - 1,
+  )
+  const groups = useMemo(() => replay(s, current)!, [s, current])
+  const options = useMemo(() => choices(s, groups), [s, groups])
+  const won = groups.length === 1
+  const stage = useRef<HTMLDivElement>(null)
+  const { width, height } = useSize(stage)
+  const { size, places } = arrange(groups, Math.max(1, width), Math.max(1, height))
+  const [hint, show] = useState(false)
+  const [selected, choose] = useState<string>()
+  const [drag, slide] = useState<Motion>()
+  const [note, say] = useState('')
+  const moved = useRef(false)
+  const grip = useRef<Grip | null>(null)
+  const assist = hint ? options[0] : drag?.snap
+  // A single translation may line up two different pairs of letters.
+  const crossings = assist
+    ? options.filter(
+        ({ i, j, u, v }) =>
+          i === assist.i &&
+          j === assist.j &&
+          u.x - v.x === assist.u.x - assist.v.x &&
+          u.y - v.y === assist.u.y - assist.v.y,
+      )
+    : []
+  const point = (i: number, t: Tile) => ({ x: places[i].x + size * t.x, y: places[i].y + size * t.y })
+  function clear() {
+    choose(undefined)
+    slide(undefined)
+    show(false)
+    say('')
+    grip.current = null
+  }
+  function join(m: Match) {
+    clear()
+    move([...current, [m.u.id, m.v.id]])
+  }
+  function tap(t: Tile) {
+    const match = selected && options.find(m => connects(m, selected, t.id))
+    if (match) return join(match)
+    clear()
+    if (t.id === selected) return
+    if (options.some(m => m.u.id === t.id || m.v.id === t.id)) {
+      choose(t.id)
+      say('Tap the matching ' + t.letter + ' in another group.')
+    } else
+      say(
+        t.writers.length > 1
+          ? 'That crossing is full. Try a free letter.'
+          : 'Try another letter. Cross a row with a column.',
+      )
+  }
+  function motion(e: PointerEvent) {
+    const g = grip.current
+    if (!g || g.pointer !== e.pointerId) return
+    const dx = e.clientX - g.x,
+      dy = e.clientY - g.y
+    if (Math.hypot(dx, dy) < 5 && !drag) return
+    let closest = size * 0.71
+    const result: Motion = { group: g.group, dx, dy }
+    for (const m of options) {
+      if (m.i !== g.group && m.j !== g.group) continue
+      const a = point(m.i, m.u),
+        b = point(m.j, m.v)
+      const sign = m.i === g.group ? 1 : -1
+      const x = (b.x - a.x) * sign,
+        y = (b.y - a.y) * sign
+      const d = Math.hypot(dx - x, dy - y)
+      if (d < closest) {
+        closest = d
+        result.snap = m
+        result.dx = x
+        result.dy = y
+      }
+    }
+    return result
+  }
+  const advice =
+    hint && assist
+      ? crossings.length > 1
+        ? 'Line up both glowing pairs in one move.'
+        : 'Join the two glowing ' + assist.u.letter + 's.'
+      : note ||
+        (s.ring && groups.length === 2
+          ? 'Bring the two halves together. Two crossings will lock at once.'
+          : s.ring && groups.length === 3
+            ? 'Join the two remaining trios.'
+            : current.length && groups.length === 2
+              ? 'One last join. Drag either group by any letter.'
+              : s.lesson)
+  return (
+    <section className={'cg-play cg-gather' + (won ? ' cg-won' : '')}>
+      <header>
+        <small>Homecoming · {s.words.length} words</small>
+        <h1>{s.title}</h1>
+      </header>
+      <div className="cg-space">
+        <div
+          ref={stage}
+          className="gather-field"
+          role="group"
+          aria-label="Crossword groups"
+          onPointerMove={e => {
+            const step = motion(e)
+            if (!step) return
+            show(false)
+            choose(undefined)
+            say('')
+            slide(step)
+          }}
+          onPointerUp={e => {
+            if (grip.current?.pointer !== e.pointerId) return
+            const step = motion(e)
+            grip.current = null
+            if (!step) return
+            moved.current = true
+            if (step.snap) join(step.snap)
+            else {
+              slide(undefined)
+              say('Overlap the same letter in a row and a column.')
+            }
+          }}
+          onPointerCancel={clear}
+          onLostPointerCapture={() => {
+            if (grip.current) clear()
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') clear()
+          }}>
+          {groups.map((g, j) => {
+            const { x, y } = places[j]
+            const held = drag?.group === j
+            const focus = g.tiles.some(t => t.id === selected)
+            const target = assist && (assist.i === j || assist.j === j)
+            const name = g.words.map(w => s.words[w.i]).join(', ')
+            return (
+              <div
+                key={g.words[0].i}
+                className={'gather-group' + (held ? ' held' : '') + (focus || target ? ' lit' : '')}
+                data-words={g.words.length}
+                role="group"
+                aria-label={name}
+                style={
+                  {
+                    left: x,
+                    top: y,
+                    width: size * g.width,
+                    height: size * g.height,
+                    '--pitch': size + 'px',
+                    transform: held ? 'translate(' + drag.dx + 'px,' + drag.dy + 'px)' : undefined,
+                  } as CSSProperties
+                }>
+                {won && last && (
+                  <svg className="gather-kite" viewBox="0 0 100 150" aria-hidden="true">
+                    <path d="M25 150Q75 129 47 54" stroke="#fffad6" strokeWidth="1.7" fill="none" />
+                    <g className="kite">
+                      <path d="M63 8L16 35L39 101L91 55Z" fill="#fd645b" />
+                      <path d="M63 8L47 43L16 35Z" fill="#ffe293" />
+                      <path d="M39 101L47 43L91 55Z" fill="#d92b57" />
+                      <path d="M63 8L47 43L91 55Z" fill="#ffac47" />
+                      <path d="M63 8L47 43L39 101M16 35L47 43L91 55" stroke="#fff8d4" strokeWidth="1.5" fill="none" />
+                      <path d="M39 101Q20 106 27 121T10 139" stroke="#ff9e7b" fill="none" strokeWidth="2" />
+                      <path d="M15 104L33 117L37 108L12 114M17 123L32 136L36 128L13 130" fill="#ff7969" />
+                    </g>
+                  </svg>
+                )}
+                {g.words.map(({ i, at }) => (
+                  <span
+                    className="gather-strip"
+                    key={i}
+                    style={
+                      {
+                        left: (at.x + 0.06) * size,
+                        top: (at.y + 0.06) * size,
+                        width: ((at.vertical ? 1 : s.words[i].length) - 0.12) * size,
+                        height: ((at.vertical ? s.words[i].length : 1) - 0.12) * size,
+                        '--tone': lights[i % lights.length],
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+                {g.tiles.map(t => {
+                  const marked =
+                    selected === t.id ||
+                    crossings.some(({ u, v }) => t.id === u.id || t.id === v.id) ||
+                    (!!selected && options.some(m => connects(m, selected, t.id)))
+                  return (
+                    <button
+                      key={t.id}
+                      data-tile={t.id}
+                      className={(t.writers.length > 1 ? 'cross ' : '') + (marked ? 'mark' : '')}
+                      aria-label={
+                        t.letter +
+                        ' in ' +
+                        t.writers.map(i => s.words[i]).join(' and ') +
+                        ', row ' +
+                        (t.y + 1) +
+                        ', column ' +
+                        (t.x + 1)
+                      }
+                      aria-pressed={selected === t.id}
+                      disabled={won}
+                      style={{ left: t.x * size, top: t.y * size }}
+                      onPointerDown={e => {
+                        if (!e.isPrimary || e.button !== 0) return
+                        moved.current = false
+                        e.currentTarget.setPointerCapture(e.pointerId)
+                        grip.current = { pointer: e.pointerId, group: j, x: e.clientX, y: e.clientY }
+                      }}
+                      onClick={e => {
+                        if (!e.detail || !moved.current) tap(t)
+                      }}>
+                      <span>{t.letter}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      {won ? <blockquote>{s.line}</blockquote> : <p role="status">{advice}</p>}
+      <footer>
+        {!won && (
+          <Rewind
+            {...rewind}
+            label="Undo"
+            disabled={!rewind.count}
+            onUndo={() => {
+              clear()
+              rewind.onUndo()
+            }}
+            onSeek={n => {
+              clear()
+              rewind.onSeek(n)
+            }}>
+            <Undo2 />
+          </Rewind>
+        )}
+        <button
+          aria-label="Restart"
+          onClick={() => {
+            clear()
+            reset()
+          }}>
+          <RotateCcw />
+        </button>
+        {won ? (
+          <>
+            <button
+              onClick={() =>
+                printBoard(
+                  s.title,
+                  s.line,
+                  s.words,
+                  groups[0].words.toSorted((a, b) => a.i - b.i).map(w => w.at),
+                )
+              }>
+              <Download />
+              Poster
+            </button>
+            <a className="cg-main" href={next}>
+              {last ? 'Finish' : 'Continue'}
+              <ArrowRight />
+            </a>
+          </>
+        ) : (
+          <button
+            aria-label={hint ? 'Place' : 'Hint'}
+            className={hint ? 'cg-main' : ''}
+            onClick={() => {
+              if (hint && assist) join(assist)
+              else {
+                clear()
+                show(true)
+                playSound('hint')
+              }
+            }}>
+            {hint ? (
+              <>
+                <Check />
+                Place
+              </>
+            ) : (
+              <Lightbulb />
+            )}
+          </button>
+        )}
+      </footer>
+    </section>
+  )
+}

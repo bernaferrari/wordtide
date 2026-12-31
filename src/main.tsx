@@ -25,7 +25,7 @@ if (book) {
 }
 
 const query = new URLSearchParams(window.location.search)
-const gallery = ['glass', 'curiosities', 'garden'].some(k => query.has(k))
+const gallery = ['curiosities', 'garden'].some(k => query.has(k))
 const still = query.has('still')
 function opening() {
   if (query.has('shores')) return true

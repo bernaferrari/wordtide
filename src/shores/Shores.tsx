@@ -661,6 +661,13 @@ export function Shores() {
               {collection()}
               {!bible && all && (
                 <div className="sh-volumes">
+                  {book.id === 'brothers' && !pt && (
+                    <a href="?curiosities">
+                      <BookOpen />
+                      Continue to Curiosities
+                      <ArrowRight />
+                    </a>
+                  )}
                   {book.id === 'brothers' && (
                     <a href={pt ? '?curiosities&lang=pt' : '?curiosities=1&night'}>
                       <Sparkles />

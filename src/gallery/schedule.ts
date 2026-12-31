@@ -1,8 +1,7 @@
 export const stamp = (d = new Date()) =>
   [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
-export function deal(date: string, glass: boolean) {
+export function deal(date: string) {
   const time = Date.parse(date + 'T00:00Z') / 86400000
-  if (glass) return mod(time * 5, 18)
   // Move Sunday's theme forward each week. In five weeks every study
   // appears once, with a different mechanism on each consecutive day.
   const weekday = new Date(time * 86400000).getUTCDay()

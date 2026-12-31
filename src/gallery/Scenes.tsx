@@ -60,41 +60,11 @@ function PaperBoat() {
   )
 }
 
-function Crystal() {
-  return (
-    <>
-      <defs>
-        <linearGradient id="cg-prism" x2=".9" y2=".5">
-          <stop stopColor="#ffcf87" />
-          <stop offset=".46" stopColor="#ff6aba" />
-          <stop offset="1" stopColor="#796afe" />
-        </linearGradient>
-      </defs>
-      <ellipse cy="210" rx="65" ry="5" fill="#85ffed" opacity=".3" />
-      <ellipse cy="210" rx="34" ry="2" fill="#fff" />
-      <g className="cg-floating-art">
-        <path fill="#987bfa" d="M-71 124L-38 87H39L71 124L0 200Z" />
-        <path fill="url(#cg-prism)" d="M-71 124H71L0 200Z" />
-        <path fill="#84f7ff" d="M-71 124L-38 87L-26 124Z" />
-        <path fill="#d2fff7" d="M-38 87H39L0 122Z" />
-        <path fill="#fff6a0" d="M-26 124L0 88L26 124Z" />
-        <path fill="#ffd2cb" d="M39 87L71 124H26Z" />
-        <path fill="#fff8e0" d="M-26 124L0 200L26 124Z" opacity=".6" />
-        <path
-          d="M-71 124H71L39 87H-38L-71 124L0 200L71 124M-38 87L-26 124L0 88L26 124L39 87M-26 124L0 200L26 124"
-          fill="none"
-          stroke="#fff"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-          opacity=".8"
-        />
-      </g>
-      <Glints />
-    </>
-  )
-}
-
-export function Seascape({ glass, garden }: { glass: boolean; garden: boolean }) {
+export function Seascape({ garden }: { garden: boolean }) {
   if (garden) return <ChapterArt chapter={1} subject="garden" />
-  return <ChapterArt chapter={glass ? 1 : 0}>{glass ? <Crystal /> : <PaperBoat />}</ChapterArt>
+  return (
+    <ChapterArt chapter={0}>
+      <PaperBoat />
+    </ChapterArt>
+  )
 }

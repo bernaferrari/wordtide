@@ -41,16 +41,16 @@ export function Collections({ back }: { back: () => void }) {
         <a className="collection" href={portuguese ? '?curiosities&lang=pt' : '?curiosities'}>
           <ChapterArt chapter={4} />
           <span>
-            <small>{portuguese ? '5 jogos' : '35 puzzles'}</small>
+            <small>{portuguese ? '5 jogos' : '40 puzzles'}</small>
             <strong>{portuguese ? 'Curiosidades' : 'Curiosities'}</strong>
           </span>
           <ChevronRight />
         </a>
-        <a className="collection" href="?glass">
+        <a className="collection" href="?curiosities=36">
           <ChapterArt chapter={2} />
           <span>
-            <small>18 windows</small>
-            <strong>Tideglass</strong>
+            <small>5 puzzles · English</small>
+            <strong>Homecoming</strong>
           </span>
           <ChevronRight />
         </a>

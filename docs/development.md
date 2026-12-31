@@ -20,7 +20,7 @@ Open the URL printed by Vite. To try a different mode, append one of these suffi
 | Suffix                       | Opens                                                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `?curiosities`               | English word gallery. Add `&lang=pt` for the Portuguese set, or use `?curiosities=6` for the first reversal.                 |
-| `?glass`, `?glass=edit`      | Tideglass windows and Workshop                                                                                               |
+| `?curiosities=36`            | Homecoming, the final five puzzles in Curiosities                                                                            |
 | `?garden`                    | Local calendar. Add `&date=YYYY-MM-DD` to select an earlier day.                                                             |
 | `?classic&create`            | Message puzzle composer                                                                                                      |
 | `?voyage`                    | 480-stage campaign using the last topic and language played                                                                  |
@@ -241,9 +241,9 @@ The [Bible boards](../scripts/bible-boards.ts) have independently authored layou
 
 A word study in [words.ts](../src/gallery/words.ts) specifies a path for each strip. The capital in each crossing word marks its pivot and the leading digit names its position on the main word, starting at zero. A slash separates the two faces of a reversible strip. The first face is the authored solution. The validator checks shared letters and unique slots for any arrangement. A night print transposes both paths, the pins and the fold.
 
-In [glass.ts](../src/gallery/glass.ts), a piece has a pigment, a two-digit cell from 00 to 24 and an optional thread marker or glass release color. The same transition function drives drag previews, play and solution verification. Workshop codes include the opening window, goals and a completed path. Opening a code replays that path before offering the unsolved window. No publishing service or login is needed.
+[Homecoming](../src/gallery/islands.ts) stores one arrangement for each miniature. Play uses only the relative positions of words inside each starting group. Matching perpendicular letters translate one group onto another. Every overlap must agree, and a short search checks that the remaining groups can still join. The final puzzle also requires equal group sizes and two simultaneous crossings on the last move. Each undo snapshot stores the ordered letter pairs, which replay through the same rules on load.
 
-Run `npm test` for the word checks, calendar rotation and color solver. Run `npm run portable` and then `npm run test:gallery` for the offline Chrome tests. Set `GAME_URL` to the development server to exercise that build instead.
+Run `npm test` for the word checks, calendar rotation and every reachable Homecoming path. Run `npm run portable` and then `npm run test:gallery` for the offline Chrome tests. Set `GAME_URL` to the development server to exercise that build instead.
 
 ## Browser tests
 

@@ -34,7 +34,7 @@ export function usePages<T>(name: string, initial: T, valid: (state: T) => boole
   const won = complete(now)
   useEffect(() => {
     remember(key, pages)
-    if (won && !name.startsWith('shared.') && !name.startsWith('test.')) collect(name)
+    if (won) collect(name)
   }, [key, pages, won, name])
   function move(next: T, cue: 'match' | 'rotate' | 'drop' = 'match') {
     if (back || !valid(next)) return
