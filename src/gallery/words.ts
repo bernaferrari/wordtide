@@ -515,7 +515,7 @@ export const studies: Study[] = [
     'bridge',
     'Two crossings',
     'The two bridges hummed different notes in the wind.',
-    'Drag a long word across the water. Tap STREAM to change it.',
+    'Drag a word across the river. Tap STREAM to change it.',
     [
       ['STREAM/MASTER', 0, 0],
       ['SALT', 0, 0, 'down'],
@@ -532,7 +532,7 @@ export const studies: Study[] = [
         if (page[0].slot >= 0 && page[0].face) return 'If the posts don’t fit, lift MASTER and tap it in the drawer.'
         if (across === 2) return 'Match the first and last letters of each post to the bridges.'
         if (across === 1) return 'The other bridge must meet the same four posts.'
-        return page[0].face ? 'Drag a long word across the water. Tap MASTER to change it.' : undefined
+        return page[0].face ? 'Drag a word across the river. Tap MASTER to change it.' : undefined
       },
     },
   ),

@@ -1,8 +1,8 @@
-import { River } from './River'
+import { River, BridgeLights } from './River'
 import { contour } from '../game/contour'
 import type { Page, Study } from './words'
 
-export const lights = ['#22cce6', '#ff527e', '#ff9942', '#aa78ff', '#28d5a2', '#569aff', '#ff7dbf']
+export const lights = ['#12b8d4', '#f04d78', '#f68b45', '#a679f8', '#14bd96', '#568ef5', '#f66fab']
 
 // Keep the touch targets square. A continuous stroke below the letters
 // shows which of the overlapping strips each word belongs to.
@@ -41,46 +41,54 @@ export function Strips({
           <path d={frame} clipRule="evenodd" />
         </clipPath>
         <linearGradient id="cg-rim" x2="1" y2="1">
-          <stop stopColor="#82fcff" />
-          <stop offset=".47" stopColor="#baaaff" />
-          <stop offset="1" stopColor="#ff95cb" />
+          <stop stopColor="#9dedff" />
+          <stop offset=".47" stopColor="#b7bafb" stopOpacity=".65" />
+          <stop offset="1" stopColor="#eda2d7" stopOpacity=".8" />
         </linearGradient>
-        {gold && (
-          <linearGradient id="cg-tablet" x2=".75" y2="1">
-            <stop stopColor="#ffbf5d" />
-            <stop offset=".38" stopColor="#ffebac" />
+        <linearGradient id="cg-depth" x2=".24" y2="1">
+          <stop stopColor="#29305d" />
+          <stop offset="1" stopColor="#141a3d" />
+        </linearGradient>
+        {won && (
+          <linearGradient id="cg-tablet" gradientUnits="userSpaceOnUse" x2={w * 80} y2={h * 100}>
+            <stop stopColor="#ffcc78" />
+            <stop offset=".38" stopColor="#ffefb3" />
             <stop offset=".75" stopColor="#ffc46e" />
-            <stop offset="1" stopColor="#ffa062" />
+            <stop offset="1" stopColor="#ffac68" />
           </linearGradient>
         )}
         {lights.map((color, i) => (
           <linearGradient key={i} id={'cg-light-' + i} gradientUnits="userSpaceOnUse" x2={100 * w} y2={100 * h}>
             <stop stopColor={color} />
-            <stop offset="1" stopColor={color} stopOpacity=".68" />
+            <stop offset="1" stopColor={`color-mix(in srgb, ${color}, #301584 26%)`} />
           </linearGradient>
         ))}
       </defs>
-      {river && <River study={s} />}
-      <path
-        d={frame}
-        stroke="url(#cg-rim)"
-        fill={gold ? 'url(#cg-tablet)' : won ? '#ffca6e' : river ? '#102744' : '#181b49ba'}
-        opacity={night && !won ? 0.22 : 1}
-        strokeWidth="1.5"
-        fillRule="evenodd"
-        vectorEffect="non-scaling-stroke"
-      />
+      {river && <River study={s} visible={visible} won={won} />}
+      {(!river || won) && (
+        <path
+          d={frame}
+          stroke={won ? '#ffde92' : 'url(#cg-rim)'}
+          fill={won ? 'url(#cg-tablet)' : 'url(#cg-depth)'}
+          opacity={night && !won ? 0.22 : 1}
+          strokeWidth="1.5"
+          fillRule="evenodd"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       {river &&
         !won &&
-        s.slots.map(({ path }, i) => (
-          <polyline
+        s.slots.map(({ path, echo }, i) => (
+          <g
             key={i}
-            points={path.map(n => xy(n).join(',')).join(' ')}
             fill="none"
-            stroke={guides.includes(i) ? '#55eae765' : '#2579b433'}
-            strokeWidth="89"
+            stroke={guides.includes(i) ? '#63eadf70' : 'transparent'}
+            strokeWidth="88"
             strokeLinecap="round"
-          />
+            strokeLinejoin="round"
+            className="cg-track">
+            {[path, echo].map((run, k) => run && <polyline key={k} points={run.map(n => xy(n).join(',')).join(' ')} />)}
+          </g>
         ))}
       {s.kind === 'square' &&
         Array.from({ length: w - 1 }, (_, i) => (
@@ -110,7 +118,7 @@ export function Strips({
                         strokeLinecap={s.kind === 'square' ? 'square' : 'round'}
                         strokeLinejoin="round"
                         points={run.map(n => xy(n).join(',')).join(' ')}
-                        opacity={(k ? 0.78 : 1) * (preview === i ? 0.65 : 1)}
+                        opacity={(k ? 0.78 : 1) * (preview === i ? 0.78 : 1)}
                       />
                     ),
                 )}
@@ -118,6 +126,7 @@ export function Strips({
             )
           })}
       </g>
+      {river && <BridgeLights study={s} filled={new Set(page.map(p => p.slot))} />}
     </svg>
   )
 }

@@ -10,6 +10,7 @@ export type Flight = {
   i: number
   word: string
   origin: Pose
+  tracks?: number[]
   anchor: number
   touch: boolean
   pointer: Point
@@ -51,6 +52,7 @@ export function pickup(
   slot: number,
   pointer: Point,
   touch: boolean,
+  tracks?: number[],
 ): Flight | undefined {
   if (grid.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const origin =
@@ -67,7 +69,8 @@ export function pickup(
     i,
     word,
     origin,
-    anchor,
+    tracks,
+    anchor: Math.max(-0.46, Math.min(0.46, anchor)),
     touch,
     get pointer() {
       return pointer
@@ -98,6 +101,30 @@ function carried(f: Flight): Pose {
     thickness,
     font: spacing * 1.06,
   }
+}
+
+// Between two legal spans, keep the word open. Pull gently toward a
+// bridge near its centre. Release still uses the exact same hit test.
+function glide(s: Study, f: Flight, rect: DOMRect, slot: number) {
+  if (!f.tracks || f.pointer.x < rect.left || f.pointer.x > rect.right) return
+  const unit = rect.width / s.width
+  const y = (f.pointer.y - rect.top) / unit - 0.5
+  const rows = f.tracks.map(j => Math.floor(s.slots[j].path[0] / s.width))
+  if (y < Math.min(...rows) || y > Math.max(...rows)) return
+  const nearest = slot >= 0 ? slot : f.tracks[0]
+  const row = Math.floor(s.slots[nearest].path[0] / s.width)
+  const distance = Math.abs(y - row)
+  const t = slot < 0 ? 1 : Math.min(1, Math.max(0, (distance - 0.23) / 0.57))
+  if (!t) return
+  const pull = t * t * (3 - 2 * t)
+  const goal = board(s, nearest, rect)
+  const middle = rect.left + rect.width / 2
+  goal.points = goal.points.map(p => ({
+    x: p.x + (middle - p.x) * 0.065 * pull,
+    y: p.y + (y - row) * unit * pull,
+  }))
+  goal.thickness *= 1 - 0.07 * pull
+  return { ...goal, pull }
 }
 
 // Exact damped spring step. Retargeting changes only the destination, so a
@@ -169,8 +196,9 @@ export function Ribbon({
       })
       line.style.pointerEvents = !held && blend < 0.5 ? 'stroke' : 'none'
       state.blend = blend
-      el.style.opacity = String(1 - blend)
-      field.style.setProperty('--arrival', String(blend))
+      // Let the resting ink come through before fading the moving letters.
+      el.style.opacity = String(Math.min(1, (1 - blend) * 1.45))
+      field.style.setProperty('--arrival', String(Math.min(1, blend * 1.45)))
     }
     function wake() {
       if (!frame) {
@@ -182,9 +210,12 @@ export function Ribbon({
     function tick(now: number) {
       const dt = Math.min(0.04, Math.max(0, (now - state.time) / 1000))
       state.time = now
-      const goal = free ? carried(flight) : slot >= 0 ? board(study, slot, grid.getBoundingClientRect()) : dock(button!)
+      const sliding = held && flight.tracks ? glide(study, flight, grid.getBoundingClientRect(), slot) : undefined
+      const goal =
+        sliding ??
+        (free ? carried(flight) : slot >= 0 ? board(study, slot, grid.getBoundingClientRect()) : dock(button!))
       let error = 0
-      const speed = free ? Math.min(78, 40 + Math.max(0, now - changed) * 0.6) : 36
+      const speed = sliding ? 50 : free ? Math.min(78, 40 + Math.max(0, now - changed) * 0.6) : 36
       for (const [k, p] of state.points.entries()) {
         const to = goal.points[k]
         // The ends trail the middle slightly as the strip opens.
@@ -203,12 +234,13 @@ export function Ribbon({
       ;[state.font, state.vf] = spring(state.font, state.vf, goal.font, 36, dt)
       error = Math.max(error, Math.abs(goal.font - state.font), Math.abs(goal.thickness - state.thickness))
       const done = error < 0.35
-      paint(free ? 0 : done ? 1 : Math.max(0, 1 - error / 5))
+      const settled = done ? 1 : Math.max(0, 1 - error / 6)
+      paint(free ? 0 : settled * Math.max(0, 1 - (sliding?.pull ?? 0) * 6))
       frame = done ? 0 : requestAnimationFrame(tick)
       if (done) state.time = 0
       if (done && !held) finish()
     }
-    if (free) flight.listen(wake)
+    if (free || (held && flight.tracks)) flight.listen(wake)
     paint(!free && state.slot === slot ? state.blend : 0)
     state.slot = slot
     wake()

@@ -67,6 +67,42 @@ try {
   assert.equal(await cell(2).textContent(), 'R')
   assert.equal(await ribbon.count(), 0)
   assert.equal(await page.locator('[data-arrival],[data-away]').count(), 0)
+  // Moving across the river should not collapse the word to a drawer pill.
+  await move(upper)
+  await page.mouse.down()
+  await move({ x: upper.x, y: (upper.y + lower.y) / 2 })
+  await page.clock.runFor(340)
+  const letters = await ribbon.locator('span').evaluateAll(els => els.map(e => e.getBoundingClientRect()))
+  const board = await page.locator('.cg-matrix').boundingBox()
+  assert(board)
+  assert(letters.at(-1)!.x - letters[0].x > board.width * 0.72, 'Stay open between bridges')
+  assert(
+    letters.every(letter => Math.abs(letter.y - letters[0].y) < 1),
+    'The ends should settle level with the middle',
+  )
+  await move(lower)
+  await page.mouse.up()
+  await page.clock.runFor(480)
+  assert.equal(await page.locator('.cg-lamps[data-lit]').count(), 1)
+  assert.equal(await cell(20).textContent(), 'R')
+  await page.mouse.click(lower.x, lower.y)
+  await page.clock.runFor(48)
+  assert.equal(await ribbon.textContent(), 'STREAM', 'Tapping a placed word should carry it back to the drawer')
+  await page.clock.runFor(470)
+  assert.equal(await ribbon.count(), 0)
+  assert.equal(await stream.textContent(), 'STREAM')
+  // Returning from the lower row uncovers the pointer. The upper
+  // keyboard preview must stay selected until the player moves the mouse.
+  await page.mouse.click(dock.x, dock.y)
+  await move(lower)
+  await page.mouse.click(lower.x, lower.y)
+  await page.clock.runFor(440)
+  await page.mouse.click(lower.x, lower.y)
+  await page.clock.runFor(32)
+  await stream.press('ArrowUp')
+  await page.clock.runFor(350)
+  await stream.press('Enter')
+  assert.equal(await cell(2).textContent(), 'S')
   // High tide starts with a row of three above another three. Removing
   // two bottom words used to sweep SAIL diagonally across ROPE's hit area.
   await page.goto(root + '?curiosities=9')

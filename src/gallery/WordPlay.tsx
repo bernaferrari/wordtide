@@ -5,6 +5,7 @@ import { useRef, useState, useCallback, useLayoutEffect, useEffect, type CSSProp
 import { Check, Download, Lightbulb, RotateCcw, Undo2, ArrowRight } from 'lucide-react'
 import { changeKind, descriptions, impressions, put, startPage, suggest, type Page, type Study } from './words'
 import { pickup, Ribbon, type Flight } from './Ribbon'
+import { bridgeSlots } from './River'
 import { lights, Strips } from './Strips'
 import { playSound } from '../audio'
 import { Rewind } from '../Rewind'
@@ -27,6 +28,7 @@ type Grab = {
   moved: boolean
   held: boolean
   flight?: Flight
+  legal?: number[]
   cell?: number
   timer?: number
 }
@@ -80,11 +82,11 @@ function Face({ word, twin }: { word: string; twin: string }) {
   }, [word])
   const single = changeKind([word, twin]) === 'bend'
   return (
-    <span ref={root} className="cg-face">
+    <span ref={root} className="cg-face" data-change={!single || undefined}>
       {[...word].map((letter, k) => (
         <i
           key={letter + word.slice(0, k).split(letter).length}
-          data-change={!single || letter !== twin[k] || undefined}>
+          data-change={(single && letter !== twin[k]) || undefined}>
           {letter}
         </i>
       ))}
@@ -159,10 +161,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const active = proposal?.i ?? chosen
   const ink = impressions(s, page)!
   const visible = new Set(s.slots.flatMap(slot => slot.path.concat(slot.echo ?? [])))
-  const fits =
-    active === undefined
-      ? []
-      : s.slots.flatMap((slot, j) => (impressions(s, put(page, active, j)) ? [{ ...slot, j }] : []))
+  function legalSlots(i: number) {
+    return s.slots.flatMap((_, j) => (impressions(s, put(page, i, j)) ? [j] : []))
+  }
+  const fits = active === undefined ? [] : legalSlots(active).map(j => ({ ...s.slots[j], j }))
   function hit(n: number) {
     return fits.find(f => f.path.includes(n)) ?? fits.find(f => f.echo?.includes(n))
   }
@@ -219,23 +221,31 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     choose(i)
   }
   function keyboardPick(i: number) {
+    finish()
     select(i, true)
     const first = s.slots.findIndex((_, j) => impressions(s, put(page, i, j)))
     if (first >= 0) setCursor(first)
   }
-  function cell(n: number) {
+  function transfer(i: number) {
+    const { slot, face } = page[i]
+    fly(pickup(s, grid.current!, i, s.words[i][face], slot, { x: 0, y: 0 }, false))
+  }
+  function cell(n: number, pointer = false) {
     if (proposal) {
       commit(proposal.next)
       return
     }
     const match = hit(n)
     if (chosen !== undefined && match) {
+      if (pointer && slot === undefined) transfer(chosen)
       commit(put(page, chosen, match.j))
       return
     }
     const i = ink.get(n)?.writers.at(-1)
-    if (i !== undefined) select(i)
-    else if (
+    if (i !== undefined) {
+      if (pointer) transfer(i)
+      select(i)
+    } else if (
       chosen !== undefined &&
       s.words[chosen].length > 1 &&
       s.slots.some((slot, j) => slot.path.includes(n) && impressions(s, put(page, chosen, j, 1 - page[chosen].face)))
@@ -279,7 +289,18 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < grab.threshold) return
     if (!grab.moved) {
       const { slot, face } = page[grab.i]
-      grab.flight = pickup(s, grid.current!, grab.i, s.words[grab.i][face], slot, grab, e.pointerType === 'touch')
+      grab.legal = legalSlots(grab.i)
+      const bridges = river ? bridgeSlots(s).filter(j => grab.legal!.includes(j)) : []
+      grab.flight = pickup(
+        s,
+        grid.current!,
+        grab.i,
+        s.words[grab.i][face],
+        slot,
+        grab,
+        e.pointerType === 'touch',
+        bridges.length > 1 ? bridges : undefined,
+      )
       fly(grab.flight)
       grab.moved = true
     }
@@ -291,8 +312,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       y = (e.clientY - rect.top) / unit - 0.5
     let best = Infinity,
       target: number | undefined
-    for (const [j, space] of s.slots.entries()) {
-      if (!impressions(s, put(page, grab.i, j))) continue
+    for (const j of grab.legal!) {
+      const space = s.slots[j]
       for (const path of [space.path, space.echo ?? []])
         path.forEach((n, k) => {
           const dist = Math.hypot((n % width) - x, Math.floor(n / width) - y)
@@ -391,7 +412,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         const to = aim(e)
         release()
         if (!to) {
-          if (g.cell !== undefined) cell(g.cell)
+          if (g.cell !== undefined) cell(g.cell, true)
           else if (!g.held) select(g.i)
         } else if (to.slot !== undefined) commit(put(page, g.i, to.slot))
         else if (to.returning) commit(put(page, g.i, -1))
@@ -459,8 +480,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                onPointerEnter={e => {
-                  if (e.pointerType === 'mouse' && !grip.current && !hint && chosen !== undefined) {
+                onPointerMove={e => {
+                  // A returning word can uncover a stationary pointer. Only
+                  // deliberate mouse motion should override a keyboard preview.
+                  if (e.pointerType === 'mouse' && !grip.current && !hint && chosen !== undefined && hover !== n) {
                     setCursor(undefined)
                     point(n)
                   }
@@ -474,7 +497,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   }
                 }}
                 onClick={e => {
-                  if (!e.detail || !handled.current) cell(n)
+                  if (!e.detail || !handled.current) cell(n, !!e.detail)
                 }}>
                 <span
                   className="cg-letter"
