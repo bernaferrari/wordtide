@@ -9,12 +9,16 @@ export const lights = ['#22cce6', '#ff527e', '#ff9942', '#aa78ff', '#28d5a2', '#
 export function Strips({
   study: s,
   page,
+  preview,
+  guides,
   visible,
   night,
   won,
 }: {
   study: Study
   page: Page
+  preview?: number
+  guides: number[]
   visible: Set<number>
   night: boolean
   won: boolean
@@ -71,7 +75,7 @@ export function Strips({
             key={i}
             points={path.map(n => xy(n).join(',')).join(' ')}
             fill="none"
-            stroke="#2579b433"
+            stroke={guides.includes(i) ? '#55eae765' : '#2579b433'}
             strokeWidth="89"
             strokeLinecap="round"
           />
@@ -102,7 +106,7 @@ export function Strips({
                     strokeLinecap={s.kind === 'square' ? 'square' : 'round'}
                     strokeLinejoin="round"
                     points={run.map(n => xy(n).join(',')).join(' ')}
-                    opacity={k ? 0.78 : 1}
+                    opacity={(k ? 0.78 : 1) * (preview === i ? 0.65 : 1)}
                   />
                 ),
             )

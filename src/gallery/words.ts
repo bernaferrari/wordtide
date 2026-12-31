@@ -21,12 +21,12 @@ export type Strip = { slot: number; face: number }
 export type Page = Strip[]
 export const descriptions: Record<Kind, [string, string]> = {
   nest: ['Inside words', 'Slide the shorter words inside longer ones. They can share a whole row.'],
-  reverse: ['Reversals', 'Tap a ⇄ strip to read it backwards. Drag it to a matching crossing.'],
+  reverse: ['Reversals', 'Tap an underlined word to reverse it. Drag to place it.'],
   mirror: ['Mirror studies', 'The wings reflect each other. Only a palindrome can cross the crease.'],
   square: ['Stone squares', 'Each row writes its own column. Fit every word so both readings agree.'],
-  shimmer: ['Anagrams', 'Tap the crossed arrows to rearrange the letters. Match every crossing.'],
+  shimmer: ['Anagrams', 'Tap an underlined word to rearrange it. Drag to place it.'],
   bridge: ['Island crossings', 'Join the banks with one long word. Ringed letters stay fixed.'],
-  bend: ['Turning points', 'Follow the corner. Tap a marked strip to change its underlined letter.'],
+  bend: ['Turning points', 'Follow the corner. Tap a word to change its underlined letter.'],
 }
 type Point = [number, number]
 type Entry = [string, Point[]]
@@ -392,7 +392,7 @@ export const studies: Study[] = [
     'shimmer',
     'The window',
     'Past the open window, I stopped to listen.',
-    'Tap the crossed arrows to turn LISTEN into SILENT.',
+    'Tap LISTEN to turn it into SILENT.',
     [
       ['SILENT/LISTEN', 0, 2],
       ['SUN', 0, 2, 'down'],
@@ -403,7 +403,7 @@ export const studies: Study[] = [
       coach: ([silent]) => {
         if (silent.slot >= 0)
           return silent.face
-            ? 'Tap LISTEN to lift it, then use the crossed arrows.'
+            ? 'Tap LISTEN to lift it, then tap it again to change it.'
             : 'Match the letters in SILENT to the words that cross it.'
         if (!silent.face) return 'The same letters now spell SILENT. Try it across.'
       },
@@ -456,7 +456,7 @@ export const studies: Study[] = [
     'shimmer',
     'The garden',
     'Round the garden wall, a red thread ran to the gate.',
-    'Crossed arrows rearrange letters. Straight arrows reverse them.',
+    'Tap an underlined word to change it. Some read backwards.',
     [
       ['GARDEN/DANGER', 0, 2],
       ['GLOW', 0, 2, 'down'],
@@ -500,7 +500,7 @@ export const studies: Study[] = [
     'bridge',
     'A lantern',
     'A lantern swung from the rail of the last boat.',
-    'Two banks, two lights. Check the arrow before you cross.',
+    'Tap an underlined word to change it before you cross.',
     [
       ['LANTERN', 0, 2],
       ['GLOW', 0, 1, 'down'],
@@ -515,7 +515,7 @@ export const studies: Study[] = [
     'bridge',
     'Two crossings',
     'The two bridges hummed different notes in the wind.',
-    'Build two bridges. Each short word crosses both.',
+    'Drag a long word across the water. Tap STREAM to change it.',
     [
       ['STREAM/MASTER', 0, 0],
       ['SALT', 0, 0, 'down'],
@@ -529,9 +529,10 @@ export const studies: Study[] = [
       open: [0],
       coach: page => {
         const across = page.filter(p => p.slot === 0 || p.slot === 3).length
+        if (page[0].slot >= 0 && page[0].face) return 'If the posts don’t fit, lift MASTER and tap it in the drawer.'
         if (across === 2) return 'Match the first and last letters of each post to the bridges.'
         if (across === 1) return 'The other bridge must meet the same four posts.'
-        return undefined
+        return page[0].face ? 'Drag a long word across the water. Tap MASTER to change it.' : undefined
       },
     },
   ),
@@ -554,7 +555,7 @@ export const studies: Study[] = [
     'bend',
     'Round the cape',
     'Each knot in the string was one of yours.',
-    'Follow the gold corner. Tap the marked strip to change one letter.',
+    'Follow the gold corner. Tap a word to change its underlined letter.',
     [
       ['COAST/TOAST', 0, 0, 2],
       ['CLOUD', 0, 0, 'down'],

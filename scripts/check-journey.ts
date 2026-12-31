@@ -51,7 +51,7 @@ try {
       const page = startPage(s)
       for (const [i, word] of s.words.entries()) {
         const strip = '[data-strip="' + i + '"]'
-        if (page[i].face === 1) await p.locator(strip + ' + .cg-flip').tap()
+        if (page[i].face === 1) await p.locator(strip).tap()
         const path = s.slots[i].path
         const cell =
           path.find(

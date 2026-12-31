@@ -325,7 +325,7 @@
 }
 .cg-play p {
   max-width: 31em;
-  min-height: 2.7em;
+  min-height: 2lh;
   display: grid;
   place-items: center;
 }
@@ -393,11 +393,9 @@
 .cg-matrix button:disabled {
   opacity: 1;
 }
-.cg-matrix .cg-ghost .cg-letter {
-  background: var(--paint);
-  opacity: 0.88;
-  box-shadow: 0 0 17px color-mix(in srgb, var(--paint) 60%, transparent);
+.cg-matrix .cg-ghost:not(.cg-join) .cg-letter {
   color: white;
+  text-shadow: 0 1px 4px #12234099;
 }
 .cg-matrix .cg-join i {
   position: absolute;
@@ -491,18 +489,13 @@
   min-height: 46px;
   letter-spacing: 0.18em;
 }
-.cg-strip button span {
+.cg-strip button span:not(.cg-face) {
   animation: cg-face 0.32s var(--spring);
-}
-.cg-strip .cg-flip {
-  border-left: 1px solid #ffffff61;
-  border-radius: 0;
-  padding: 0 8px;
 }
 .cg-strip.selected {
   outline: 2px solid var(--paint);
-  outline-offset: 4px;
-  translate: 0 -3px;
+  outline-offset: 2px;
+  translate: 0 -2px;
 }
 .cg-floating {
   position: fixed;
@@ -801,6 +794,31 @@
 }
 .cg-matrix .cg-ghost {
   animation: none;
+}
+.cg-face,
+.cg-face i {
+  display: inline-block;
+  position: relative;
+  font-style: normal;
+}
+.cg-face i[data-change]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0.11em;
+  bottom: -0.16em;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.8;
+}
+.cg .cg-strip button:active,
+.cg .cg-matrix .printed:active {
+  cursor: grabbing;
+}
+.cg .cg-matrix .printed:not(:disabled),
+.cg .cg-strip button {
+  cursor: grab;
 }
 .cg .cg-strip button {
   white-space: nowrap;

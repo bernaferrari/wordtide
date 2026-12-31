@@ -1,18 +1,8 @@
 import { Emblem } from './Emblem'
 import { chapters } from './journey'
 import { poster } from './poster'
-import { useRef, useState, useLayoutEffect, type CSSProperties, type PointerEvent } from 'react'
-import {
-  Replace,
-  ArrowLeftRight,
-  Check,
-  Download,
-  Lightbulb,
-  RotateCcw,
-  Shuffle,
-  Undo2,
-  ArrowRight,
-} from 'lucide-react'
+import { useRef, useState, useLayoutEffect, useEffect, type CSSProperties, type PointerEvent } from 'react'
+import { Check, Download, Lightbulb, RotateCcw, Undo2, ArrowRight } from 'lucide-react'
 import { changeKind, descriptions, impressions, put, startPage, suggest, type Page, type Study } from './words'
 import { lights, Strips } from './Strips'
 import { playSound } from '../audio'
@@ -21,12 +11,63 @@ import { usePages } from './session'
 
 const lessons: Partial<Record<Study['kind'], string>> = {
   nest: 'Encaixe a palavra menor dentro da maior, na mesma linha.',
-  reverse: 'Toque na seta para inverter a palavra. Arraste até um cruzamento.',
+  reverse: 'Toque na palavra sublinhada para invertê-la. Arraste para encaixar.',
   mirror: 'Os lados se refletem. Só um palíndromo atravessa a dobra.',
-  shimmer: 'Toque nas setas cruzadas para rearranjar as letras.',
+  shimmer: 'Toque na palavra sublinhada para rearranjar as letras.',
   bend: 'Siga a curva. Toque na palavra marcada para trocar uma letra.',
 }
-type Grab = { id: number; i: number; x: number; y: number; offset: number }
+type Grab = {
+  id: number
+  i: number
+  x: number
+  y: number
+  offset: number
+  threshold: number
+  moved: boolean
+  held: boolean
+  cell?: number
+  timer?: number
+}
+
+// Stable keys let a repeated letter travel to its matching occurrence.
+function Face({ word, twin }: { word: string; twin: string }) {
+  const root = useRef<HTMLSpanElement>(null)
+  const positions = useRef(new Map<HTMLElement, number>())
+  useLayoutEffect(() => {
+    const el = root.current!
+    if (el.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const previous = positions.current
+    const next = new Map<HTMLElement, number>()
+    for (const glyph of el.querySelectorAll('i')) next.set(glyph, glyph.offsetLeft)
+    for (const [glyph, left] of next) {
+      const prior = previous.get(glyph)
+      if (!previous.size || prior === left) continue
+      const dx = (prior ?? left) - left
+      glyph.getAnimations().forEach(animation => animation.cancel())
+      glyph.animate(
+        [
+          { transform: `translateX(${dx}px)`, opacity: prior === undefined ? 0 : 1 },
+          { transform: `translate(${dx * 0.42}px, ${dx < 0 ? -6 : 6}px)`, opacity: 0.8 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 285, easing: 'cubic-bezier(.32,0,.17,1)' },
+      )
+    }
+    positions.current = next
+  }, [word])
+  const single = changeKind([word, twin]) === 'bend'
+  return (
+    <span ref={root} className="cg-face">
+      {[...word].map((letter, k) => (
+        <i
+          key={letter + word.slice(0, k).split(letter).length}
+          data-change={!single || letter !== twin[k] || undefined}>
+          {letter}
+        </i>
+      ))}
+    </span>
+  )
+}
 export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: string; pt: boolean }) {
   const {
     current: page,
@@ -42,11 +83,14 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     p => p.every(q => q.slot >= 0),
   )
   const [chosen, choose] = useState<number>()
+  const [hover, point] = useState<number>()
+  const [cursor, setCursor] = useState<number>()
   const [hint, show] = useState(false)
   const [note, say] = useState('')
   const [drag, float] = useState<{ x: number; y: number; slot?: number; returning: boolean }>()
   const grip = useRef<Grab | null>(null)
   const handled = useRef(false)
+  useEffect(() => () => window.clearTimeout(grip.current?.timer), [])
   const grid = useRef<HTMLDivElement>(null)
   const drawer = useRef<HTMLDivElement>(null)
   const positions = useRef(new Map<HTMLElement, DOMRect>())
@@ -89,17 +133,28 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     active === undefined
       ? []
       : s.slots.flatMap((slot, j) => (impressions(s, put(page, active, j)) ? [{ ...slot, j }] : []))
-  const slot = proposal?.slot ?? drag?.slot
-  const ghosts =
-    slot !== undefined && slot >= 0 && active !== undefined
-      ? impressions(s, proposal?.next ?? put(page, active, slot))
-      : undefined
-  function clear() {
-    choose(undefined)
-    show(false)
-    say('')
+  function hit(n: number) {
+    return fits.find(f => f.path.includes(n)) ?? fits.find(f => f.echo?.includes(n))
+  }
+  const slot = proposal?.slot ?? (drag ? drag.slot : (cursor ?? (hover !== undefined ? hit(hover)?.j : undefined)))
+  const previewPage =
+    proposal?.slot === -1
+      ? page
+      : (proposal?.next ??
+        (active !== undefined && (slot !== undefined || drag) ? put(page, active, slot ?? -1) : page))
+  const shown = previewPage === page ? ink : impressions(s, previewPage)!
+  function release() {
+    window.clearTimeout(grip.current?.timer)
     grip.current = null
     float(undefined)
+  }
+  function clear() {
+    release()
+    choose(undefined)
+    point(undefined)
+    setCursor(undefined)
+    show(false)
+    say('')
   }
   function commit(next: Page) {
     clear()
@@ -120,37 +175,34 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       )
     }
   }
-  function transform(i: number) {
-    const p = page[i],
-      other = put(page, i, p.slot, 1 - p.face)
-    move(other, 'rotate')
-    choose(i)
-    show(false)
-    say('')
-  }
-  function select(i: number) {
-    if (page[i].slot >= 0) commit(put(page, i, -1))
-    else if (chosen === i && s.words[i].length > 1) transform(i)
-    else if (chosen === i) clear()
-    else {
-      choose(i)
-      show(false)
-      say('')
+  function select(i: number, keep = false) {
+    if (page[i].slot >= 0) return commit(put(page, i, -1))
+    clear()
+    if (!keep && s.words[i].length > 1) {
+      move(put(page, i, -1, 1 - page[i].face), 'rotate')
+    } else {
+      if (!keep && chosen === i) return
       playSound('pick')
     }
+    choose(i)
+  }
+  function keyboardPick(i: number) {
+    select(i, true)
+    const first = s.slots.findIndex((_, j) => impressions(s, put(page, i, j)))
+    if (first >= 0) setCursor(first)
   }
   function cell(n: number) {
     if (proposal) {
       commit(proposal.next)
       return
     }
-    const hit = fits.find(f => f.path.includes(n)) ?? fits.find(f => f.echo?.includes(n))
-    if (chosen !== undefined && hit) {
-      commit(put(page, chosen, hit.j))
+    const match = hit(n)
+    if (chosen !== undefined && match) {
+      commit(put(page, chosen, match.j))
       return
     }
     const i = ink.get(n)?.writers.at(-1)
-    if (i !== undefined && (chosen === undefined || !fits.length)) select(i)
+    if (i !== undefined) select(i)
     else if (
       chosen !== undefined &&
       s.words[chosen].length > 1 &&
@@ -159,15 +211,41 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       say(pt ? 'Experimente a outra face.' : 'Try the other side of this strip.')
     else say(pt ? 'Tente outro encaixe.' : 'Try another opening, or tap a word on the board to lift it.')
   }
-  function begin(e: PointerEvent, i: number, offset: number) {
+  function begin(e: PointerEvent, i: number, offset: number, cell?: number) {
     if (won || !e.isPrimary || e.button || grip.current) return
     handled.current = true
     e.currentTarget.setPointerCapture(e.pointerId)
-    grip.current = { id: e.pointerId, i, x: e.clientX, y: e.clientY, offset }
+    const g: Grab = {
+      id: e.pointerId,
+      i,
+      x: e.clientX,
+      y: e.clientY,
+      offset,
+      cell,
+      threshold: e.pointerType === 'touch' ? 10 : 5,
+      moved: false,
+      held: false,
+    }
+    grip.current = g
+    if (cell === undefined && s.words[i].length > 1) {
+      g.timer = window.setTimeout(() => {
+        if (grip.current !== g || g.moved) return
+        g.held = true
+        choose(i)
+        show(false)
+        setCursor(undefined)
+        point(undefined)
+        say('')
+        playSound('pick')
+      }, 350)
+    }
   }
   function aim(e: PointerEvent) {
     const grab = grip.current
-    if (!grab || grab.id !== e.pointerId || (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 5 && !drag)) return
+    if (!grab || grab.id !== e.pointerId) return
+    if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < grab.threshold) return
+    grab.moved = true
+    window.clearTimeout(grab.timer)
     const rect = grid.current!.getBoundingClientRect(),
       unit = rect.width / width
     const x = (e.clientX - rect.left) / unit - 0.5,
@@ -179,7 +257,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       for (const path of [space.path, space.echo ?? []])
         path.forEach((n, k) => {
           const dist = Math.hypot((n % width) - x, Math.floor(n / width) - y)
-          const score = dist + Math.abs(k - grab.offset) * 0.08 + (path === space.path ? 0 : 0.14)
+          const score =
+            dist + Math.abs(k - grab.offset) * 0.08 + (path === space.path ? 0 : 0.14) - (drag?.slot === j ? 0.1 : 0)
           if (dist < 0.87 && score < best) {
             target = j
             best = score
@@ -197,38 +276,73 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const order = page
     .flatMap(({ slot }, i) => (slot < 0 ? [i] : []))
     .sort((a, b) => s.words[a].at(-1)!.localeCompare(s.words[b].at(-1)!))
-  const advice = drag?.returning
-    ? pt
-      ? 'Solte para devolver a palavra.'
-      : 'Release to return the word.'
-    : proposal
-      ? (proposal.slot < 0 ? (pt ? 'Retire ' : 'Lift ') : pt ? 'Coloque ' : 'Place ') +
-        s.words[proposal.i][proposal.next[proposal.i].face]
-      : note ||
-        (chosen !== undefined && !fits.length
-          ? pt
-            ? 'Toque na seta ou retire uma palavra.'
-            : s.words[chosen].length > 1
-              ? 'Try the other side, or tap a word on the board to lift it.'
-              : 'Tap a word on the board to make room.'
-          : night
-            ? 'Pick up a strip to light its paths. Only the crossings stay lit.'
-            : pt
-              ? lessons[s.kind]
-              : (s.coach?.(page) ?? s.lesson ?? lesson))
+  function advice() {
+    if (drag?.returning) return pt ? 'Solte para devolver a palavra.' : 'Release to return the word.'
+    if (proposal) {
+      const word = s.words[proposal.i][proposal.next[proposal.i].face]
+      if (proposal.slot < 0) return (pt ? 'Retire ' : 'Lift ') + word
+      return (pt ? 'Coloque ' : 'Place ') + word
+    }
+    if (note) return note
+    if (chosen !== undefined && !fits.length) {
+      if (s.words[chosen].length > 1)
+        return pt
+          ? 'Toque na palavra para mudá-la ou retire outra.'
+          : 'Tap the word to change it, or lift a word from the board.'
+      return pt ? 'Retire uma palavra do tabuleiro.' : 'Tap a word on the board to make room.'
+    }
+    if (cursor !== undefined)
+      return pt
+        ? 'Use as setas para escolher e Enter para encaixar.'
+        : 'Use the arrow keys to choose a path. Press Enter to place.'
+    if (drag) {
+      if (drag.slot === undefined)
+        return pt ? 'Leve a palavra até um caminho iluminado.' : 'Move the word to a lit path.'
+      return pt ? 'Solte para encaixar a palavra.' : 'Release to place the word.'
+    }
+    if (chosen !== undefined) {
+      const word = s.words[chosen][page[chosen].face]
+      return pt ? 'Arraste ' + word + ' ou toque em um caminho iluminado.' : 'Drag ' + word + ' or tap a lit path.'
+    }
+    if (night) return 'Pick up a strip to light its paths. Only the crossings stay lit.'
+    return pt ? lessons[s.kind] : (s.coach?.(page) ?? s.lesson ?? lesson)
+  }
   return (
     <section
       data-rows={s.words.length > 3 ? 2 : 1}
       className={'cg-play cg-' + s.kind + (won ? ' cg-won' : '')}
+      onKeyDown={e => {
+        if (e.key === 'Escape') {
+          clear()
+          return
+        }
+        if (cursor === undefined || chosen === undefined) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          // The placed button will disappear. Keep keyboard focus in the drawer.
+          const next = order[(order.indexOf(chosen) + 1) % order.length]
+          if (next !== chosen) drawer.current?.querySelector<HTMLElement>('[data-strip="' + next + '"]')?.focus()
+          commit(put(page, chosen, cursor))
+        } else if (e.key.startsWith('Arrow')) {
+          e.preventDefault()
+          const delta = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1
+          const index = fits.findIndex(f => f.j === cursor)
+          setCursor(fits[(index + delta + fits.length) % fits.length].j)
+        } else if (e.key === 'Tab') setCursor(undefined)
+      }}
       onPointerMove={e => {
         const a = aim(e)
         if (!a) return
         choose(grip.current!.i)
+        point(undefined)
+        setCursor(undefined)
         show(false)
         say('')
         float(a)
       }}
-      onPointerCancel={clear}
+      onPointerCancel={e => {
+        if (grip.current?.id === e.pointerId) clear()
+      }}
       onLostPointerCapture={e => {
         if (grip.current?.id === e.pointerId) clear()
       }}
@@ -236,12 +350,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         const g = grip.current
         if (!g || g.id !== e.pointerId) return
         const to = aim(e)
-        grip.current = null
-        float(undefined)
+        release()
         if (!to) {
-          if ((e.target as HTMLElement).closest('[data-cell-id]')) select(g.i)
-          else if (s.words[g.i].length > 1 && page[g.i].slot < 0) transform(g.i)
-          else select(g.i)
+          if (g.cell !== undefined) cell(g.cell)
+          else if (!g.held) select(g.i)
         } else if (to.slot !== undefined) commit(put(page, g.i, to.slot))
         else if (to.returning) commit(put(page, g.i, -1))
         else clear()
@@ -255,16 +367,24 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       </header>
       <div className="cg-space" style={{ '--w': width, '--h': s.height } as CSSProperties}>
         <div ref={grid} className="cg-matrix">
-          <Strips study={s} page={page} visible={visible} night={night} won={won} />
+          <Strips
+            study={s}
+            page={previewPage}
+            guides={river && slot === undefined ? fits.map(f => f.j) : []}
+            preview={slot !== undefined && slot >= 0 ? active : undefined}
+            visible={visible}
+            night={night}
+            won={won}
+          />
           {Array.from({ length: width * s.height }, (_, n) => {
             if (!visible.has(n)) return <span key={n} />
-            const mark = ink.get(n),
-              shadow = ghosts?.get(n)
-            const preview = shadow && shadow.writers.includes(active!)
-            const letter = preview ? shadow.letter : (mark?.letter ?? s.pins[n])
-            const layers = mark?.writers ?? [],
-              top = layers.at(-1)
-            const bright = fits.some(f => f.path.includes(n) || f.echo?.includes(n))
+            const mark = shown.get(n)
+            const layers = mark?.writers ?? []
+            const preview = active !== undefined && slot !== undefined && slot >= 0 && layers.includes(active)
+            const letter = mark?.letter ?? s.pins[n]
+            const top = ink.get(n)?.writers.at(-1)
+            const canPlace = chosen !== undefined && !!hit(n)
+            const bright = slot === undefined && canPlace
             return (
               <button
                 key={n}
@@ -274,8 +394,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   (pt ? 'Linha ' : 'Row ') + (Math.floor(n / width) + 1),
                   (pt ? 'coluna ' : 'column ') + ((n % width) + 1),
                   letter,
+                  canPlace && (pt ? 'Colocar ' : 'Place ') + s.words[chosen][page[chosen].face],
                   !won &&
                     !night &&
+                    !canPlace &&
                     top !== undefined &&
                     !preview &&
                     (pt ? 'Retirar ' : 'Lift ') + s.words[top][page[top].face],
@@ -290,19 +412,25 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   layers.length > 1 && 'cg-join',
                   s.pins[n] && 'cg-pin',
                   preview && 'cg-ghost',
-                  proposal?.slot === -1 && layers.includes(proposal.i) && 'cg-lift',
-                  preview && shadow.writers.length > 1 && 'cg-lock',
+                  proposal?.slot === -1 && ink.get(n)?.writers.includes(proposal.i) && 'cg-lift',
+                  preview && layers.length > 1 && 'cg-lock',
                   s.folds.includes(n) && 'cg-turn',
                   s.water.includes(n) && 'cg-water',
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                style={{ '--paint': lights[(preview ? active! : (top ?? 0)) % lights.length] } as CSSProperties}
+                onPointerEnter={e => {
+                  if (e.pointerType === 'mouse' && !grip.current && !hint && chosen !== undefined) {
+                    setCursor(undefined)
+                    point(n)
+                  }
+                }}
+                onPointerLeave={() => point(undefined)}
                 onPointerDown={e => {
                   handled.current = false
-                  if (top !== undefined && chosen === undefined && !hint) {
+                  if (top !== undefined && !hint) {
                     const { path, echo } = s.slots[page[top].slot]
-                    begin(e, top, path.includes(n) ? path.indexOf(n) : (echo?.indexOf(n) ?? 0))
+                    begin(e, top, path.includes(n) ? path.indexOf(n) : (echo?.indexOf(n) ?? 0), n)
                   }
                 }}
                 onClick={e => {
@@ -334,14 +462,12 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           {order.map(i => {
             const p = page[i],
               word = s.words[i][p.face],
-              dual = changeKind(s.words[i]),
               twin = s.words[i][1 - p.face],
-              action =
-                dual === 'shimmer'
-                  ? pt
-                    ? `Rearranjar ${word} em ${twin}`
-                    : `Rearrange ${word} into ${twin}`
-                  : (pt ? 'Transformar em ' : 'Change to ') + twin
+              action = twin
+                ? pt
+                  ? `Toque para mudar para ${twin}. Arraste para encaixar ${word}.`
+                  : `Tap to change to ${twin}. Drag to place ${word}.`
+                : undefined
             return (
               <div
                 key={i}
@@ -352,6 +478,16 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   data-twin={twin}
                   aria-pressed={active === i}
                   aria-label={word}
+                  aria-description={action}
+                  title={action}
+                  onContextMenu={e => e.preventDefault()}
+                  onKeyDown={e => {
+                    if (cursor === undefined && e.key.startsWith('Arrow')) {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      keyboardPick(i)
+                    }
+                  }}
                   onPointerDown={e => {
                     const rect = e.currentTarget.getBoundingClientRect()
                     begin(e, i, Math.floor(((e.clientX - rect.left) / rect.width) * word.length))
@@ -359,23 +495,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   onClick={e => {
                     if (!e.detail) select(i)
                   }}>
-                  <span key={word}>
-                    {[...word].map((l, k) =>
-                      dual === 'bend' && l !== s.words[i][1 - p.face][k] ? <u key={k}>{l}</u> : l,
-                    )}
-                  </span>
+                  {twin ? <Face word={word} twin={twin} /> : <span>{word}</span>}
                 </button>
-                {dual && (
-                  <button className="cg-flip" aria-label={action} title={action} onClick={() => transform(i)}>
-                    {dual === 'shimmer' ? (
-                      <Shuffle size={18} />
-                    ) : dual === 'bend' ? (
-                      <Replace size={18} />
-                    ) : (
-                      <ArrowLeftRight size={18} />
-                    )}
-                  </button>
-                )}
               </div>
             )
           })}
@@ -383,7 +504,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       ) : (
         <blockquote className={regular ? 'cg-reward' : ''}>{s.line}</blockquote>
       )}
-      {!won && <p role="status">{advice}</p>}
+      {!won && <p role="status">{advice()}</p>}
       <footer>
         {!won && (
           <Rewind

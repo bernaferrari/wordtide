@@ -202,9 +202,6 @@
 .cg .cg-strip button {
   min-height: 44px;
 }
-.cg .cg-strip .cg-flip {
-  border-radius: 0 20px 20px 0;
-}
 @media (max-width: 730px) {
   .cg-index h2,
   .cg-passage h2 {
@@ -324,9 +321,6 @@
   content: attr(data-twin);
   visibility: hidden;
 }
-.cg .cg-strip .cg-flip {
-  min-width: 44px;
-}
 .cg-thread-link:hover {
   background: #ffffff0d;
 }
@@ -371,7 +365,13 @@
   background: #fff5cb;
   box-shadow: 0 0 14px #ffda94;
 }
-.cg-bridge .cg-matrix .cg-fit:not(.cg-ghost, .cg-join) .cg-letter {
+.cg:not(.cg-night) .cg-bridge .cg-matrix .cg-fit:not(.printed, .cg-pin) .cg-letter {
+  background: transparent;
+  box-shadow: none;
+  color: #ddffff;
+  text-shadow: 0 0 8px #a9fffe;
+}
+.cg-bridge .cg-matrix .cg-fit.printed:not(.cg-join) .cg-letter {
   box-shadow: inset 0 0 0 2px #bfffee;
 }
 
@@ -401,7 +401,7 @@
 .cg-rack .cg-strip {
   flex: 1 0 auto;
 }
-.cg-rack .cg-strip button:first-child {
+.cg-rack .cg-strip button {
   flex: 1;
 }
 .cg-rack .cg-strip.dragging {
@@ -418,13 +418,10 @@
 .cg-play .cg-rack:is([data-count='5'], [data-count='6']) .cg-strip {
   flex-basis: 24%;
 }
-.cg-play .cg-rack .cg-strip button:first-child {
+.cg-play .cg-rack .cg-strip button {
   padding-inline: 12px 10px;
   font-size: clamp(14px, 4vw, 19px);
   letter-spacing: 0.11em;
-}
-.cg .cg-rack .cg-strip .cg-flip {
-  padding-inline: 0;
 }
 .cg-matrix .cg-lift .cg-letter {
   box-shadow:
@@ -452,18 +449,18 @@
     gap: 7px;
     padding: 6px;
   }
-  .cg-play .cg-rack .cg-strip button:first-child {
+  .cg-play .cg-rack .cg-strip button {
     padding-inline: 9px 7px;
     letter-spacing: 0.09em;
   }
 }
 @media (max-height: 650px) {
-  .cg-play .cg-rack .cg-strip button:first-child {
+  .cg-play .cg-rack .cg-strip button {
     font-size: 14px;
   }
 }
 
-.cg-play .cg-rack:is([data-count='1'], [data-count='2'], [data-count='3']) .cg-strip button:first-child {
+.cg-play .cg-rack:is([data-count='1'], [data-count='2'], [data-count='3']) .cg-strip button {
   padding-inline: 16px 14px;
 }
 .cg-play .cg-rack[data-count='7'] .cg-strip {
