@@ -384,7 +384,18 @@
   animation: cg-stamp 0.26s var(--spring);
 }
 .cg-track {
-  transition: stroke 0.15s ease-out;
+  stroke: transparent;
+  stroke-width: 88;
+  transition:
+    stroke 0.15s ease-out,
+    stroke-width 0.15s ease-out;
+}
+.cg-track[data-guide] {
+  stroke: #63eadf55;
+}
+.cg-track[data-guide='target'] {
+  stroke: #88f9ee82;
+  stroke-width: 105;
 }
 .cg-matrix .printed .cg-letter {
   text-shadow: 0 1px 3px #14214a40;

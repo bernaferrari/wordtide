@@ -28,21 +28,21 @@ function Lamps({ length, lit }: { length: number; lit: boolean }) {
   return (
     <g className="cg-lamps" data-lit={lit || undefined}>
       <g strokeLinecap="round" fill="none" stroke="#ffc67f">
-        <path d={`M0 ${10 - rise}q${length / 2} ${2 * rise} ${length} 0`} strokeWidth="2.2" />
+        <path d={`M0 ${-2 - rise}q${length / 2} ${2 * rise} ${length} 0`} strokeWidth="2.2" />
         {Array.from({ length: length / 50 - 1 }, (_, k) => {
           const x = (k + 1) * 50,
-            y = 10 - rise * (1 - (2 * x) / length) ** 2
+            y = -2 - rise * (1 - (2 * x) / length) ** 2
           return (
             <g key={k}>
-              <path d={`M${x} ${y}V13`} strokeWidth="1.5" opacity=".7" />
+              <path d={`M${x} ${y}V12`} strokeWidth="1.5" opacity=".7" />
               <circle cx={x} cy={y} r="3" fill="#fff1b7" />
             </g>
           )
         })}
       </g>
       {[0, length].map(x => (
-        <g key={x} transform={`translate(${x} ${10 - rise})`}>
-          <path d={`M0 0V${rise + 12}`} stroke={lit ? '#875337' : '#162640'} strokeWidth="5" />
+        <g key={x} transform={`translate(${x} ${-2 - rise})`}>
+          <path d={`M0 0V${rise + 19}`} stroke="#162640" strokeWidth="5" />
           <circle className="cg-lamp-glow" r="30" fill="url(#cg-lamp)" />
           <path d="M-8 -6L0 -12L8 -6Z M-6 6H6L4 9H-4Z" fill="#ffe49a" />
           <rect x="-5.5" y="-5" width="11" height="11" fill="#fff9c9" rx="2" />

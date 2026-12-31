@@ -9,6 +9,7 @@ export const lights = ['#12b8d4', '#f04d78', '#f68b45', '#a679f8', '#14bd96', '#
 export function Strips({
   study: s,
   page,
+  placed,
   preview,
   moving,
   guides,
@@ -18,6 +19,7 @@ export function Strips({
 }: {
   study: Study
   page: Page
+  placed: Page
   preview?: number
   moving?: number
   guides: number[]
@@ -28,6 +30,9 @@ export function Strips({
   const w = s.width,
     h = s.height
   const river = s.water.length > 0 && !night
+  // Keep the destination lit through the last spring frame, even on a fast release.
+  const tracked = guides.length ? preview : moving
+  const target = tracked === undefined ? undefined : page[tracked].slot
   const gold = won && s.kind === 'square'
   const xy = (n: number) => [100 * (n % w) + 50, 100 * Math.floor(n / w) + 50]
   const frame = contour(
@@ -82,8 +87,7 @@ export function Strips({
           <g
             key={i}
             fill="none"
-            stroke={guides.includes(i) ? '#63eadf70' : 'transparent'}
-            strokeWidth="88"
+            data-guide={i === target ? 'target' : guides.includes(i) ? 'available' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
             className="cg-track">
@@ -100,6 +104,7 @@ export function Strips({
             vectorEffect="non-scaling-stroke"
           />
         ))}
+      {river && <BridgeLights study={s} filled={new Set(placed.filter((_, i) => i !== moving).map(p => p.slot))} />}
       <g clipPath="url(#cg-cut)">
         {!won &&
           page.map(({ slot }, i) => {
@@ -118,7 +123,7 @@ export function Strips({
                         strokeLinecap={s.kind === 'square' ? 'square' : 'round'}
                         strokeLinejoin="round"
                         points={run.map(n => xy(n).join(',')).join(' ')}
-                        opacity={(k ? 0.78 : 1) * (preview === i ? 0.78 : 1)}
+                        opacity={(k ? 0.78 : 1) * (preview === i && moving !== i ? 0.78 : 1)}
                       />
                     ),
                 )}
@@ -126,7 +131,6 @@ export function Strips({
             )
           })}
       </g>
-      {river && <BridgeLights study={s} filled={new Set(page.map(p => p.slot))} />}
     </svg>
   )
 }

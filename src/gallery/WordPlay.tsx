@@ -430,8 +430,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           <Strips
             study={s}
             page={previewPage}
+            placed={page}
             moving={flight?.i}
-            guides={river && slot === undefined ? fits.map(f => f.j) : []}
+            guides={river && chosen !== undefined && !proposal ? fits.map(f => f.j) : []}
             preview={slot !== undefined && slot >= 0 ? active : undefined}
             visible={visible}
             night={night}
@@ -445,7 +446,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             const letter = mark?.letter ?? s.pins[n]
             const top = ink.get(n)?.writers.at(-1)
             const canPlace = chosen !== undefined && !!hit(n)
-            const bright = slot === undefined && canPlace
+            const bright = canPlace && !preview && (slot === undefined || river || !!drag)
             return (
               <button
                 key={n}

@@ -343,18 +343,12 @@
     transform: translateY(10px);
   }
 }
-.cg-lamps {
-  transition: transform 0.3s var(--spring);
-}
-.cg-lamps[data-lit] {
-  transform: translateY(-8px);
-}
 .cg-lamp-glow {
-  opacity: 0.72;
+  opacity: 0.46;
   transition: opacity 0.23s ease-out;
 }
 .cg-lamps[data-lit] .cg-lamp-glow {
-  opacity: 1;
+  opacity: 0.85;
 }
 .cg-won .cg-matrix .cg-pin::before,
 .cg-won .cg-matrix .cg-turn::before {
@@ -382,6 +376,13 @@
   background: #fff5cb;
   box-shadow: 0 0 14px #ffda94;
 }
+/* The destination already contains the new letters while the ribbon is still approaching. */
+.cg:not(.cg-night) .cg-bridge button:has(.cg-letter[data-arrival])::after {
+  content: '·';
+  position: absolute;
+  opacity: calc(1 - var(--arrival, 0));
+}
+.cg:not(.cg-night) .cg-bridge button:has(.cg-letter[data-arrival])::after,
 .cg:not(.cg-night) .cg-bridge .cg-matrix .cg-fit:not(.printed, .cg-pin) .cg-letter {
   background: transparent;
   box-shadow: none;
