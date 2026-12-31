@@ -334,6 +334,12 @@
   outline: none;
 }
 
+/* Keep the drawer still when a hint appears. */
+.cg-play[data-hint-only] > p {
+  min-height: 1lh;
+  font-size: clamp(13px, 3.8vw, 15px);
+}
+
 /* Island crossings */
 @keyframes cg-drift {
   from {
@@ -493,7 +499,80 @@
     linear-gradient(175deg, #101037, #0c163a 52%, #100f30);
 }
 .cg-playing:not(.cg-night) .cg-beams {
-  opacity: 0.14;
+  opacity: 0.46;
+  mask-image: linear-gradient(transparent 12%, black 50%);
+}
+.cg-playing .chapter-ripples {
+  opacity: 0.38;
+}
+@keyframes cg-twinkle {
+  from {
+    opacity: 0.36;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cg-swell {
+  from {
+    transform: translateX(-9px);
+    opacity: 0.32;
+  }
+  to {
+    transform: translateX(9px);
+    opacity: 0.9;
+  }
+}
+@keyframes cg-clouds {
+  from {
+    transform: translateX(-35px);
+  }
+  to {
+    transform: translateX(35px);
+  }
+}
+@keyframes cg-soar {
+  0% {
+    transform: translate(-28px, 4px);
+    opacity: 0;
+  }
+  18%,
+  76% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(0px, -4px);
+  }
+  100% {
+    transform: translate(49px, -11px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cg-playing:not(.cg-still) .chapter-clouds {
+    animation: cg-clouds 17s ease-in-out -6s infinite alternate;
+  }
+  .cg-playing:not(.cg-still) .chapter-birds path {
+    animation: cg-soar 14s linear -5s infinite;
+  }
+  .cg-playing:not(.cg-still) .chapter-stars path {
+    animation: cg-twinkle 2.8s ease-in-out infinite alternate;
+  }
+  .cg-playing:not(.cg-still) .chapter-stars path:nth-child(odd) {
+    animation-delay: -3s;
+  }
+  .cg-playing:not(.cg-still) .chapter-ripples > path,
+  .cg-playing:not(.cg-still) .chapter-reflection {
+    animation: cg-swell 3.8s ease-in-out -1s infinite alternate;
+  }
+  .cg-playing:not(.cg-still) .chapter-ripples > path:nth-child(2) {
+    animation-delay: -4s;
+    animation-duration: 2.8s;
+  }
+  .cg-playing:not(.cg-still) .chapter-ripples > path:nth-child(3) {
+    animation-delay: -6s;
+    animation-duration: 4.7s;
+  }
 }
 .cg-playing .panorama {
   background: #100f32;
@@ -562,6 +641,9 @@
   .cg-playing .panorama .chapter-planet {
     translate: -140px -84px;
   }
+  .cg-playing .panorama .chapter-stars path:nth-last-child(2) {
+    translate: 55px -26px;
+  }
   .cg-playing .panorama .chapter-birds {
     translate: 160px -67px;
   }
@@ -570,4 +652,35 @@
   .cg-playing .cg-play h1 {
     font-size: clamp(26px, min(9.3vw, 4.45svh), 41px);
   }
+}
+
+.cg:not(.cg-night) .cg-bend .cg-fit:not(.printed) .cg-letter {
+  box-shadow: none;
+  background: transparent;
+}
+.cg-track[data-bend][data-guide='available'] {
+  stroke: #ffc47239;
+}
+.cg-track[data-bend][data-guide='target'] {
+  stroke: #ffdf91a3;
+}
+.cg-trace {
+  opacity: 0;
+  stroke-dasharray: 9 110;
+  animation: cg-trace 1.35s 0.35s ease-in-out;
+}
+@keyframes cg-trace {
+  0% {
+    stroke-dashoffset: 10;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -101;
+  }
+}
+.cg:not(.cg-night) .cg-bend .cg-turn:not(.printed) .cg-letter {
+  color: #fff1c2;
 }

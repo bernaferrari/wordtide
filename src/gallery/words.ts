@@ -11,7 +11,8 @@ export type Study = {
   pins: Record<number, string>
   width: number
   height: number
-  lesson?: string
+  // Omit to use the chapter lesson. Null leaves guidance to the Hint button.
+  lesson?: string | null
   coach?: (page: Page) => string | undefined
   open?: number[]
   folds: number[]
@@ -22,11 +23,11 @@ export type Page = Strip[]
 export const descriptions: Record<Kind, [string, string]> = {
   nest: ['Inside words', 'Slide the shorter words inside longer ones. They can share a whole row.'],
   reverse: ['Reversals', 'Tap an underlined word to reverse it. Drag to place it.'],
-  mirror: ['Mirror studies', 'The wings reflect each other. Only a palindrome can cross the crease.'],
-  square: ['Stone squares', 'Each row writes its own column. Fit every word so both readings agree.'],
+  mirror: ['Mirror words', 'Only a word that reads the same backwards can cross the mirror line.'],
+  square: ['Word squares', 'Each word fills a row and a column at once.'],
   shimmer: ['Anagrams', 'Tap an underlined word to rearrange it. Drag to place it.'],
   bridge: ['Island crossings', 'Join the banks with one long word. Ringed letters stay fixed.'],
-  bend: ['Turning points', 'Follow the corner. Tap a word to change its underlined letter.'],
+  bend: ['Words that bend', 'Words bend along the gold path. Tap to change an underlined letter.'],
 }
 type Point = [number, number]
 type Entry = [string, Point[]]
@@ -96,7 +97,7 @@ function sketch(
   kind: Kind,
   title: string,
   line: string,
-  lesson: string,
+  lesson: string | null,
   lines: Line[],
   options: Pick<Study, 'open' | 'coach'> & { locks?: [number, number][] } = {},
 ) {
@@ -206,7 +207,7 @@ export const studies: Study[] = [
     'nest',
     'In the lining',
     'Little creases ran across the map you’d folded into a boat.',
-    'Some strips belong entirely inside others. Follow both folds.',
+    'Look for shorter words inside both long words.',
     [
       ['SEASHELL', 0, 2],
       ['SHELTER', 3, 2, 'down'],
@@ -221,7 +222,7 @@ export const studies: Study[] = [
     'reverse',
     'Upstream',
     'Here was the wolf we drew where the river bends.',
-    'Tap FLOW to reverse it. Which end belongs beside the wave?',
+    'Tap FLOW to make WOLF. Match its W with WAVE.',
     [
       ['WOLF/FLOW', 0, 0],
       ['WAVE', 0, 0, 'down'],
@@ -239,7 +240,7 @@ export const studies: Study[] = [
     'reverse',
     'After dark',
     'And the star we followed when the path went dark.',
-    'Read the strip both ways. It might already face the right way.',
+    'An underlined word can stay as it is.',
     [
       ['STAR/RATS', 0, 2],
       ['DUSK', 0, 0, 'down'],
@@ -252,7 +253,7 @@ export const studies: Study[] = [
     'reverse',
     'Borrowed hour',
     'Neither of us wore a watch that summer.',
-    'Two strips can turn. Their shared letter must work both ways.',
+    'Two words can read backwards. Check where they cross.',
     [
       ['TIME/EMIT', 0, 3],
       ['TIDE', 0, 3, 'down'],
@@ -266,7 +267,7 @@ export const studies: Study[] = [
     'reverse',
     'High tide',
     'Down by the docks the masts drew lines across the sky.',
-    'A short strip can hide inside a reversible one.',
+    'A short word fits inside a word you can reverse.',
     [
       ['TOPS/SPOT', 2, 1],
       ['STERN', 2, 0, 'down'],
@@ -281,7 +282,7 @@ export const studies: Study[] = [
     'reverse',
     'Return address',
     'Someone had added an arrow in fresh red ink.',
-    'Find a path from one end of the map to the other. Three strips turn.',
+    'Three words can reverse. Check their first and last letters.',
     [
       ['REWARD/DRAWER', 0, 2],
       ['RAIN', 0, 2, 'down'],
@@ -297,7 +298,7 @@ export const studies: Study[] = [
     'mirror',
     'Still water',
     'Still as glass, the inlet held a second sky.',
-    'Only a palindrome can cross the crease. The other strips appear twice.',
+    'Place LEVEL across the line. Other words appear on both sides.',
     [
       ['LEVEL', 0, 2],
       ['GLOW', 0, 1, 'down'],
@@ -320,7 +321,7 @@ export const studies: Study[] = [
     'mirror',
     'The clock tower',
     'In the water the town clock ran backwards.',
-    'Watch the corners. A reversible word ties two long strips together.',
+    'Reverse a word to connect the two longer words.',
     [
       ['REVIVER', 0, 2],
       ['ROAD', 0, 2, 'down'],
@@ -332,7 +333,7 @@ export const studies: Study[] = [
     'mirror',
     'Two paddles',
     'Light slipped between the strokes of a paddle.',
-    'Two little words hide inside the reflected strips.',
+    'Two little words fit inside the mirrored words.',
     [
       ['KAYAK', 0, 2],
       ['SKIFF', 0, 1, 'down'],
@@ -345,7 +346,7 @@ export const studies: Study[] = [
     'mirror',
     'The long way round',
     'Looping back, I found our tracks beside the pier.',
-    'Follow the mirrored paths. A short word can cross on both shores.',
+    'Place a short word on one side. Its reflection fills the other.',
     [
       ['RACECAR', 0, 2],
       ['REED/DEER', 0, 2, 'down'],
@@ -358,7 +359,7 @@ export const studies: Study[] = [
   tablet(
     'First stone',
     'Granite steps. A ball bounced down them in the dusk.',
-    'Each row writes its own column. Start with the ringed letter.',
+    'Start at the B. Each word fills a row and a column at once.',
     'BALL AREA LEAD LADY',
     { locks: [[0, 0]] },
   ),
@@ -371,20 +372,20 @@ export const studies: Study[] = [
   tablet(
     'The gate',
     'I knew the rusty gate by its squeak.',
-    'One strip reads backwards. Check the far corner.',
+    'One word can reverse. Check the last letter in its row.',
     'GRID RISE ISLE DEER/REED',
   ),
   tablet(
     'The hollow tree',
     'Deep in the branches, a raven stirred.',
-    'Fit five rows. One short strip fits inside the last row and column.',
+    'The short word fits inside the last row and column.',
     'RAVEN ALIVE VINES EVENT NESTS',
     { inside: ['NEST', 0, 4] },
   ),
   tablet(
     'A fork in the road',
     'Even now I could find that road in my sleep.',
-    'Five roads across, five down. Find the little owl inside.',
+    'Find a home for OWL inside a longer word.',
     'ROADS OWLET ALONE DENSE STEEL',
     { inside: ['OWL', 0, 1] },
   ),
@@ -413,7 +414,7 @@ export const studies: Study[] = [
     'shimmer',
     'A handful',
     'A handful of earth still held our marbles.',
-    'A new shape for the letters may uncover a smaller word.',
+    'Rearrange a word to make room for a shorter one.',
     [
       ['EARTH/HEART', 0, 1],
       ['SEA', 0, 0, 'down'],
@@ -427,7 +428,7 @@ export const studies: Study[] = [
     'shimmer',
     'One bright thing',
     'Pinned to the fence was a scrap of red silk.',
-    'Three strips can change. One already reads the right way.',
+    'Three words can change. One already fits.',
     [
       ['NIGHT/THING', 0, 1],
       ['NEST', 0, 1, 'down'],
@@ -472,7 +473,7 @@ export const studies: Study[] = [
     'bridge',
     'The ferry',
     'By the landing, the ferry bell rang once.',
-    'Use the ringed letter to anchor one bank. Bridge the water.',
+    'Drag a long word across the water. The ringed O stays put.',
     [
       ['BRIDGE', 0, 2],
       ['BOAT', 0, 2, 'down'],
@@ -485,7 +486,7 @@ export const studies: Study[] = [
     'bridge',
     'Gull flight',
     'Overhead a gull traced our route to the island.',
-    'The right bank has a hidden word. Leave a place for the bridge.',
+    'A short word fits inside another on the right bank.',
     [
       ['ISLAND', 0, 2],
       ['TIDE', 0, 1, 'down'],
@@ -515,7 +516,7 @@ export const studies: Study[] = [
     'bridge',
     'Two crossings',
     'The two bridges hummed different notes in the wind.',
-    'Drag a word across the river. Tap STREAM to change it.',
+    null,
     [
       ['STREAM/MASTER', 0, 0],
       ['SALT', 0, 0, 'down'],
@@ -524,23 +525,13 @@ export const studies: Study[] = [
       ['TUNA', 1, 0, 'down'],
       ['AJAR', 4, 0, 'down'],
     ],
-    {
-      locks: [[1, 1]],
-      open: [0],
-      coach: page => {
-        const across = page.filter(p => p.slot === 0 || p.slot === 3).length
-        if (page[0].slot >= 0 && page[0].face) return 'If the posts don’t fit, lift MASTER and tap it in the drawer.'
-        if (across === 2) return 'Match the first and last letters of each post to the bridges.'
-        if (across === 1) return 'The other bridge must meet the same four posts.'
-        return page[0].face ? 'Drag a word across the river. Tap MASTER to change it.' : undefined
-      },
-    },
+    { locks: [[1, 1]], open: [0] },
   ),
   sketch(
     'bridge',
     'The footpath',
     'Something red was caught beneath the planks.',
-    'Two bridges share their banks. Find the words tucked into the longer strips.',
+    'Look for a short word on a bridge and another on the bank.',
     [
       ['FOOTPATH', 0, 0],
       ['FROST', 0, 0, 'down'],
@@ -555,19 +546,26 @@ export const studies: Study[] = [
     'bend',
     'Round the cape',
     'Each knot in the string was one of yours.',
-    'Follow the gold corner. Tap a word to change its underlined letter.',
+    'Tap TOAST to change its first letter. Words bend to fit the gold path.',
     [
       ['COAST/TOAST', 0, 0, 2],
       ['CLOUD', 0, 0, 'down'],
       ['STAR', 1, 2],
       ['OASIS', 1, 0, 'down'],
     ],
+    {
+      coach: ([coast, ...others]) => {
+        if (coast.slot >= 0) return coast.face ? 'Tap TOAST to lift it. Tap it again to change its T.' : ''
+        if (others.some(p => p.slot === 0)) return 'Tap a word on the board to lift it.'
+        if (!coast.face) return 'Drag COAST onto the gold path. It bends to fit.'
+      },
+    },
   ),
   sketch(
     'bend',
     'One letter',
     'Very gently, I eased the wet knot loose.',
-    'One letter changes the river into someone who swims in it.',
+    'The two words on the left start with the same letter.',
     [
       ['RIVER/DIVER', 0, 1, 2],
       ['RAIN', 0, 1, 'down'],
@@ -581,7 +579,7 @@ export const studies: Study[] = [
     'bend',
     'In the reeds',
     'Every reed bent as I pulled.',
-    'One strip bends. A second one flips. Make their letters meet.',
+    'One word changes a letter. Another reads backwards.',
     [
       ['CRANE/CRATE', 0, 0, 2],
       ['COLD', 0, 0, 'down'],
@@ -594,7 +592,7 @@ export const studies: Study[] = [
     'bend',
     'A change of air',
     'Red paper rose from the reeds, dripping silver.',
-    'Follow both corners. Rearrange one word and change a letter in the other.',
+    'The two gold paths share a letter where they meet.',
     [
       ['BREEZE/FREEZE', 0, 0, 3],
       ['BOAT', 0, 0, 'down'],
@@ -609,7 +607,7 @@ export const studies: Study[] = [
     'bend',
     'Safe passage',
     'You were on the far shore, holding the other end.',
-    'Two turning strips share a path. Find a smaller word and a reversal.',
+    'A shorter word fits inside one of the bends.',
     [
       ['LIGHT/NIGHT', 0, 1, 2],
       ['LAKE', 0, 1, 'down'],
@@ -657,6 +655,9 @@ export function impressions(s: Study, page: Page) {
 }
 export function put(page: Page, i: number, slot: number, face = page[i].face) {
   return page.map((p, j) => (i === j ? { slot, face } : p))
+}
+export function bendIndex(path: number[]) {
+  return path.findIndex((n, k) => k > 0 && k < path.length - 1 && n - path[k - 1] !== path[k + 1] - n)
 }
 export function changeKind(faces: string[]) {
   const [a, b] = faces

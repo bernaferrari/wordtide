@@ -3,7 +3,17 @@ import { chapters } from './journey'
 import { poster } from './poster'
 import { useRef, useState, useCallback, useLayoutEffect, useEffect, type CSSProperties, type PointerEvent } from 'react'
 import { Check, Download, Lightbulb, RotateCcw, Undo2, ArrowRight } from 'lucide-react'
-import { changeKind, descriptions, impressions, put, startPage, suggest, type Page, type Study } from './words'
+import {
+  bendIndex,
+  changeKind,
+  descriptions,
+  impressions,
+  put,
+  startPage,
+  suggest,
+  type Page,
+  type Study,
+} from './words'
 import { pickup, Ribbon, type Flight } from './Ribbon'
 import { bridgeSlots } from './River'
 import { lights, Strips } from './Strips'
@@ -250,8 +260,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       s.words[chosen].length > 1 &&
       s.slots.some((slot, j) => slot.path.includes(n) && impressions(s, put(page, chosen, j, 1 - page[chosen].face)))
     )
-      say(pt ? 'Experimente a outra face.' : 'Try the other side of this strip.')
-    else say(pt ? 'Tente outro encaixe.' : 'Try another opening, or tap a word on the board to lift it.')
+      say(pt ? 'Experimente a outra face.' : 'Tap the word to change it.')
+    else say(pt ? 'Tente outro encaixe.' : 'Try a lit path or lift a word.')
   }
   function begin(e: PointerEvent, i: number, offset: number, cell?: number) {
     if (won || !e.isPrimary || e.button || grip.current) return
@@ -344,26 +354,41 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     float(a)
   }
   const river = s.kind === 'bridge' && !night
+  const bends = s.kind === 'bend' && !night
+  const hintOnly = !night && s.lesson === null
   const { order, shortTop } = drawerOrder(s, page)
   function advice() {
     if (drag?.returning) return pt ? 'Solte para devolver a palavra.' : 'Release to return the word.'
     if (proposal) {
       const word = s.words[proposal.i][proposal.next[proposal.i].face]
       if (proposal.slot < 0) return (pt ? 'Retire ' : 'Lift ') + word
+      if (!pt) {
+        const current = page[proposal.i]
+        const from = s.words[proposal.i][current.face]
+        if (from !== word) return current.slot < 0 ? `Tap ${from} to make ${word}.` : `Change ${from} to ${word}.`
+        if (bends && bendIndex(s.slots[proposal.slot].path) >= 0) return `Place ${word} on the gold path.`
+        const bridges = river ? bridgeSlots(s) : []
+        if (bridges.length === 2 && bridges.includes(proposal.slot)) {
+          const side = s.slots[proposal.slot].path[0] < width ? 'upper' : 'lower'
+          return `Place ${word} on the ${side} bridge.`
+        }
+      }
       return (pt ? 'Coloque ' : 'Place ') + word
     }
     if (note) return note
     if (chosen !== undefined && !fits.length) {
-      if (s.words[chosen].length > 1)
-        return pt
-          ? 'Toque na palavra para mudá-la ou retire outra.'
-          : 'Tap the word to change it, or lift a word from the board.'
-      return pt ? 'Retire uma palavra do tabuleiro.' : 'Tap a word on the board to make room.'
+      if (!pt) {
+        const other = s.words[chosen][1 - page[chosen].face]
+        if (other && s.slots.some((_, j) => impressions(s, put(page, chosen, j, 1 - page[chosen].face))))
+          return `Tap ${s.words[chosen][page[chosen].face]} to make ${other}.`
+        return 'Lift a word to make room.'
+      }
+      if (s.words[chosen].length > 1) return 'Toque na palavra para mudá-la ou retire outra.'
+      return 'Retire uma palavra do tabuleiro.'
     }
     if (cursor !== undefined)
-      return pt
-        ? 'Use as setas para escolher e Enter para encaixar.'
-        : 'Use the arrow keys to choose a path. Press Enter to place.'
+      return pt ? 'Use as setas para escolher e Enter para encaixar.' : 'Arrows to choose. Enter to place.'
+    if (hintOnly) return ''
     if (drag) {
       if (drag.slot === undefined)
         return pt ? 'Leve a palavra até um caminho iluminado.' : 'Move the word to a lit path.'
@@ -371,6 +396,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     }
     if (chosen !== undefined) {
       const word = s.words[chosen][page[chosen].face]
+      if (bends && !pt && fits.some(f => bendIndex(f.path) >= 0)) return `Drag ${word} onto a path. It bends to fit.`
       return pt ? 'Arraste ' + word + ' ou toque em um caminho iluminado.' : 'Drag ' + word + ' or tap a lit path.'
     }
     if (night) return 'Pick up a strip to light its paths. Only the crossings stay lit.'
@@ -378,6 +404,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   }
   return (
     <section
+      data-hint-only={hintOnly || undefined}
       data-rows={s.words.length > 3 ? 2 : 1}
       className={'cg-play cg-' + s.kind + (won ? ' cg-won' : '')}
       onKeyDown={e => {
@@ -432,7 +459,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             page={previewPage}
             placed={page}
             moving={flight?.i}
-            guides={river && chosen !== undefined && !proposal ? fits.map(f => f.j) : []}
+            guides={(river || bends) && chosen !== undefined && !proposal ? fits.map(f => f.j) : []}
             preview={slot !== undefined && slot >= 0 ? active : undefined}
             visible={visible}
             night={night}
@@ -446,7 +473,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             const letter = mark?.letter ?? s.pins[n]
             const top = ink.get(n)?.writers.at(-1)
             const canPlace = chosen !== undefined && !!hit(n)
-            const bright = canPlace && !preview && (slot === undefined || river || !!drag)
+            const bright = canPlace && !preview && (slot === undefined || river || bends || !!drag)
             return (
               <button
                 key={n}
@@ -463,6 +490,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                     top !== undefined &&
                     !preview &&
                     (pt ? 'Retirar ' : 'Lift ') + s.words[top][page[top].face],
+                  s.folds.includes(n) && (pt ? 'curva' : 'bend'),
                   river && s.pins[n] && 'fixed',
                   river && s.water.includes(n) && 'bridge',
                 ]

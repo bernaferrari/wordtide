@@ -466,7 +466,7 @@
 .cg-matrix .cg-pin:not(.printed) {
   color: #ffdf95;
 }
-.cg-matrix .cg-turn::before {
+.cg-night .cg-matrix .cg-turn::before {
   content: '';
   position: absolute;
   top: 20%;
@@ -903,6 +903,9 @@
   color: #1d1441;
 }
 @media (max-height: 710px) {
+  .cg-play:not(.cg-won) footer .cg-main {
+    min-height: 44px;
+  }
   .cg-play footer :is(button, a):not(.cg-main) {
     min-height: 44px;
     min-width: 44px;

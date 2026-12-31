@@ -1,6 +1,6 @@
 import { River, BridgeLights } from './River'
 import { contour } from '../game/contour'
-import type { Page, Study } from './words'
+import { bendIndex, type Page, type Study } from './words'
 
 export const lights = ['#12b8d4', '#f04d78', '#f68b45', '#a679f8', '#14bd96', '#568ef5', '#f66fab']
 
@@ -30,6 +30,7 @@ export function Strips({
   const w = s.width,
     h = s.height
   const river = s.water.length > 0 && !night
+  const bends = s.kind === 'bend' && !night
   // Keep the destination lit through the last spring frame, even on a fast release.
   const tracked = guides.length ? preview : moving
   const target = tracked === undefined ? undefined : page[tracked].slot
@@ -81,12 +82,13 @@ export function Strips({
           vectorEffect="non-scaling-stroke"
         />
       )}
-      {river &&
+      {(river || bends) &&
         !won &&
         s.slots.map(({ path, echo }, i) => (
           <g
             key={i}
             fill="none"
+            data-bend={(bends && bendIndex(path) >= 0) || undefined}
             data-guide={i === target ? 'target' : guides.includes(i) ? 'available' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -94,6 +96,39 @@ export function Strips({
             {[path, echo].map((run, k) => run && <polyline key={k} points={run.map(n => xy(n).join(',')).join(' ')} />)}
           </g>
         ))}
+      {bends && !won && (
+        <g className="cg-bend-path" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {s.slots.map(({ path }, j) => {
+            const turn = bendIndex(path)
+            if (turn < 0) return null
+            // A shorter word can nest on the same bend. Draw the thread just once.
+            if (s.slots.some(other => other.path.length > path.length && path.every(n => other.path.includes(n))))
+              return null
+            const points = path.map(n => xy(n).join(',')).join(' ')
+            return (
+              <g key={j}>
+                <polyline points={points} stroke="#ffb778" strokeOpacity=".11" strokeWidth="66" />
+                <polyline points={points} stroke="#ffbe80" strokeWidth="3" />
+                <polyline className="cg-trace" points={points} pathLength="100" stroke="#fff8cf" strokeWidth="6" />
+                {path.map((n, k) => {
+                  const [x, y] = xy(n)
+                  return (
+                    <circle
+                      key={n}
+                      cx={x}
+                      cy={y}
+                      r={k === turn ? 13 : 6}
+                      fill={k === turn ? '#493656' : '#ffe9a9'}
+                      stroke="#ffcf83"
+                      strokeWidth={k === turn ? 3 : 0}
+                    />
+                  )
+                })}
+              </g>
+            )
+          })}
+        </g>
+      )}
       {s.kind === 'square' &&
         Array.from({ length: w - 1 }, (_, i) => (
           <path

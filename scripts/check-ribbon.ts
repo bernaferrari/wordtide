@@ -40,6 +40,7 @@ try {
   assert(start.y > lower.y + 30, 'First frame should lift from the drawer')
   const opening = await step(48)
   assert(opening.y < start.y && opening.y > lower.y)
+  assert.equal(await page.locator('.cg-play > [role=status]').textContent(), '')
   assert.equal(await guides.count(), 2, 'Both routes stay visible when the word snaps')
   assert.equal(await target.count(), 1)
   assert.equal(await lamps.count(), 0, 'Hovering should not light a finished bridge')

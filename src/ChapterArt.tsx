@@ -441,12 +441,12 @@ export function ChapterArt({
           </linearGradient>
         </defs>
         <path d="M-3200 0H3200V201H-3200Z" fill={'url(#chapter-sky-' + chapter + ')'} />
-        <g fill="#fff">
+        <g fill="#fff" className="chapter-stars">
           {stars.map(({ x, y, r }, i) => (
             <circle cx={x} cy={y} key={i} r={r} opacity={0.94 - y / 200} />
           ))}
           <Spark x={-285} y={59} />
-          <Spark x={-57} y={58} size={0.65} />
+          <Spark x={backdrop ? -106 : -57} y={58} size={0.65} />
           <Spark x={135} y={94} />
           <Spark x={327} y={103} size={1.4} />
         </g>
@@ -454,7 +454,7 @@ export function ChapterArt({
           <circle cx={sx} cy={sy} r={radius * 2.4} fill={'url(#chapter-halo-' + chapter + ')'} opacity=".45" />
           <circle cx={sx} cy={sy} r={radius} fill={sun} />
         </g>
-        <g fill={sun} opacity=".27">
+        <g fill={sun} opacity=".27" className="chapter-clouds">
           <path d="M-505 96H-165L-294 92H-411ZM89 125H499L350 121H222ZM-365 156H-48L-150 152H-233Z" />
           <path d="M-420 110H-216L-271 108H-342ZM102 134H212L188 132H143ZM119 76H310L231 74Z" />
         </g>
@@ -466,7 +466,8 @@ export function ChapterArt({
             strokeWidth="2.3"
             className="chapter-birds"
             transform={backdrop ? 'translate(15 54)' : chapter === 3 ? 'translate(49 4)' : undefined}>
-            <path d="M78 104q7-3 13 2 3-8 13-9M117 112q6-1 10 3 3-6 9-6M-219 116q7-1 12 4 6-7 14-5" />
+            <path d="M78 104q7-3 13 2 3-8 13-9M117 112q6-1 10 3 3-6 9-6" />
+            {!backdrop && <path d="M-219 116q7-1 12 4 6-7 14-5" />}
           </g>
         )}
         <path
@@ -479,6 +480,18 @@ export function ChapterArt({
           fill={sea}
         />
         <path d="M-3200 198V300H3200V198Z" fill={'url(#chapter-sea-' + chapter + ')'} />
+        {backdrop && (
+          <g stroke={edge} strokeWidth="1.4" strokeLinecap="round" className="chapter-ripples">
+            {[0, 1, 2].map(band => {
+              const lines = Array.from({ length: 26 }, (_, i) => {
+                const x = ((i * 197 + band * 119) % 940) - 470
+                const y = 203 + ((i * 31 + band * 14) % 48)
+                return `M${x} ${y}h${5 + ((i * 7) % 22)}`
+              })
+              return <path key={band} d={lines.join('')} />
+            })}
+          </g>
+        )}
         <g fill={edge} className="chapter-reflection">
           {Array.from({ length: 50 }, (_, i) => {
             const k = i / 50
