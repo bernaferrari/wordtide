@@ -22,7 +22,7 @@ Progress and custom puzzles live in your browser. Keep the file in the same plac
 
 Choose **Play** to begin _A listening heart_. Drag HEART across the middle, then slide EAR inside it. Three letters turn gold. Cross the two ends with SHORE and TIDE to uncover the first line.
 
-- **Drag a strip** to a matching path. You can also select a strip and tap a cell. Tap a checked strip to lift it.
+- **Drag a strip** to a matching path. You can also select a strip and tap a cell. Only unused words stay in the drawer. Tap a word on the board or drag it back to the drawer to lift it.
 - **Tap a double arrow** to reverse a word, a sparkle to rearrange it, or a switch to change one letter. Sometimes the word already faces the right way.
 - **Hold Undo** and slide back to revisit several moves. **Hint** previews a move that fits your arrangement when possible. **Place** makes the move.
 - **Open the envelope** on the map or tap the five dots above a puzzle to read your letter. Choose **Continue** to pick up where you left off. Every chapter is open from the start.

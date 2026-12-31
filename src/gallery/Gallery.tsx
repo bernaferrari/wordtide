@@ -3,6 +3,7 @@ import { Emblem } from './Emblem'
 import { Letter, Thread, accent } from './Letter'
 import { Light } from './Light'
 import { Seascape } from './Scenes'
+import { ChapterArt } from '../ChapterArt'
 import { useEffect, useState, type MouseEvent } from 'react'
 import {
   ArrowLeft,
@@ -373,6 +374,7 @@ export function Gallery() {
       </nav>
       {inGame ? (
         <Light stage={n} theme={night ? 'stars' : stages[chapter].theme} still={prefs.still}>
+          {!night && <ChapterArt chapter={stages[chapter].sky} backdrop />}
           {content}
         </Light>
       ) : (

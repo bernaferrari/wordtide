@@ -153,7 +153,7 @@ export const studies: Study[] = [
     {
       coach: ([heart, shore, tide, ear]) => {
         if (heart.slot === 1 || shore.slot === 0)
-          return 'Try HEART across and SHORE down. Tap a checked word to lift it.'
+          return 'Tap a word on the board to lift it. Try HEART across and SHORE down.'
         if (heart.slot < 0) return ear.slot >= 0 ? 'Slide HEART over EAR. The three middle letters match.' : undefined
         if (ear.slot < 0) return 'Tuck EAR inside HEART. Match the three middle letters.'
         if (shore.slot < 0 && tide.slot < 0) return 'Now cross the H and T with your two remaining words.'
@@ -229,7 +229,7 @@ export const studies: Study[] = [
     ],
     {
       coach: ([wolf]) => {
-        if (wolf.face === 1) return wolf.slot >= 0 ? 'Tap the double arrow beside FLOW to turn it around.' : undefined
+        if (wolf.face === 1) return wolf.slot >= 0 ? 'Tap FLOW on the board to lift it, then reverse it.' : undefined
         if (wolf.slot < 0) return 'Drag WOLF into the frame. Look for a W and an F.'
         return 'The two ends of WOLF must meet the other words.'
       },
@@ -506,7 +506,7 @@ export const studies: Study[] = [
     'bridge',
     'Two crossings',
     'The two bridges hummed different notes in the wind.',
-    'Join the banks twice. Both long words must meet the same two posts.',
+    'Build two bridges. Each short word crosses both.',
     [
       ['STREAM/MASTER', 0, 0],
       ['SALT', 0, 0, 'down'],
@@ -515,7 +515,16 @@ export const studies: Study[] = [
       ['TUNA', 1, 0, 'down'],
       ['AJAR', 4, 0, 'down'],
     ],
-    { locks: [[1, 1]], open: [0] },
+    {
+      locks: [[1, 1]],
+      open: [0],
+      coach: page => {
+        const across = page.filter(p => p.slot === 0 || p.slot === 3).length
+        if (across === 2) return 'Match the first and last letters of each post to the bridges.'
+        if (across === 1) return 'The other bridge must meet the same four posts.'
+        return undefined
+      },
+    },
   ),
   sketch(
     'bridge',

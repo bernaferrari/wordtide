@@ -382,16 +382,19 @@ export const weekArt: { sky: number; subject?: keyof typeof scenes }[] = [
 export function ChapterArt({
   chapter,
   subject,
+  backdrop = false,
   children,
 }: {
   chapter: number
   subject?: keyof typeof scenes
+  backdrop?: boolean
   children?: ReactNode
 }) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
   const Subject = subject ? scenes[subject] : subjects[chapter]
-  const [sx, sy, radius] =
-    subject === 'dawn'
+  const [sx, sy, radius] = backdrop
+    ? [-116, 158, chapter === 4 ? 0 : 22]
+    : subject === 'dawn'
       ? [0, 185, 57]
       : subject === 'crossing'
         ? [0, 155, 45]
@@ -447,8 +450,10 @@ export function ChapterArt({
           <Spark x={135} y={94} />
           <Spark x={327} y={103} size={1.4} />
         </g>
-        <circle cx={sx} cy={sy} r={radius * 2.4} fill={'url(#chapter-halo-' + chapter + ')'} opacity=".45" />
-        <circle cx={sx} cy={sy} r={radius} fill={sun} />
+        <g className="chapter-sun">
+          <circle cx={sx} cy={sy} r={radius * 2.4} fill={'url(#chapter-halo-' + chapter + ')'} opacity=".45" />
+          <circle cx={sx} cy={sy} r={radius} fill={sun} />
+        </g>
         <g fill={sun} opacity=".27">
           <path d="M-505 96H-165L-294 92H-411ZM89 125H499L350 121H222ZM-365 156H-48L-150 152H-233Z" />
           <path d="M-420 110H-216L-271 108H-342ZM102 134H212L188 132H143ZM119 76H310L231 74Z" />
@@ -459,7 +464,8 @@ export function ChapterArt({
             fill="none"
             strokeLinecap="round"
             strokeWidth="2.3"
-            transform={chapter === 3 ? 'translate(49 4)' : undefined}>
+            className="chapter-birds"
+            transform={backdrop ? 'translate(15 54)' : chapter === 3 ? 'translate(49 4)' : undefined}>
             <path d="M78 104q7-3 13 2 3-8 13-9M117 112q6-1 10 3 3-6 9-6M-219 116q7-1 12 4 6-7 14-5" />
           </g>
         )}
@@ -473,7 +479,7 @@ export function ChapterArt({
           fill={sea}
         />
         <path d="M-3200 198V300H3200V198Z" fill={'url(#chapter-sea-' + chapter + ')'} />
-        <g fill={edge}>
+        <g fill={edge} className="chapter-reflection">
           {Array.from({ length: 50 }, (_, i) => {
             const k = i / 50
             return (
@@ -515,14 +521,16 @@ export function ChapterArt({
           </g>
         )}
         {chapter === 4 && !subject && (
-          <g transform="translate(-128,107) rotate(-26)">
+          <g
+            className="chapter-planet"
+            transform={backdrop ? 'translate(-116 158) rotate(-26)' : 'translate(-128,107) rotate(-26)'}>
             <circle r="26" fill="#d5beff" opacity=".84" />
             <ellipse rx="45" ry="7" stroke="#ffe7ef" strokeWidth="3.5" fill="none" />
             <path d="M-24-4A24 24 0 0 1 23-4Z" fill="#d5beff" />
           </g>
         )}
         <g color={ink} className={subject ? 'book-art' : undefined}>
-          {children ?? <Subject />}
+          {backdrop ? null : (children ?? <Subject />)}
         </g>
         <path d="M-3200 189H3200V300H-3200Z" fill={'url(#chapter-shade-' + chapter + ')'} />
       </svg>

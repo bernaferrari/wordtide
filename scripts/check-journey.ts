@@ -60,7 +60,7 @@ try {
           ) ?? path[0]
         await drag(strip, '[data-cell-id="' + cell + '"]')
         if (i < page.length - 1)
-          assert.equal(await p.locator('.cg-strip.seated').count(), i + 1, s.title + ' / ' + word[0])
+          assert.equal(await p.locator('[data-strip]').count(), page.length - i - 1, s.title + ' / ' + word[0])
       }
     } else {
       let parts: ReturnType<typeof opening> = opening(s)

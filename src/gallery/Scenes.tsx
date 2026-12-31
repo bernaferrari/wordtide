@@ -21,7 +21,7 @@ function Glints() {
 }
 
 // The paper hull rests on the same waterline as the chapter illustrations.
-function PaperBoat() {
+export function PaperBoat({ miniature = false }: { miniature?: boolean }) {
   return (
     <>
       <defs>
@@ -44,20 +44,22 @@ function PaperBoat() {
         <path d="M-50 211L94 151L9 194Z" fill="#fff2bb" />
         <path d="M-95 157L-50 211L-59 187Z" fill="#ffb17e" />
         <path d="M-95 157L-11 193L-16 197Z" fill="#ffeabc" />
-        <g fill="#fff8d9" fontFamily="Outfit" fontWeight="500" textAnchor="middle">
-          <text transform="translate(21 166) rotate(-9)" fontSize="32" fill="#ba4667">
-            A
-          </text>
-          <text transform="translate(-28 122) rotate(-21)" fontSize="19">
-            B
-          </text>
-          <text transform="translate(42 112) rotate(23)" fontSize="16">
-            C
-          </text>
-        </g>
+        {!miniature && (
+          <g fill="#fff8d9" fontFamily="Outfit" fontWeight="500" textAnchor="middle">
+            <text transform="translate(21 166) rotate(-9)" fontSize="32" fill="#ba4667">
+              A
+            </text>
+            <text transform="translate(-28 122) rotate(-21)" fontSize="19">
+              B
+            </text>
+            <text transform="translate(42 112) rotate(23)" fontSize="16">
+              C
+            </text>
+          </g>
+        )}
       </g>
       <path d="M-84 214H63M-43 220H39M-24 226H15" stroke="#ffad98" opacity=".7" strokeWidth="2" strokeLinecap="round" />
-      <Glints />
+      {!miniature && <Glints />}
     </>
   )
 }

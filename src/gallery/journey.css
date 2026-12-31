@@ -339,3 +339,216 @@
 .cg h1:focus {
   outline: none;
 }
+
+/* Island crossings */
+@keyframes cg-drift {
+  from {
+    transform: translateY(-10px);
+  }
+  to {
+    transform: translateY(10px);
+  }
+}
+.river-current {
+  animation: cg-drift 5s ease-in-out alternate infinite;
+}
+.cg:not(.cg-night) .cg-bridge .cg-matrix button:not(.printed, .cg-pin, .cg-ghost, .cg-fit) .cg-letter {
+  color: #b5e5ffab;
+  background: transparent;
+}
+.cg:not(.cg-night) .cg-bridge .cg-matrix .cg-water:not(.printed, .cg-ghost, .cg-fit) .cg-letter {
+  color: #96ffff;
+}
+.cg-bridge .cg-matrix .cg-pin:not(.printed, .cg-ghost) .cg-letter {
+  background: #ffd2901f;
+  box-shadow: 0 0 12px #ffb02c30;
+}
+.cg-bridge .cg-matrix .cg-pin:not(.printed)::before {
+  border: 2px solid #ffe8a1;
+}
+.cg-bridge .cg-matrix .cg-lock .cg-letter {
+  color: #251744;
+  background: #fff5cb;
+  box-shadow: 0 0 14px #ffda94;
+}
+.cg-bridge .cg-matrix .cg-fit:not(.cg-ghost, .cg-join) .cg-letter {
+  box-shadow: inset 0 0 0 2px #bfffee;
+}
+
+/* Only unused strips live in the drawer. Reflow whole words as they leave. */
+.cg-play .cg-rack {
+  position: relative;
+  width: min(100%, 460px);
+  isolation: isolate;
+  gap: 9px;
+  align-content: center;
+  padding: 8px;
+  border-radius: 30px;
+  background: #080f2c7d;
+  box-shadow:
+    inset 0 1px 5px #0408215c,
+    0 1px 0 #d4e5ff24;
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+.cg-play .cg-rack[data-return] {
+  background-color: #18496f;
+  box-shadow:
+    inset 0 0 0 1.5px #99f6eb,
+    0 0 18px #98f6ff38;
+}
+.cg-rack .cg-strip {
+  flex: 1 0 auto;
+}
+.cg-rack .cg-strip button:first-child {
+  flex: 1;
+}
+.cg-rack .cg-strip.dragging {
+  opacity: 0.23;
+  outline: none;
+}
+.cg-play .cg-rack:is([data-count='1'], [data-count='2'], [data-count='3']) {
+  width: auto;
+  max-width: 100%;
+}
+.cg-play .cg-rack[data-count='4'] .cg-strip {
+  flex-basis: 38%;
+}
+.cg-play .cg-rack:is([data-count='5'], [data-count='6']) .cg-strip {
+  flex-basis: 24%;
+}
+.cg-play .cg-rack .cg-strip button:first-child {
+  padding-inline: 12px 10px;
+  font-size: clamp(14px, 4vw, 19px);
+  letter-spacing: 0.11em;
+}
+.cg .cg-rack .cg-strip .cg-flip {
+  padding-inline: 0;
+}
+.cg-matrix .cg-lift .cg-letter {
+  box-shadow:
+    inset 0 0 0 2px #ffef9c,
+    0 0 12px #ffe291;
+}
+@media (min-height: 501px) {
+  .cg-play:not(.cg-gather) {
+    height: calc(100svh - var(--nav) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    justify-content: space-evenly;
+    padding-block: clamp(6px, calc(5svh - 26px), 28px) clamp(6px, 2.6svh, 28px);
+    gap: clamp(6px, calc(2svh - 5px), 14px);
+  }
+  .cg-play:not(.cg-gather) .cg-space {
+    container-type: size;
+    flex: 1 1 0;
+    max-height: min(calc(82px * var(--h) + 70px), calc((100vw - 32px) * var(--h) / var(--w) + 90px));
+  }
+  .cg-play:not(.cg-gather) .cg-space .cg-matrix {
+    --size: min(82px, calc((100cqw - 14px) / var(--w)), calc((100cqh - clamp(12px, 4svh, 40px)) / var(--h)));
+  }
+}
+@media (max-width: 410px), (max-height: 500px) {
+  .cg-play .cg-rack {
+    gap: 7px;
+    padding: 6px;
+  }
+  .cg-play .cg-rack .cg-strip button:first-child {
+    padding-inline: 9px 7px;
+    letter-spacing: 0.09em;
+  }
+}
+@media (max-height: 650px) {
+  .cg-play .cg-rack .cg-strip button:first-child {
+    font-size: 14px;
+  }
+}
+
+.cg-play .cg-rack:is([data-count='1'], [data-count='2'], [data-count='3']) .cg-strip button:first-child {
+  padding-inline: 16px 14px;
+}
+.cg-play .cg-rack[data-count='7'] .cg-strip {
+  flex-basis: 19%;
+}
+.cg-playing:not(.cg-night) {
+  --panorama: clamp(194px, min(42svh, 94vw), 415px);
+  background: linear-gradient(175deg, #101037, #0b1334 56%, #111036);
+}
+.cg-playing:not(.cg-night) .cg-beams {
+  opacity: 0.3;
+}
+.cg-playing .panorama {
+  background: #100f32;
+  overflow: hidden;
+  mask-image: linear-gradient(black 65%, transparent);
+}
+.cg-playing .panorama::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#06082280, transparent 47%),
+    radial-gradient(ellipse min(46vw, 260px) 31% at 50% 25%, #0b0a338c, transparent);
+}
+.cg-playing .cg-play h1 {
+  text-shadow: 0 2px 14px #09112f80;
+}
+.cg-playing .cg-play small {
+  color: #fff7dd;
+  letter-spacing: 0.18em;
+  text-shadow: 0 1px 6px #08082f9c;
+}
+.cg-playing .cg-play:not(.cg-gather) header .cg-emblem {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 0 2px 0 0;
+}
+@media (min-height: 501px) {
+  .cg-play[data-rows='2'] .cg-rack:is([data-count='1'], [data-count='2'], [data-count='3']) {
+    margin-block: 16px;
+  }
+  .cg-play.cg-won:not(.cg-gather) blockquote {
+    display: block;
+    align-content: center;
+    min-height: min(140px, 17svh);
+  }
+}
+@media (max-height: 710px) {
+  .cg-playing .cg-play:not(.cg-gather) header .cg-emblem {
+    height: 19px;
+    width: 19px;
+  }
+}
+@media (max-height: 500px) and (min-width: 640px) {
+  .cg-playing .panorama {
+    opacity: 0.5;
+  }
+  .cg-play:not(.cg-gather) {
+    width: min(100%, 880px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 22px;
+  }
+  .cg-play:not(.cg-gather) .cg-space .cg-matrix {
+    --size: min(calc(min(42vw, 404px) / var(--w)), calc(68svh / var(--h)));
+  }
+}
+
+@media (min-width: 700px) {
+  .cg-playing .panorama .chapter-sun {
+    translate: -177px -78px;
+  }
+  .cg-playing .panorama .chapter-reflection {
+    translate: -177px 0;
+  }
+  .cg-playing .panorama .chapter-planet {
+    translate: -140px -84px;
+  }
+  .cg-playing .panorama .chapter-birds {
+    translate: 160px -67px;
+  }
+}
+@media (max-width: 699px) {
+  .cg-playing .cg-play h1 {
+    font-size: clamp(26px, min(9.3vw, 4.45svh), 41px);
+  }
+}
