@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { Glow } from './Light'
+import { useEffect, useState, useContext } from 'react'
 import { remember } from '../shores/save'
 import { playSound } from '../audio'
 
@@ -17,6 +18,7 @@ export function collect(id: string) {
   remember(marks, [...all])
 }
 export function usePages<T>(name: string, initial: T, valid: (state: T) => boolean, complete: (state: T) => boolean) {
+  const glow = useContext(Glow)
   const key = 'wordtide.gallery.' + name
   const [pages, update] = useState<T[]>(() => {
     try {
@@ -37,7 +39,9 @@ export function usePages<T>(name: string, initial: T, valid: (state: T) => boole
   function move(next: T, cue: 'match' | 'rotate' | 'drop' = 'match') {
     if (back || !valid(next)) return
     update([...pages.slice(-60), next])
-    playSound(complete(next) ? 'win' : cue)
+    const finished = complete(next)
+    if (cue === 'match' || finished) glow(finished)
+    playSound(finished ? 'win' : cue)
   }
   function seek(n: number) {
     update(pages.slice(0, -n))

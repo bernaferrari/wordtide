@@ -29,6 +29,12 @@ Hold a connected word until the group lights up, then drag the whole group. A gr
 
 ## Curiosities
 
+<p align="center">
+  <img src="previews/Curiosities.jpg" width="31%" alt="The paper boat above the Curiosities puzzle gallery">
+  <img src="previews/Tideglass-cover.jpg" width="31%" alt="The floating crystal and Tideglass windows">
+  <img src="previews/Daily-garden.jpg" width="31%" alt="The Daily garden calendar beneath a moonlit terrarium">
+</p>
+
 Open the book and choose **Curiosities**. Start with _A listening heart_. Drag HEART across the five spaces, then set EAR inside it. Three letters turn gold. You can also select a strip and then a cell. Tap a checked strip to lift it. **Hint** previews a move before you commit it.
 
 The 35 English pages come in seven sets. Nest short words inside long ones, flip a word backwards, or bridge a mirror with a palindrome. In a stone square, each row also writes a column. A sparkling word has an anagram on the other side. The last two sets take you across water and around a corner, where the underlined letter can change. Choose **Português** for five puzzles written for Brazilian Portuguese.

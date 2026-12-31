@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 // A panoramic illustration with a common waterline. The middle 410 units
 // contain the subject, so a phone can crop the scenery at either end.
 import { Garden, NightBus, PocketTime } from './DailyArt'
@@ -378,7 +379,15 @@ export const weekArt: { sky: number; subject?: keyof typeof scenes }[] = [
   { sky: 4, subject: 'bus' },
 ]
 
-export function ChapterArt({ chapter, subject }: { chapter: number; subject?: keyof typeof scenes }) {
+export function ChapterArt({
+  chapter,
+  subject,
+  children,
+}: {
+  chapter: number
+  subject?: keyof typeof scenes
+  children?: ReactNode
+}) {
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
   const Subject = subject ? scenes[subject] : subjects[chapter]
   const [sx, sy, radius] =
@@ -513,7 +522,7 @@ export function ChapterArt({ chapter, subject }: { chapter: number; subject?: ke
           </g>
         )}
         <g color={ink} className={subject ? 'book-art' : undefined}>
-          <Subject />
+          {children ?? <Subject />}
         </g>
         <path d="M-3200 189H3200V300H-3200Z" fill={'url(#chapter-shade-' + chapter + ')'} />
       </svg>

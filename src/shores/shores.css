@@ -419,6 +419,18 @@
   margin-left: auto;
   width: 17px;
 }
+.sh-puzzles button {
+  gap: 11px;
+  padding-inline: 6px;
+}
+.sh-puzzles button .miniature {
+  flex: 0 0 32px;
+  height: 32px;
+  margin: 0;
+}
+.sh-puzzles button[aria-current] .miniature {
+  filter: drop-shadow(0 0 7px #ffca8844);
+}
 .sh-list small {
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -822,4 +834,42 @@
 }
 .sh-board.is-open .word .sky-letter:not(.joined) .face {
   color: #ffedb7;
+}
+
+.sh-galleries {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 5px 0;
+}
+.sh-volumes .sh-galleries a {
+  --tint: #ff9ec1;
+  min-height: 72px;
+  flex-direction: column;
+  padding: 6px 0;
+  gap: 6px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--tint) 18%, transparent), #fffbff07);
+  color: #fff9f4;
+  border: none;
+  border-radius: 15px;
+  font: 440 14px var(--display);
+}
+.sh-galleries a:nth-child(2) {
+  --tint: #78f4ff;
+}
+.sh-galleries a:nth-child(3) {
+  --tint: #ffcb8c;
+}
+.sh-galleries a svg {
+  color: var(--tint);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--tint) 55%, transparent));
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.65;
+}
+@media (max-width: 370px) {
+  .sh-volumes .sh-galleries a {
+    font-size: 12px;
+  }
 }

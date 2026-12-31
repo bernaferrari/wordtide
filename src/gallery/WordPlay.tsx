@@ -2,7 +2,7 @@ import { poster } from './poster'
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { ArrowLeftRight, Check, Download, Lightbulb, RotateCcw, Sparkles, Undo2, ArrowRight } from 'lucide-react'
 import { descriptions, impressions, put, startPage, suggest, type Page, type Study } from './words'
-import { inks } from './Art'
+import { lights, Strips } from './Strips'
 import { playSound } from '../audio'
 import { Rewind } from '../Rewind'
 import { usePages } from './session'
@@ -181,6 +181,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       </header>
       <div className="cg-space">
         <div ref={grid} className="cg-matrix" style={{ '--w': width, '--h': s.height } as CSSProperties}>
+          <Strips study={s} page={page} visible={visible} night={night} won={won} />
           {Array.from({ length: width * s.height }, (_, n) => {
             if (!visible.has(n)) return <span key={n} />
             const mark = ink.get(n),
@@ -211,7 +212,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                style={{ '--paint': inks[(preview ? active! : (top ?? 0)) % 6] } as CSSProperties}
+                style={{ '--paint': lights[(preview ? active! : (top ?? 0)) % lights.length] } as CSSProperties}
                 onPointerDown={e => {
                   handled.current = false
                   if (top !== undefined && chosen === undefined && !hint)
@@ -220,7 +221,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 onClick={e => {
                   if (!e.detail || !handled.current) cell(n)
                 }}>
-                {night && !won && layers.length === 1 && !preview && !s.pins[n] ? '·' : letter || '·'}
+                <span className="cg-letter">
+                  {night && !won && layers.length === 1 && !preview && !s.pins[n] ? '·' : letter || '·'}
+                </span>
                 {layers.length > 1 && s.kind === 'nest' && <i />}
               </button>
             )
@@ -228,7 +231,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         </div>
       </div>
       {drag && active !== undefined && drag.slot === undefined && (
-        <div className="cg-floating" style={{ left: drag.x, top: drag.y, background: inks[active % 6] }}>
+        <div className="cg-floating" style={{ left: drag.x, top: drag.y, background: lights[active % lights.length] }}>
           {s.words[active][page[active].face]}
         </div>
       )}
@@ -242,7 +245,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
               <div
                 key={i}
                 className={'cg-strip' + (p.slot >= 0 ? ' seated' : '') + (active === i ? ' selected' : '')}
-                style={{ '--paint': inks[i % 6] } as CSSProperties}>
+                style={{ '--paint': lights[i % lights.length] } as CSSProperties}>
                 <button
                   disabled={won}
                   data-strip={i}

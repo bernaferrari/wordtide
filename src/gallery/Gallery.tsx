@@ -1,3 +1,5 @@
+import { Light } from './Light'
+import { Seascape } from './Scenes'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -17,7 +19,7 @@ import { initAudio, setAudio } from '../audio'
 import { preferences, remember } from '../shores/save'
 import { brasil, descriptions, studies, transpose } from './words'
 import { windows, decode } from './glass'
-import { Print, Mini, Flower } from './Art'
+import { Mini, Flower } from './Art'
 import { album, unlocked } from './session'
 import { deal, stamp } from './schedule'
 import { WordPlay } from './WordPlay'
@@ -95,7 +97,7 @@ function Garden() {
                     key={k}
                     transform={'rotate(' + k * 45 + ')'}
                     d="M0 -3Q-13 -11 0 -21Q13 -11 0 -3"
-                    fill={k % 2 ? (a ? '#197b70' : '#e1decf') : b ? '#df6639' : '#e1decf'}
+                    fill={k % 2 ? (a ? '#63eadc' : '#ffffff14') : b ? '#ff9877' : '#ffffff14'}
                   />
                 ))}
               </svg>
@@ -137,9 +139,10 @@ function Library() {
   return (
     <div className="cg-library">
       <section className="cg-cover">
-        <Print />
         <div>
-          <small>{glass ? 'A study in color' : pt ? 'Palavras em português' : 'A study in words'}</small>
+          <small>
+            {pages.length} {glass ? 'windows' : pt ? 'jogos' : 'puzzles'}
+          </small>
           <h1>{name}</h1>
           <p>
             {glass
@@ -179,7 +182,12 @@ function Library() {
                 {pages.slice(start, start + (glass ? 6 : 5)).map((p, j) => {
                   const n = start + j
                   return (
-                    <a key={n} aria-label={p.title} href={route(n)} title={p.title}>
+                    <a
+                      key={n}
+                      aria-current={n === first && !done.has(prefix + n) ? 'step' : undefined}
+                      aria-label={p.title}
+                      href={route(n)}
+                      title={p.title}>
                       {'slots' in p ? <Mini study={p} /> : <Flower g={p.start} />}
                       <span>{done.has(prefix + n) ? <Check size={17} /> : number(n)}</span>
                     </a>
@@ -258,6 +266,7 @@ export function Gallery() {
       : n + 1 < size
         ? route(n + 1)
         : library
+  const inGame = !calendar && (playing || !!shared || (glass && raw === 'edit'))
   const id = (night ? 'night.' : glass ? 'glass.' : pt ? 'pt.' : 'words.') + (day ? date : n)
   useEffect(() => {
     document.documentElement.lang = pt ? 'pt-BR' : 'en'
@@ -266,9 +275,43 @@ export function Gallery() {
     setAudio(!prefs.muted)
     remember('wordtide.shores.options', prefs)
   }, [prefs, n, playing])
+  const content = calendar ? (
+    <Garden />
+  ) : glass && raw === 'edit' ? (
+    <Workshop />
+  ) : glass && raw === 'shared' ? (
+    shared ? (
+      <Tideglass
+        pane={{ title: 'A window for you', start: shared, lesson: 'Fill the petals and clear every piece.' }}
+        id={'shared.' + code}
+        next={library}
+      />
+    ) : (
+      <div className="cg-garden">
+        <h2>Incomplete window</h2>
+        <p>The solution could not be verified. Try pasting the full code.</p>
+        <a href="?glass">Tideglass</a>
+      </div>
+    )
+  ) : playing ? (
+    glass ? (
+      <Tideglass pane={windows[n]} id={id} next={next} />
+    ) : (
+      <WordPlay s={night ? transpose(collection[n]) : collection[n]} id={id} next={next} pt={pt} />
+    )
+  ) : (
+    <Library />
+  )
   return (
     <main
-      className={'cg' + (prefs.still ? ' cg-still' : '') + (night ? ' cg-night' : '')}
+      className={
+        'cg' +
+        (inGame ? ' cg-playing' : ' cg-shelf') +
+        (glass ? ' cg-glass-page' : '') +
+        (calendar ? ' cg-month' : '') +
+        (prefs.still ? ' cg-still' : '') +
+        (night ? ' cg-night' : '')
+      }
       onPointerDownCapture={initAudio}
       onKeyDownCapture={initAudio}>
       <nav>
@@ -278,57 +321,53 @@ export function Gallery() {
             {day ? 'Garden' : playing || shared || raw === 'edit' ? (pt ? 'Páginas' : 'All puzzles') : 'Wordtide'}
           </span>
         </a>
-        <div>
-          <a href={'?curiosities' + lang} aria-current={!glass && !calendar ? 'page' : undefined}>
-            {pt ? 'Curiosidades' : 'Curiosities'}
-          </a>
-          <a href="?glass" aria-current={glass ? 'page' : undefined}>
-            Tideglass
-          </a>
-          <a href="?garden" aria-label="Daily garden" aria-current={calendar ? 'page' : undefined}>
-            <CalendarDays />
-            <span>{pt ? 'Jardim' : 'Garden'}</span>
-          </a>
-        </div>
+        {inGame ? (
+          <div className="cg-progress" aria-hidden="true">
+            {playing &&
+              !day &&
+              Array.from({ length: glass ? 6 : 5 }, (_, i) => (
+                <i key={i} data-current={n % (glass ? 6 : 5) === i || undefined} />
+              ))}
+          </div>
+        ) : (
+          <div>
+            <a href={'?curiosities' + lang} aria-current={!glass && !calendar ? 'page' : undefined}>
+              {pt ? 'Curiosidades' : 'Curiosities'}
+            </a>
+            <a href="?glass" aria-current={glass ? 'page' : undefined}>
+              Tideglass
+            </a>
+            <a href="?garden" aria-label="Daily garden" aria-current={calendar ? 'page' : undefined}>
+              <CalendarDays />
+              <span>{pt ? 'Jardim' : 'Garden'}</span>
+            </a>
+          </div>
+        )}
         <button
           aria-label={pt ? (prefs.muted ? 'Ativar som' : 'Silenciar') : prefs.muted ? 'Sound on' : 'Mute sound'}
           onClick={() => change({ ...prefs, muted: !prefs.muted })}>
           {prefs.muted ? <VolumeX /> : <Volume2 />}
         </button>
       </nav>
-      {calendar ? (
-        <Garden />
-      ) : glass && raw === 'edit' ? (
-        <Workshop />
-      ) : glass && raw === 'shared' ? (
-        shared ? (
-          <Tideglass
-            pane={{ title: 'A window for you', start: shared, lesson: 'Fill the petals and clear every piece.' }}
-            id={'shared.' + code}
-            next={library}
-          />
-        ) : (
-          <div className="cg-garden">
-            <h2>Incomplete window</h2>
-            <p>The solution could not be verified. Try pasting the full code.</p>
-            <a href="?glass">Tideglass</a>
-          </div>
-        )
-      ) : playing ? (
-        glass ? (
-          <Tideglass pane={windows[n]} id={id} next={next} />
-        ) : (
-          <WordPlay s={night ? transpose(collection[n]) : collection[n]} id={id} next={next} pt={pt} />
-        )
+      {inGame ? (
+        <Light
+          stage={playing ? n : 0}
+          theme={night ? 'stars' : glass ? 'water' : Math.floor(n / 5) % 6}
+          still={prefs.still}>
+          {content}
+        </Light>
       ) : (
-        <Library />
+        <>
+          <Seascape glass={glass} garden={calendar} />
+          {content}
+        </>
       )}
     </main>
   )
 }
 export function GalleryLinks({ pt }: { pt: boolean }) {
   return (
-    <>
+    <div className="sh-galleries">
       <a href={pt ? '?curiosities&lang=pt' : '?curiosities'}>
         <BookOpen />
         {pt ? 'Curiosidades' : 'Curiosities'}
@@ -341,6 +380,6 @@ export function GalleryLinks({ pt }: { pt: boolean }) {
         <CalendarDays />
         {pt ? 'Jardim diário' : 'Daily garden'}
       </a>
-    </>
+    </div>
   )
 }

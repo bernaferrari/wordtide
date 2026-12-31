@@ -1,5 +1,6 @@
 import { printBoard } from '../gallery/poster'
 import { GalleryLinks } from '../gallery/Gallery'
+import { Miniature } from '../LevelMenu'
 import { Rewind } from '../Rewind'
 import { EchoBoard } from './EchoBoard'
 import { echo, eco, mirror, espelho } from './echoStory'
@@ -609,9 +610,10 @@ export function Shores() {
                 <GalleryLinks pt={pt} />
               </div>
               {collection()}
-              <div className="sh-list">
+              <div className="sh-list sh-puzzles">
                 {puzzles.map(({ level }, i) => (
                   <button key={i} onClick={() => go(i)} aria-current={i === index ? 'page' : undefined}>
+                    <Miniature level={level} id={i} />
                     <small>{String(i + 1).padStart(2, '0')}</small>
                     {level.title}
                     {games[i].read ? <Check aria-label={t.done} /> : <ChevronRight />}

@@ -123,7 +123,7 @@ function Surface({
           <polyline
             points={thread.map(t => pos(t.at).join(',')).join(' ')}
             fill="none"
-            stroke="#123f43"
+            stroke="#a0f8ff"
             strokeDasharray=".12 .08"
             strokeWidth=".04"
           />
