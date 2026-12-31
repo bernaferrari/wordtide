@@ -10,6 +10,7 @@ export function Strips({
   study: s,
   page,
   preview,
+  moving,
   guides,
   visible,
   night,
@@ -18,6 +19,7 @@ export function Strips({
   study: Study
   page: Page
   preview?: number
+  moving?: number
   guides: number[]
   visible: Set<number>
   night: boolean
@@ -95,20 +97,24 @@ export function Strips({
           page.map(({ slot }, i) => {
             if (slot < 0) return null
             const { path, echo } = s.slots[slot]
-            return [path, echo].map(
-              (run, k) =>
-                run && (
-                  <polyline
-                    key={i + '-' + k}
-                    fill="none"
-                    stroke={`url(#cg-light-${i % lights.length})`}
-                    strokeWidth="100.5"
-                    strokeLinecap={s.kind === 'square' ? 'square' : 'round'}
-                    strokeLinejoin="round"
-                    points={run.map(n => xy(n).join(',')).join(' ')}
-                    opacity={(k ? 0.78 : 1) * (preview === i ? 0.65 : 1)}
-                  />
-                ),
+            return (
+              <g key={i} data-arrival={moving === i || undefined}>
+                {[path, echo].map(
+                  (run, k) =>
+                    run && (
+                      <polyline
+                        key={i + '-' + k}
+                        fill="none"
+                        stroke={`url(#cg-light-${i % lights.length})`}
+                        strokeWidth="100.5"
+                        strokeLinecap={s.kind === 'square' ? 'square' : 'round'}
+                        strokeLinejoin="round"
+                        points={run.map(n => xy(n).join(',')).join(' ')}
+                        opacity={(k ? 0.78 : 1) * (preview === i ? 0.65 : 1)}
+                      />
+                    ),
+                )}
+              </g>
             )
           })}
       </g>

@@ -412,6 +412,7 @@
   width: auto;
   max-width: 100%;
 }
+.cg-play .cg-rack[data-short-top] .cg-strip:nth-child(-n + 2),
 .cg-play .cg-rack[data-count='4'] .cg-strip {
   flex-basis: 38%;
 }

@@ -1,0 +1,247 @@
+import { useLayoutEffect, useRef, type PointerEvent } from 'react'
+import { lights } from './Strips'
+import type { Study } from './words'
+
+// Each end cap and each upright letter has a centre in viewport coordinates.
+// One round stroke connects them, even as a word turns a corner.
+type Point = { x: number; y: number }
+type Pose = { points: Point[]; thickness: number; font: number }
+export type Flight = {
+  i: number
+  word: string
+  origin: Pose
+  anchor: number
+  touch: boolean
+  pointer: Point
+  follow: (point: Point) => void
+  listen: (wake?: () => void) => void
+}
+
+function dock(button: HTMLElement): Pose {
+  const box = button.parentElement!.getBoundingClientRect()
+  const style = getComputedStyle(button)
+  const half = box.height / 2
+  const y = box.top + half
+  const tracking = parseFloat(style.letterSpacing) || 0
+  const letters = Array.from(button.querySelectorAll('i'), el => {
+    const r = el.getBoundingClientRect()
+    return { x: r.left + (r.width - tracking) / 2, y: r.top + r.height / 2 }
+  })
+  return {
+    points: [{ x: box.left + half, y }, ...letters, { x: box.right - half, y }],
+    thickness: box.height,
+    font: parseFloat(style.fontSize),
+  }
+}
+
+function board(s: Study, slot: number, rect: DOMRect): Pose {
+  const size = rect.width / s.width
+  const letters = s.slots[slot].path.map(n => ({
+    x: rect.left + ((n % s.width) + 0.5) * size,
+    y: rect.top + (Math.floor(n / s.width) + 0.5) * size,
+  }))
+  return { points: [letters[0], ...letters, letters.at(-1)!], thickness: size, font: size * 0.48 }
+}
+
+export function pickup(
+  s: Study,
+  grid: HTMLElement,
+  i: number,
+  word: string,
+  slot: number,
+  pointer: Point,
+  touch: boolean,
+): Flight | undefined {
+  if (grid.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const origin =
+    slot < 0
+      ? dock(grid.closest('.cg-play')!.querySelector<HTMLElement>('[data-strip="' + i + '"]')!)
+      : board(s, slot, grid.getBoundingClientRect())
+  const anchor =
+    slot < 0
+      ? (pointer.x - (origin.points[0].x + origin.points.at(-1)!.x) / 2) /
+        (origin.points.at(-1)!.x - origin.points[0].x + origin.thickness)
+      : 0
+  let wake: (() => void) | undefined
+  return {
+    i,
+    word,
+    origin,
+    anchor,
+    touch,
+    get pointer() {
+      return pointer
+    },
+    follow(point) {
+      pointer = point
+      wake?.()
+    },
+    listen(callback) {
+      wake = callback
+    },
+  }
+}
+
+function carried(f: Flight): Pose {
+  const count = f.word.length
+  const spacing = Math.min(22, (innerWidth - 52) / count)
+  const thickness = 46
+  const length = (count - 1) * spacing
+  const half = (length + thickness) / 2
+  const center = Math.max(half, Math.min(innerWidth - half, f.pointer.x - f.anchor * half * 2))
+  const y = Math.max(thickness / 2, f.pointer.y - (f.touch ? 44 : 10))
+  return {
+    points: Array.from({ length: count + 2 }, (_, k) => ({
+      x: center - length / 2 + Math.max(0, Math.min(count - 1, k - 1)) * spacing,
+      y,
+    })),
+    thickness,
+    font: spacing * 1.06,
+  }
+}
+
+// Exact damped spring step. Retargeting changes only the destination, so a
+// reversal keeps the momentum from the preceding frame at any refresh rate.
+function spring(value: number, velocity: number, target: number, speed: number, dt: number) {
+  const a = 0.8 * speed,
+    b = 0.6 * speed
+  const decay = Math.exp(-a * dt),
+    cos = Math.cos(b * dt),
+    sin = Math.sin(b * dt) / b
+  const d = value - target
+  return [
+    target + decay * (d * cos + (velocity + a * d) * sin),
+    decay * (velocity * cos - (a * velocity + speed * speed * d) * sin),
+  ]
+}
+
+function start(pose: Pose) {
+  return {
+    points: pose.points.map(p => ({ ...p, vx: 0, vy: 0 })),
+    thickness: pose.thickness,
+    font: pose.font,
+    vt: 0,
+    vf: 0,
+    time: 0,
+    blend: 0,
+    slot: -1,
+  }
+}
+
+export function Ribbon({
+  flight,
+  study,
+  slot,
+  held,
+  finish,
+  onCatch,
+}: {
+  flight: Flight
+  study: Study
+  slot: number
+  held: boolean
+  finish: () => void
+  onCatch?: (e: PointerEvent, offset: number) => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const motion = useRef<ReturnType<typeof start> | null>(null)
+  useLayoutEffect(() => {
+    const el = root.current!
+    const field = el.closest<HTMLElement>('.cg-play')!
+    const grid = field.querySelector<HTMLElement>('.cg-matrix')!
+    const line = el.querySelector('polyline')!
+    const gradient = el.querySelector('linearGradient')!
+    const glyphs = el.querySelectorAll('span')
+    const state = (motion.current ??= start(flight.origin))
+    const free = held && slot < 0
+    const button = field.querySelector<HTMLElement>('[data-strip="' + flight.i + '"]')
+    let frame = 0
+    function paint(blend: number) {
+      line.setAttribute('points', state.points.map(p => p.x + ',' + p.y).join(' '))
+      line.setAttribute('stroke-width', String(state.thickness))
+      const top = Math.min(...state.points.map(p => p.y)) - state.thickness / 2
+      const bottom = Math.max(...state.points.map(p => p.y)) + state.thickness / 2
+      gradient.setAttribute('y1', String(top))
+      gradient.setAttribute('y2', String(bottom))
+      glyphs.forEach((glyph, k) => {
+        const p = state.points[k + 1]
+        glyph.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) scale(' + state.font / 40 + ')'
+      })
+      line.style.pointerEvents = !held && blend < 0.5 ? 'stroke' : 'none'
+      state.blend = blend
+      el.style.opacity = String(1 - blend)
+      field.style.setProperty('--arrival', String(blend))
+    }
+    function wake() {
+      if (!frame) {
+        if (!state.time) state.time = performance.now()
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    const changed = performance.now()
+    function tick(now: number) {
+      const dt = Math.min(0.04, Math.max(0, (now - state.time) / 1000))
+      state.time = now
+      const goal = free ? carried(flight) : slot >= 0 ? board(study, slot, grid.getBoundingClientRect()) : dock(button!)
+      let error = 0
+      const speed = free ? Math.min(78, 40 + Math.max(0, now - changed) * 0.6) : 36
+      for (const [k, p] of state.points.entries()) {
+        const to = goal.points[k]
+        // The ends trail the middle slightly as the strip opens.
+        const rate = speed - 5 * Math.abs((2 * k) / (state.points.length - 1) - 1)
+        ;[p.x, p.vx] = spring(p.x, p.vx, to.x, rate, dt)
+        ;[p.y, p.vy] = spring(p.y, p.vy, to.y, rate, dt)
+        error = Math.max(
+          error,
+          Math.abs(p.x - to.x),
+          Math.abs(p.y - to.y),
+          Math.abs(p.vx) / speed,
+          Math.abs(p.vy) / speed,
+        )
+      }
+      ;[state.thickness, state.vt] = spring(state.thickness, state.vt, goal.thickness, 36, dt)
+      ;[state.font, state.vf] = spring(state.font, state.vf, goal.font, 36, dt)
+      error = Math.max(error, Math.abs(goal.font - state.font), Math.abs(goal.thickness - state.thickness))
+      const done = error < 0.35
+      paint(free ? 0 : done ? 1 : Math.max(0, 1 - error / 5))
+      frame = done ? 0 : requestAnimationFrame(tick)
+      if (done) state.time = 0
+      if (done && !held) finish()
+    }
+    if (free) flight.listen(wake)
+    paint(!free && state.slot === slot ? state.blend : 0)
+    state.slot = slot
+    wake()
+    return () => {
+      cancelAnimationFrame(frame)
+      flight.listen()
+      field.style.removeProperty('--arrival')
+    }
+  }, [flight, study, slot, held, finish])
+  return (
+    <div className="cg-ribbon" ref={root} aria-hidden="true">
+      <svg width="100%" height="100%">
+        <linearGradient id="cg-carried" gradientUnits="userSpaceOnUse" x2="0">
+          <stop stopColor={lights[flight.i % lights.length]} />
+          <stop offset="1" stopColor={`color-mix(in srgb, ${lights[flight.i % lights.length]}, #301584 22%)`} />
+        </linearGradient>
+        <polyline
+          fill="none"
+          stroke="url(#cg-carried)"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          onPointerDown={e => {
+            // Re-grab the visible strip in mid-flight, even before it reaches the drawer.
+            const points = motion.current!.points.slice(1, -1)
+            const distance = (p: Point) => Math.hypot(e.clientX - p.x, e.clientY - p.y)
+            const offset = points.reduce((best, p, k) => (distance(p) < distance(points[best]) ? k : best), 0)
+            onCatch?.(e, offset)
+          }}
+        />
+      </svg>
+      {[...flight.word].map((letter, k) => (
+        <span key={k}>{letter}</span>
+      ))}
+    </div>
+  )
+}
