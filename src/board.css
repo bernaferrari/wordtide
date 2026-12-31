@@ -249,7 +249,7 @@
   transition: none;
 }
 .word.moving.snapped {
-  transition: transform 120ms var(--ease);
+  transition: transform 145ms var(--spring, var(--ease));
 }
 .word.moving .strip {
   filter: brightness(1.1);
@@ -605,4 +605,9 @@
     margin-top: 26px;
     gap: 29px;
   }
+}
+
+.word.held.group-grab .strip::before {
+  outline: 2px solid #ffefbe;
+  outline-offset: 2px;
 }

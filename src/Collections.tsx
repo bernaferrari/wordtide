@@ -38,6 +38,30 @@ export function Collections({ back }: { back: () => void }) {
           </span>
           <ChevronRight />
         </a>
+        <a className="collection" href={portuguese ? '?curiosities&lang=pt' : '?curiosities'}>
+          <ChapterArt chapter={4} />
+          <span>
+            <small>{portuguese ? '5 jogos' : '35 puzzles'}</small>
+            <strong>{portuguese ? 'Curiosidades' : 'Curiosities'}</strong>
+          </span>
+          <ChevronRight />
+        </a>
+        <a className="collection" href="?glass">
+          <ChapterArt chapter={2} />
+          <span>
+            <small>18 windows</small>
+            <strong>Tideglass</strong>
+          </span>
+          <ChevronRight />
+        </a>
+        <a className="collection" href="?garden">
+          <ChapterArt chapter={1} />
+          <span>
+            <small>Daily puzzles</small>
+            <strong>Daily garden</strong>
+          </span>
+          <ChevronRight />
+        </a>
         {library.map(item => {
           const active = item.id === (book?.id ?? '')
           const chapter = 'chapters' in item ? item.chapters[0] : undefined

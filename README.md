@@ -4,7 +4,7 @@
 
 Open the book to play [Echo](#echo), [Six Words](#six-words) or [Borrowed Light](#borrowed-light), read your collected lines, switch to Brazilian Portuguese, play the first eight Genesis readings or return to the original 48-puzzle story. Tap the **palette** beside the book to choose a theme. **Prism** uses the original luminous pieces and refracted light. **Ink** pairs softer pieces with a quiet background. **Coast** and **Hills** add scenery. You can switch mid-puzzle and keep your moves.
 
-**[Play offline](#play-offline)** · [How to play](#how-to-play) · [Voyage](#voyage) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
+**[Play offline](#play-offline)** · [Curiosities](#curiosities) · [Tideglass](#tideglass) · [Daily garden](#daily-garden) · [How to play](#how-to-play) · [Voyage](#voyage) · [Collections](#collections) · [Daily puzzle](#daily-puzzle) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
 
 <p align="center">
   <img src="previews/Shores-Prism.jpg" width="31%" alt="First Light in the original Prism theme">
@@ -24,6 +24,40 @@ Progress and custom puzzles live in your browser. Keep the file in the same plac
 2. **Tap to turn.** If a letter already lines up, it becomes the pivot. You can also drag a word back out and park it below the board. [Words with a chain symbol](previews/Shores-Crossing.jpg) move together. Drag or tap either word to move or turn the pair. Only anchored words stay fixed.
 3. **Swap equal-length words.** Drag one onto the other to preview the exchange. Release to trade places if both words fit their new crossings. Undo returns both words in one step.
 4. **Fill every outline.** Each dot holds one letter. Words must agree wherever they cross. If two shapes share a pool of words, either might need the piece in your hand.
+
+Hold a connected word until the group lights up, then drag the whole group. A group with an anchor stays put. With a keyboard, focus a word and use **Shift + arrow keys**. Tap **Undo** for one move or hold it and slide left to preview several earlier moves. Release to keep the preview, slide back past the starting point to cancel, or press **Esc**. Press **←** on Undo to rewind up to four moves.
+
+## Curiosities
+
+Open the book and choose **Curiosities**. Start with _A listening heart_. Drag HEART across the five spaces, then set EAR inside it. Three letters turn gold. You can also select a strip and then a cell. Tap a checked strip to lift it. **Hint** previews a move before you commit it.
+
+The 35 English pages come in seven sets. Nest short words inside long ones, flip a word backwards, or bridge a mirror with a palindrome. In a stone square, each row also writes a column. A sparkling word has an anagram on the other side. The last two sets take you across water and around a corner, where the underlined letter can change. Choose **Português** for five puzzles written for Brazilian Portuguese.
+
+Finishing **Two Shores** and each of the six original story chapters opens five **Night prints** in the English gallery. These versions turn the board on its side. Pick up a strip to see its paths. Only crossings and anchors keep their letters until you finish. The regular gallery is always open.
+
+<p align="center">
+  <img src="previews/Nested.jpg" width="31%" alt="EAR placed inside HEART">
+  <img src="previews/Night-prints.jpg" width="31%" alt="A palindrome across a horizontal crease in a Night print">
+  <img src="previews/Stone-square.jpg" width="31%" alt="A completed five-by-five square">
+</p>
+
+Choose **Poster** on a solved page to save the arrangement and its line as a PNG. The download icon does the same in Two Shores, Echo, Looking Glass, Six Words and Borrowed Light.
+
+## Tideglass
+
+Open the book and choose **Tideglass**. On each of the 18 windows, paint the petals above the board and use every piece. Drag one shape onto another or tap the pair in sequence. Hold over a piece to preview a mix. Every pigment has a distinct shape and pattern. The **?** button shows the recipes.
+
+- Mix blue and yellow to make green. A prism splits a blend back into two pigments.
+- A thread pulls two pieces together. Leave room for the far end. Glass wakes when you paint its small symbol.
+- A pearl copies the color it touches. A black cross takes one piece away without painting.
+
+<p align="center"><img src="previews/Tideglass.jpg" width="31%" alt="The last window with a prism, a thread and four pieces under glass"></p>
+
+In **Workshop**, tap a shape and a spot to paint. Drag pieces to rearrange them. Choose a pigment and **+ Petal** to add a goal, or tap a goal to remove it. **Test & share** lets you play the window. Solve it to get a code offline or a link on a hosted copy. Paste either into **Play a shared window**. The code includes your moves so the game can check the solution locally.
+
+## Daily garden
+
+Choose **Daily garden** in the book. Each local date has an English word puzzle and a Tideglass window drawn from the handcrafted sets. Sunday rotates through the seven word mechanics. Each finish colors four petals on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
 
 ## Echo
 
@@ -134,7 +168,7 @@ Daily share pictures hide the letters by default. On a hosted copy, a shared puz
 
 ## Make a puzzle
 
-Open **Levels → Create** in the original story. Try a message like _Meet me by the old oak tree._ Choose **Make puzzle**, tap the words you want to use, and try **Arrange** to see different crossings. **Play** tests the puzzle. **Save** keeps it in **My puzzles**.
+Choose **Send a puzzle** in the book or **Levels → Create** in the original story. Try a message like _Meet me by the old oak tree._ Choose **Make puzzle**, tap the words you want to use, and try **Arrange** to see different crossings. **Play** tests the puzzle. **Save** keeps it in **My puzzles**.
 
 - **Offline** — Download a `.wordtide` file from **My puzzles**. A friend can open it with **Import & play**. Try the included [Night sky puzzle](previews/Night-sky.wordtide).
 - **On a hosted copy** — **Copy link** or **Share** gives a friend a playable snapshot. Anyone with the link can read the encoded message. Later edits won’t change a link you’ve sent.

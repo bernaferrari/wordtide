@@ -8,7 +8,7 @@ import { Anchor, Link2 } from 'lucide-react'
 import { Contour } from './Contour'
 import type { Level, Placement, Pos } from './game/types'
 import { analyze, cells, samePlacement, slotsFor, visibleSlots } from './game/rules'
-import { keyOf, nudge, sameCell, turn } from './game/movement'
+import { shiftGroup, keyOf, nudge, sameCell, turn } from './game/movement'
 import type { Move } from './game/movement'
 import { playSound } from './audio'
 import { captureTurn, finishTurn } from './motion'
@@ -66,6 +66,8 @@ export function Board({
   const gesture = useRef<
     | (Gesture & {
         frame: ReturnType<typeof dragFrame<Drag>>
+        cluster?: number[]
+        timer?: number
         preview?: Drag
         painted?: Drag
         snap?: { drop: Drag; x: number; y: number; time: number }
@@ -78,6 +80,7 @@ export function Board({
   const { won, crossings, groups } = analyze(level, board)
 
   function stop() {
+    clearTimeout(gesture.current?.timer)
     gesture.current?.frame.cancel()
     gesture.current = null
     setHeld(null)
@@ -223,6 +226,19 @@ export function Board({
       swaps,
       dragging: false,
     }
+    const current = gesture.current
+    const cluster = groups.find(g => g.includes(index))!
+    if (!editing && cluster.length > 1 && !cluster.some(j => level.fixed.includes(j))) {
+      current.timer = window.setTimeout(
+        () => {
+          if (gesture.current !== current || current.dragging) return
+          current.cluster = cluster
+          setHeld({ index, from: board[index], targets: [], exchanges: [], level, guided: false, cluster, board })
+          playSound('pick')
+        },
+        e.shiftKey ? 0 : 350,
+      )
+    }
     // Only mark exchanges in visible puzzle slots. Loose words can still
     // trade places without lighting up the entire tray.
     const visible = visibleSlots(level, board)
@@ -261,7 +277,20 @@ export function Board({
     if (!active.dragging) {
       if (Math.hypot(e.clientX - active.x, e.clientY - active.y) < 5) return
       active.dragging = true
-      playSound('pick')
+      if (!active.cluster) playSound('pick')
+    }
+    if (active.cluster) {
+      const from = board[active.index]
+      const position = {
+        ...from,
+        x: from.x + (e.clientX - active.x) / active.size,
+        y: from.y + (e.clientY - active.y) / active.size,
+      }
+      const target = { ...from, x: Math.round(position.x), y: Math.round(position.y) }
+      const valid = !!shiftGroup(level, board, active.index, target)
+      active.preview = { index: active.index, position, target, valid, snapped: false }
+      active.frame.request(active.preview)
+      return
     }
     const preview = getDrag(active, e, level, board)
     // Preserve snap history even between paints and on a same-frame lift.
@@ -276,6 +305,14 @@ export function Board({
   function release(e: globalThis.PointerEvent) {
     const active = gesture.current
     if (!active || active.pointer !== e.pointerId) return
+    if (active.cluster) {
+      if (!blocked) move(e)
+      stop()
+      const drag = active.preview
+      if (!blocked && drag?.valid && !samePlacement(board[active.index], drag.target))
+        onMove({ index: active.index, to: drag.target, cluster: true })
+      return
+    }
     stop()
     if (blocked) return
     const { index } = active
@@ -351,6 +388,12 @@ export function Board({
     const delta = directions[e.key]
     if (delta) {
       e.preventDefault()
+      if (e.shiftKey && !editing) {
+        const p = board[index],
+          to = { ...p, x: p.x + delta[0], y: p.y + delta[1] }
+        if (shiftGroup(level, board, index, to)) onMove({ index, to, cluster: true })
+        return
+      }
       const to = nudge(level, board, index, ...delta)
       if (to) onMove({ index, to })
       else playSound('error')
@@ -362,8 +405,17 @@ export function Board({
   const stars = starPoints && new Set(starPoints.map(keyOf))
   const paired = held && partner(level, held.index, board[held.index])
   const occupied =
-    stars && new Set(tiles.flatMap((word, i) => (i === held?.index || paired?.index === i ? [] : word.map(keyOf))))
-  const movingCells = held ? [...tiles[held.index], ...(paired ? tiles[paired.index] : [])] : []
+    stars &&
+    new Set(
+      tiles.flatMap((word, i) =>
+        i === held?.index || paired?.index === i || held?.cluster?.includes(i) ? [] : word.map(keyOf),
+      ),
+    )
+  const movingCells = held?.cluster
+    ? held.cluster.flatMap(j => tiles[j])
+    : held
+      ? [...tiles[held.index], ...(paired ? tiles[paired.index] : [])]
+      : []
   const pair = level.linked ?? design?.linked
   const pivot = pair && tiles[pair[0]].find(p => tiles[pair[1]].some(c => sameCell(p, c)))
   const crossed = new Set(crossings.filter(p => !movingCells.some(q => sameCell(p, q))).map(keyOf))
@@ -418,7 +470,7 @@ export function Board({
         {board.map((from, index) => {
           const word = level.words[index]
           const pinned = level.fixed.includes(index)
-          const moving = held && (held.index === index || paired?.index === index)
+          const moving = held && (held.cluster?.includes(index) || held.index === index || paired?.index === index)
           const suggested = exchange
             ? exchange.index === index || exchange.swap === index
             : outline?.index === index || otherHint?.index === index
@@ -438,6 +490,7 @@ export function Board({
             pinned && 'fixed',
             first === index && 'exchangeable',
             moving && 'held',
+            moving && held?.cluster && 'group-grab',
             held?.exchanges.includes(index) && 'exchangeable',
             !hint && guide?.index === index && 'guided',
             guidance?.whole && guidance.index === index && 'whole',

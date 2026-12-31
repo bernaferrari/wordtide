@@ -1,0 +1,23 @@
+.rewind-track {
+  position: fixed;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  background: #1a2037;
+  color: white;
+  box-shadow: 0 4px 24px #0003;
+  z-index: 1000;
+  width: min(245px, 80vw);
+  padding: 10px 18px;
+  text-align: center;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.rewind-track i {
+  display: block;
+  margin: 6px 0 0 auto;
+  height: 4px;
+  border-radius: 3px;
+  background: #ffcc83;
+}

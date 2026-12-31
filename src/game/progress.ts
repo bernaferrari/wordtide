@@ -336,7 +336,8 @@ type Action =
   | { type: 'unseal'; sea: number }
   | { type: 'open'; id: number }
   | { type: 'move'; board: Placement[] }
-  | { type: 'undo' | 'sound' | 'still' | 'other' | 'replay' | 'another' }
+  | { type: 'undo'; steps?: number }
+  | { type: 'sound' | 'still' | 'other' | 'replay' | 'another' }
 
 export function progressReducer(state: Progress, action: Action): Progress {
   const id = state.current
@@ -399,7 +400,11 @@ export function progressReducer(state: Progress, action: Action): Progress {
       return { ...state, games }
     case 'undo':
       if (!history.length) return state
-      games[id] = { ...games[id], board: history[history.length - 1], history: history.slice(0, -1) }
+      games[id] = {
+        ...games[id],
+        board: history[history.length - (action.steps ?? 1)],
+        history: history.slice(0, -(action.steps ?? 1)),
+      }
       return { ...state, games }
   }
 }

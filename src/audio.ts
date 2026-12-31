@@ -10,6 +10,40 @@ let interacted = false
 let suspendTimer: number | undefined
 const voices = new Set<OscillatorNode>()
 
+// These pages use the same mixer and gesture policy, with a sustained
+// tonic and fifth under the notes played by the player's hands.
+const live =
+  typeof location !== 'undefined' &&
+  ['curiosities', 'glass', 'garden'].some(k => new URLSearchParams(location.search).has(k))
+let step = 0
+function pad({ context, music }: Mixer) {
+  for (const hz of [130.81, 196, 261.63, 392.4]) {
+    const voice = context.createOscillator(),
+      gain = context.createGain()
+    const breath = context.createOscillator(),
+      depth = context.createGain()
+    voice.frequency.value = hz
+    gain.gain.value = 0
+    gain.gain.linearRampToValueAtTime(0.018, context.currentTime + 2)
+    breath.frequency.value = hz / 3400
+    depth.gain.value = 0.006
+    breath.connect(depth).connect(gain.gain)
+    voice.connect(gain).connect(music)
+    breath.start()
+    voice.start()
+  }
+}
+function chime(bus: Mixer, done: boolean) {
+  const scale = [261.63, 293.66, 329.63, 392, 440, 523.25]
+  const pitch = scale[step++ % scale.length]
+  bubble(bus, pitch, pitch, 1.32, 0.058)
+  bubble(bus, pitch * 2, pitch * 2, 0.72, 0.015)
+  if (done) {
+    step = 0
+    for (const [i, n] of [0, 3, 5].entries()) bubble(bus, scale[n], scale[n], 2, 0.04, 0.11 + i * 0.115)
+  }
+}
+
 const tracks = ['./audio/saltglass.mp3', './audio/kite.mp3', './audio/ember.mp3']
 const lastTrack = 'letterdrift.last-track'
 let previous = -1
@@ -37,7 +71,7 @@ function pickTrack() {
 // decode the next piece as the current one approaches its closing phrase.
 function scheduleMusic() {
   window.clearTimeout(musicTimer)
-  if (!mixer || preparing || !enabled || !musicGain || document.hidden) return
+  if (live || !mixer || preparing || !enabled || !musicGain || document.hidden) return
   const wait = nextStart - mixer.context.currentTime - 12
   if (wait > 0.05) {
     musicTimer = window.setTimeout(scheduleMusic, wait * 1000)
@@ -124,6 +158,7 @@ export function initAudio(): void {
       return node
     }
     mixer = { context, output, music: bus(musicGain), effects: bus(effectsGain) }
+    if (live) pad(mixer)
   } catch {
     return // Audio may be unavailable in a restricted browser.
   }
@@ -186,6 +221,13 @@ function bubble({ context, effects }: Mixer, from: number, to: number, duration:
 export function playSound(event: Cue): void {
   if (!enabled || !effectsGain || document.hidden || !mixer) return
   const bus = mixer
+  if (event === 'match' || event === 'win') {
+    if (navigator.maxTouchPoints > 0) navigator.vibrate?.(event === 'match' ? 7 : 14)
+    if (live) {
+      chime(bus, event === 'win')
+      return
+    }
+  }
   switch (event) {
     case 'tap':
       bubble(bus, 440, 315, 0.08, 0.055)

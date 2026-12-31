@@ -1,3 +1,6 @@
+import { printBoard } from '../gallery/poster'
+import { GalleryLinks } from '../gallery/Gallery'
+import { Rewind } from '../Rewind'
 import { EchoBoard } from './EchoBoard'
 import { echo, eco, mirror, espelho } from './echoStory'
 import { echoHint, echoMove, inspectEcho, readBack } from './echo'
@@ -11,6 +14,7 @@ import {
   ChevronRight,
   CircleHelp,
   Feather,
+  Download,
   Lightbulb,
   Palette,
   RotateCcw,
@@ -247,6 +251,12 @@ export function Shores() {
     if (result.won && !won && document.activeElement?.matches(':focus-visible'))
       requestAnimationFrame(() => nextButton.current?.focus({ preventScroll: true }))
   }
+  const [rewind, setRewind] = useState(0)
+  function seek(steps: number) {
+    if (!history.at(-steps)) return
+    update({ ...game, board: history.at(-steps)!, history: history.slice(0, -steps) })
+    playSound('undo')
+  }
   function undo() {
     if (hint) {
       clear()
@@ -360,6 +370,25 @@ export function Shores() {
           </button>
         </div>
         <div>
+          {won && !bible && (
+            <button
+              aria-label={pt ? 'Salvar pôster' : 'Save poster'}
+              onClick={() => {
+                const solved = reflected?.positions ?? board
+                const echoes = reflected?.rack ?? rack
+                if (!echoes) return printBoard(title, reading, words, solved)
+                const live = inspectEcho(echoes, solved)
+                const anchor = echoes.anchor
+                printBoard(
+                  title,
+                  reading,
+                  [...echoes.sources, ...live.echoes, ...(anchor ? [anchor.word] : [])],
+                  [...solved, ...(anchor ? [anchor.at] : [])],
+                )
+              }}>
+              <Download />
+            </button>
+          )}
           <button
             aria-label={prefs.muted ? t.sound : t.mute}
             onClick={() => {
@@ -391,24 +420,24 @@ export function Shores() {
         {rack ? (
           <EchoBoard
             echo={reflected?.rack ?? rack}
-            board={reflected?.positions ?? board}
+            board={rewind ? (history.at(-rewind) ?? board) : (reflected?.positions ?? board)}
             hint={hint}
             pt={pt}
-            blocked={!!menu || won}
+            blocked={!!rewind || !!menu || won}
             onMove={move}
             clear={clear}
           />
         ) : (
           <Board
             ref={grid}
-            board={board}
+            board={rewind ? (history.at(-rewind) ?? board) : board}
             level={level}
             guide={guided}
             marks={marks}
             allowSwapKey={lanterns || orchard}
             keepColors={orchard}
             hint={hint}
-            blocked={!!menu || (won && !canSwap)}
+            blocked={!!rewind || !!menu || (won && !canSwap)}
             editing={canSwap}
             onBoardPress={clear}
             onMessage={setNotice}
@@ -476,9 +505,16 @@ export function Shores() {
               {cue()}
             </p>
             <div className="sh-buttons">
-              <button aria-label={t.undo} title={t.undo} disabled={!history.length && !hint} onClick={undo}>
+              <Rewind
+                label={t.undo}
+                count={hint ? 0 : history.length}
+                pt={pt}
+                onSeek={seek}
+                preview={setRewind}
+                onUndo={undo}
+                disabled={!history.length && !hint}>
                 <Undo2 />
-              </button>
+              </Rewind>
               <button aria-label={t.reset} title={t.reset} disabled={initial && !hint} onClick={reset}>
                 <RotateCcw />
               </button>
@@ -535,6 +571,15 @@ export function Shores() {
               <p>{instruction}</p>
               {(lanterns || orchard) && <p>{t.lightKeys}</p>}
               <p>{rack ? t.echoKeys : t.keys}</p>
+              <p>
+                {pt
+                  ? 'Segure Desfazer e deslize para a esquerda para voltar várias jogadas.'
+                  : 'Hold Undo and slide left to rewind several moves.'}{' '}
+                {!rack &&
+                  (pt
+                    ? 'Segure uma palavra para mover todas as palavras ligadas sem âncoras.'
+                    : 'Hold a word to drag its whole connected group, unless anchored. Use Shift and the arrow keys on a keyboard.')}
+              </p>
               <div className="sh-links">
                 <button onClick={() => setPrefs({ ...prefs, still: !prefs.still })}>
                   {t.motion}
@@ -561,6 +606,7 @@ export function Shores() {
                       {story.title}
                     </a>
                   ))}
+                <GalleryLinks pt={pt} />
               </div>
               {collection()}
               <div className="sh-list">
@@ -582,6 +628,10 @@ export function Shores() {
                 <a href={address(current.route, !pt)} lang={pt ? 'en' : 'pt-BR'}>
                   {pt ? 'English' : 'Português'}
                   <ArrowLeftRight />
+                </a>
+                <a href="?classic&create">
+                  {pt ? 'Criar em inglês' : 'Send a puzzle'}
+                  <Feather />
                 </a>
                 <a href="?classic">
                   {t.classic}
@@ -609,6 +659,13 @@ export function Shores() {
               {collection()}
               {!bible && all && (
                 <div className="sh-volumes">
+                  {book.id === 'brothers' && (
+                    <a href={pt ? '?curiosities&lang=pt' : '?curiosities=1&night'}>
+                      <Sparkles />
+                      {pt ? 'Curiosidades' : 'Night prints'}
+                      <ArrowRight />
+                    </a>
+                  )}
                   <a href={address(lanterns ? 'six' : volume === 'echo' ? 'mirror' : 'echo')}>
                     <Sparkles />
                     {lanterns

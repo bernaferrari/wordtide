@@ -19,6 +19,10 @@ Open the URL printed by Vite. To try a different mode, append one of these suffi
 
 | Suffix                       | Opens                                                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `?curiosities`               | English word gallery. Add `&lang=pt` for the Portuguese set, or use `?curiosities=6` for the first reversal.                 |
+| `?glass`, `?glass=edit`      | Tideglass windows and Workshop                                                                                               |
+| `?garden`                    | Local calendar. Add `&date=YYYY-MM-DD` to select an earlier day.                                                             |
+| `?classic&create`            | Message puzzle composer                                                                                                      |
 | `?voyage`                    | 480-stage campaign using the last topic and language played                                                                  |
 | `?voyage&topic=city&lang=pt` | The same campaign with city words in Brazilian Portuguese. Other topics are `coast` and `forest`. Use `lang=en` for English. |
 | `?cut`                       | The director’s cut, 12 puzzles across three chapters                                                                         |
@@ -232,6 +236,14 @@ The first Monday is December 21, 2026. The calendar converts the player’s loca
 5. Keep published page order stable. If a revision changes pieces or positions, update [bookRevisions](../src/game/progress.ts) so returning players keep their journal and compatible boards. Run `npm test`, `npm run portable`, and `npm run test:books`.
 
 The [Bible boards](../scripts/bible-boards.ts) have independently authored layouts with the same minimum move counts in both languages. Level 32 has three outlines and six solutions. On levels 30, 37, and 45, the single-word route requires setting a word aside. Level 47 uses eight pieces, and both finales accept multiple solutions. Review the [scripture credits](../README.md#scripture-credits) and quotation checks whenever changing the text or distributing a subset of the game.
+
+## Gallery
+
+A word study in [words.ts](../src/gallery/words.ts) specifies a path for each strip. The capital in each crossing word marks its pivot and the leading digit names its position on the main word, starting at zero. A slash separates the two faces of a reversible strip. The first face is the authored solution. The validator checks shared letters and unique slots for any arrangement. A night print transposes both paths, the pins and the fold.
+
+In [glass.ts](../src/gallery/glass.ts), a piece has a pigment, a two-digit cell from 00 to 24 and an optional thread marker or glass release color. The same transition function drives drag previews, play and solution verification. Workshop codes include the opening window, goals and a completed path. Opening a code replays that path before offering the unsolved window. No publishing service or login is needed.
+
+Run `npm test` for the word checks, calendar rotation and color solver. Run `npm run portable` and then `npm run test:gallery` for the offline Chrome tests. Set `GAME_URL` to the development server to exercise that build instead.
 
 ## Browser tests
 

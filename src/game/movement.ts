@@ -1,10 +1,11 @@
 import { placed, playRows } from './pieces.ts'
-import { canPlace, cells, samePlacement, slotMoves, swapped } from './rules.ts'
+import { analyze, canPlace, cells, samePlacement, slotMoves, swapped } from './rules.ts'
 import type { Level, Placement, Pos } from './types.ts'
 
-export type Move = { index: number; to: Placement; swap?: number }
+export type Move = { index: number; to: Placement; swap?: number; cluster?: boolean }
 
-export function applyMove(level: Level, board: Placement[], { index, to, swap }: Move) {
+export function applyMove(level: Level, board: Placement[], { index, to, swap, cluster }: Move) {
+  if (cluster) return shiftGroup(level, board, index, to)
   if (swap !== undefined) {
     if (board[swap] && samePlacement(to, board[swap])) return swapped(level, board, index, swap)
     return
@@ -73,4 +74,16 @@ export function nudge(level: Level, board: Placement[], index: number, dx: numbe
     if (canPlace(level, board, index, next)) return next
   }
   return null
+}
+
+// A connected assembly translates rigidly, including any linked pair.
+// Recompute the group at commit time, never trust stale preview indices.
+export function shiftGroup(level: Level, board: Placement[], index: number, to: Placement) {
+  const group = analyze(level, board).groups.find(set => set.includes(index))
+  if (!group || group.length < 2 || group.some(j => level.fixed.includes(j)) || to.vertical !== board[index].vertical)
+    return
+  const next = board.map((p, j) =>
+    group.includes(j) ? { ...p, x: p.x + to.x - board[index].x, y: p.y + to.y - board[index].y } : p,
+  )
+  if (group.every(j => canPlace(level, next, j, next[j]))) return next
 }

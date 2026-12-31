@@ -416,6 +416,11 @@ export function Victory({
               Open unsent letter
             </button>
           )}
+          {levels === story && allInChapter && (
+            <a className="bonus-open night-prints" href={'?curiosities=' + ((chapter + 1) * 5 + 1) + '&night'}>
+              Night prints
+            </a>
+          )}
           {finished && <VoyageLink />}
         </div>
       )}

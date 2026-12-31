@@ -1,3 +1,5 @@
+import { spring } from './spring'
+import { Gallery } from './gallery/Gallery'
 import { voyage, inPortuguese } from './voyage'
 import { book } from './books'
 import { StrictMode } from 'react'
@@ -12,6 +14,7 @@ import './variations.css'
 import './studio.css'
 import { Shores } from './shores/Shores'
 
+document.documentElement.style.setProperty('--spring', spring)
 if (voyage) {
   document.documentElement.lang = inPortuguese ? 'pt-BR' : 'en'
   document.title = (inPortuguese ? 'Viagem' : 'Voyage') + ' · Wordtide'
@@ -22,6 +25,7 @@ if (book) {
 }
 
 const query = new URLSearchParams(window.location.search)
+const gallery = ['glass', 'curiosities', 'garden'].some(k => query.has(k))
 const still = query.has('still')
 function opening() {
   if (query.has('shores')) return true
@@ -40,5 +44,5 @@ try {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>{still ? <Still /> : shores ? <Shores /> : <App />}</StrictMode>,
+  <StrictMode>{gallery ? <Gallery /> : still ? <Still /> : shores ? <Shores /> : <App />}</StrictMode>,
 )

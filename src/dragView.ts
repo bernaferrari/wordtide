@@ -10,6 +10,8 @@ export type Pickup = Pick<Gesture, 'index' | 'targets'> & {
   level: Level
   guided: boolean
   from: Placement
+  cluster?: number[]
+  board?: Placement[]
   exchanges: number[]
 }
 
@@ -19,7 +21,7 @@ export function translate({ x, y }: Pos) {
 
 // React owns the resting layout. Paint temporary placements and marks
 // between pickup and release without rerendering the board.
-export function dragView(grid: HTMLElement, { level, index, from, targets, guided }: Pickup) {
+export function dragView(grid: HTMLElement, { level, index, from, targets, guided, board }: Pickup) {
   const strips = Array.from(grid.querySelectorAll<HTMLElement>('.word.held'), word => ({
     word,
     main: Number(word.dataset.wordIndex) === index,
@@ -90,14 +92,17 @@ export function dragView(grid: HTMLElement, { level, index, from, targets, guide
     const other = partner(level, index, target)
     let n = 0
     for (const { word, tiles, main } of strips) {
-      const p = main ? position : pair!.to
+      const base = board?.[Number(word.dataset.wordIndex)]
+      const relative = (v: Placement) =>
+        base ? { ...base, x: base.x + v.x - from.x, y: base.y + v.y - from.y } : undefined
+      const p = main ? position : (relative(position) ?? pair!.to)
       word.style.transform = translate(p)
       if (!changed) continue
       if (!previous) word.classList.add('moving')
       word.classList.toggle('vertical', p.vertical)
       word.classList.toggle('snapped', snapped)
       word.classList.toggle('invalid', !valid)
-      const to = main ? target : other!.to
+      const to = main ? target : (relative(target) ?? other!.to)
       for (const [i, tile] of tiles.entries()) {
         const cell = { x: to.x + (to.vertical ? 0 : i), y: to.y + (to.vertical ? i : 0) }
         const outline = outlines[n++]

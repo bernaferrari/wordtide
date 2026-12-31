@@ -444,6 +444,12 @@ export function LevelMenu({
             {page === chapters.length - 1 ? todayLabel : 'This week'}
           </button>
         )}
+        {daily && (
+          <a className="free-play" href="?garden">
+            <CalendarDays />
+            {today % 7 === 6 ? 'Sunday curiosity' : 'Daily garden'}
+          </a>
+        )}
         {!daily && <VoyageLink />}
         {!daily && !book && (
           <a className="free-play daily-link" href="?daily">

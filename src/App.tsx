@@ -1,3 +1,4 @@
+import { Rewind } from './Rewind'
 import { useVoyageTime } from './voyage/time'
 import { unsent } from './game/unsent'
 import { VoyageMap, VoyageHeading, VoyageResult, voyagePrompt } from './voyage/Voyage'
@@ -94,7 +95,11 @@ function App() {
   const { won } = result
   const [revealing, setRevealing] = useState(false)
   const [modal, setModal] = useState<Modal | null>(
-    voyage && !custom && !progress.solved.length && !progress.games[current] ? 'levels' : null,
+    !custom && new URLSearchParams(location.search).has('create')
+      ? 'studio'
+      : voyage && !custom && !progress.solved.length && !progress.games[current]
+        ? 'levels'
+        : null,
   )
   const [pulse, setPulse] = useState<LightPulse | null>(null)
   const boardArea = useRef<HTMLDivElement>(null)
@@ -325,6 +330,14 @@ function App() {
     }
   }
 
+  const [rewind, setRewind] = useState(0)
+  function seek(steps: number) {
+    if (!history.at(-steps)) return
+    clear()
+    if (custom) updateCustom({ ...custom, board: history.at(-steps)!, history: history.slice(0, -steps) })
+    else dispatch({ type: 'undo', steps })
+    playSound('undo')
+  }
   function undo() {
     if (!history.length && !hint) return
     clear()
@@ -596,13 +609,13 @@ function App() {
           ref={boardArea}
           key={deal}
           level={level}
-          board={board}
+          board={rewind ? (history.at(-rewind) ?? board) : board}
           hint={hint?.step === 'preview' ? hint.move : null}
           guide={hint?.step === 'focus' ? hint.clue.focus : guide}
           onMove={move}
           onBoardPress={won ? () => open('win') : clear}
           onMessage={message}
-          blocked={!!modal || won}
+          blocked={!!rewind || !!modal || won}
         />
         <div className="under-board" inert={revealing}>
           <div className={'guidance' + (hint || notice ? ' active' : '')} aria-live="polite">
@@ -646,15 +659,18 @@ function App() {
               <span className="round">{preview ? <PenLine /> : <LayoutGrid />}</span>
               {preview && <span className="action-label">{menuLabel}</span>}
             </button>
-            <button
-              onClick={undo}
-              title={undoLabel}
-              aria-label={undoLabel}
+            <Rewind
+              count={hint ? 0 : history.length}
+              pt={portuguese}
+              onSeek={seek}
+              preview={setRewind}
+              onUndo={undo}
+              label={undoLabel}
               className="undo-action"
               disabled={!history.length && !hint}>
               <span className="round">{hint ? <X /> : <Undo2 />}</span>
               {hint && <span className="action-label">{undoLabel}</span>}
-            </button>
+            </Rewind>
             <button
               onClick={reset}
               className="reset-action"
