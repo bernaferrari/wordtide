@@ -1,8 +1,10 @@
 # Wordtide
 
+[![Wordtide — A crossword journey](public/wordtide-social.jpg)](https://wordtide-gamma.vercel.app/)
+
 A paper boat carries a folded map. A red thread leads across the water. Follow them home through **40 crosswords in eight chapters**. Each puzzle adds one line to a letter. The first letters hide a message of their own.
 
-**[Play offline](#play-offline)** · [How to play](#how-to-play) · [Homecoming](#homecoming) · [Daily garden](#daily-garden) · [Two Shores](#two-shores) · [Voyage](#voyage) · [Collections](#collections) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
+**[Play online](https://wordtide-gamma.vercel.app/)** · [Play offline](#play-offline) · [How to play](#how-to-play) · [Homecoming](#homecoming) · [Daily garden](#daily-garden) · [Two Shores](#two-shores) · [Voyage](#voyage) · [Collections](#collections) · [Make a puzzle](#make-a-puzzle) · [Development](docs/development.md)
 
 <p align="center">
   <img src="previews/Curiosities.jpg" width="31%" alt="A paper boat above the illustrated chapter map">

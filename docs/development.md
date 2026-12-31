@@ -6,7 +6,7 @@ Wordtide uses React and Vite. The app, puzzle generators, offline builder, and b
 
 ## Start a checkout
 
-Use Node.js 24 and npm. If you have access to this private repository, clone it with the GitHub CLI or your usual Git client.
+Use Node.js 24 and npm. Clone the repository with the GitHub CLI or your usual Git client.
 
 ```sh
 gh repo clone bernaferrari/wordtide
