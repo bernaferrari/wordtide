@@ -207,9 +207,75 @@ try {
     const letters = await Promise.all(path.map(k => cell(k).textContent()))
     assert.equal(letters.join(''), 'AREA')
   }
+  // With AREA and DART down, REAR has just one legal row and column.
+  // Enter through the R on DART, then brush the edge in both directions.
+  const dart = page.locator('[data-strip="3"]')
+  const rear = page.locator('[data-strip="2"]')
+  await touch('touchStart', await center(dart))
+  await touch('touchMove', await center(cell(15)))
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  const shared = await center(cell(14))
+  const correct = await center(cell(10))
+  const pitch = shared.y - correct.y
+  const rearDock = await center(rear)
+  // Chromium coalesces real touch input even while the animation clock
+  // is paused. Wait for the sample before advancing the spring.
+  async function dragRear(point: { x: number; y: number }) {
+    await page.evaluate(() => {
+      document.addEventListener(
+        'pointermove',
+        () => {
+          document.documentElement.dataset.moved = 'yes'
+        },
+        { once: true },
+      )
+      delete document.documentElement.dataset.moved
+    })
+    await touch('touchMove', point)
+    await page.locator('html[data-moved]').waitFor({ state: 'attached' })
+  }
+  await touch('touchStart', rearDock)
+  await dragRear(shared)
+  for (let i = 0; i < 16; i++) {
+    await page.clock.runFor(16)
+    const pos = await center(reflection)
+    assert(Math.abs(pos.x - shared.x) < 1, 'The reflection should enter on the matching R')
+    assert(Math.abs(pos.y - (correct.y - pitch / 2)) < 1, 'Keep the column inside the board')
+  }
+  for (const [dx, dy] of [
+    [0, 0.9],
+    [0, 0.83],
+    [0, 0.6],
+    [0.6, 0.7],
+    [1, 1],
+    [1, 0.8],
+    [0, 0.55],
+    [0, 0.9],
+    [0, 1],
+  ]) {
+    await dragRear({ x: correct.x + dx * pitch, y: correct.y + dy * pitch })
+    await page.clock.runFor(96)
+    assert(Math.abs((await center(glyph)).y - correct.y) < 1, 'REAR must not drift into DART')
+    assert(Math.abs((await center(reflection)).x - shared.x) < 1)
+    assert(await reflection.evaluate(el => Number(el.style.opacity) > 0.95))
+  }
+  await dragRear(rearDock)
+  await page.clock.runFor(360)
+  assert(await reflection.evaluate(el => Number(el.style.opacity) < 0.01), 'Pull away to release the snap')
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  assert.equal(await rear.count(), 1)
+  await touch('touchStart', await center(rear))
+  await dragRear(shared)
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  const row = async (n: number) => (await Promise.all([0, 1, 2, 3].map(k => cell(n * 4 + k).textContent()))).join('')
+  assert.equal(await row(2), 'REAR')
+  assert.equal(await row(3), 'DART')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment and continuous AREA reflection.',
+    'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment, AREA reflection and REAR crossing DART.',
   )
 } finally {
   await browser.close()

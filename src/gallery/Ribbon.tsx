@@ -5,15 +5,17 @@ import type { Study } from './words'
 // Each end cap and each upright letter has a centre in viewport coordinates.
 // One round stroke connects them, even as a word turns a corner.
 type Point = { x: number; y: number }
+type DragPoint = Point & { slide?: number }
 type Pose = { points: Point[]; thickness: number; font: number }
 export type Flight = {
   i: number
   word: string
   origin: Pose
+  originSlot: number
   tracks?: number[]
   anchor: number
-  pointer: Point
-  follow: (point: Point) => void
+  pointer: DragPoint
+  follow: (point: DragPoint) => void
   listen: (wake?: () => void) => void
 }
 
@@ -49,7 +51,7 @@ export function pickup(
   i: number,
   word: string,
   slot: number,
-  pointer: Point,
+  pointer: DragPoint,
   anchor: number,
   tracks?: number[],
 ): Flight | undefined {
@@ -63,6 +65,7 @@ export function pickup(
     i,
     word,
     origin,
+    originSlot: slot,
     tracks,
     anchor,
     get pointer() {
@@ -135,7 +138,16 @@ function spring(value: number, velocity: number, target: number, speed: number, 
   ]
 }
 
-function start(pose: Pose) {
+// Keep the reflected strip on the grid. It follows the same spring as
+// the row between slots, but never follows the pickup arc from the drawer.
+function reflection(s: Study, slot: number, vertical: boolean) {
+  const first = s.slots[slot].path[0]
+  const x = first % s.width,
+    y = Math.floor(first / s.width)
+  return { line: vertical ? x : y, start: vertical ? y : x, velocity: 0, opacity: 1, fade: 0 }
+}
+
+function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
   return {
     points: pose.points.map(p => ({ ...p, vx: 0, vy: 0 })),
     thickness: pose.thickness,
@@ -145,6 +157,7 @@ function start(pose: Pose) {
     time: 0,
     blend: 0,
     slot: -1,
+    mirror,
   }
 }
 
@@ -176,7 +189,11 @@ export function Ribbon({
     const gradient = el.querySelector('linearGradient')!
     const glyphs = el.querySelectorAll<HTMLSpanElement>(':scope > span')
     const reflected = el.querySelectorAll<HTMLElement>('.cg-reflection i')
-    const state = (motion.current ??= start(flight.origin))
+    const state = (motion.current ??= start(
+      flight.origin,
+      square && flight.originSlot >= 0 ? reflection(study, flight.originSlot, vertical) : undefined,
+    ))
+    const destination = square && slot >= 0 ? reflection(study, slot, vertical) : undefined
     const free = held && slot < 0
     const button = field.querySelector<HTMLElement>('[data-strip="' + flight.i + '"]')
     let frame = 0
@@ -191,26 +208,18 @@ export function Ribbon({
         const p = state.points[k + 1]
         glyph.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) scale(' + state.font / 40 + ')'
       })
-      // Reflect the actual moving strip across the square's diagonal.
-      // Never replace it with a new column on each row boundary.
-      if (echo.current) {
+      const mirror = state.mirror
+      if (echo.current && mirror) {
         const box = grid.getBoundingClientRect()
         const unit = box.width / study.width
-        const first = state.points[1]
-        const x = box.left + first.y - box.top
-        const y = box.top + first.x - box.left
-        const edge = Math.min(x - box.left, box.right - x, y - box.top, box.bottom - y)
-        // A compact strip being carried off the board has no reflection.
-        const spread = Math.hypot(state.points[2].x - first.x, state.points[2].y - first.y)
-        const amount =
-          Math.min(1, Math.max(0, (edge / unit) * 2)) * Math.min(1, Math.max(0, (spread / unit - 0.65) / 0.3))
+        const x = box.left + ((vertical ? mirror.start : mirror.line) + 0.5) * unit
+        const y = box.top + ((vertical ? mirror.line : mirror.start) + 0.5) * unit
         echo.current.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + unit / 40 + ')'
-        echo.current.style.opacity = String(amount)
-        // Fade a reflected glyph before the moving strip would cut it in half.
-        const crossing = (vertical ? x - box.left : y - box.top) / unit - 0.5
-        const index = (vertical ? y - box.top : x - box.left) / unit - 0.5
+        echo.current.style.opacity = String(mirror.opacity)
+        const first = state.points[1]
+        const crossing = (vertical ? first.x - box.left : first.y - box.top) / unit - 0.5
         reflected.forEach((letter, k) => {
-          const distance = Math.abs(index - (crossing + k))
+          const distance = Math.abs(crossing - (mirror.start + k))
           letter.style.opacity = String(Math.min(1, Math.max(0, (distance - 0.52) / 0.3)))
         })
       }
@@ -234,20 +243,25 @@ export function Ribbon({
       const goal =
         sliding ??
         (free ? carried(flight) : slot >= 0 ? board(study, slot, grid.getBoundingClientRect()) : dock(button!))
-      if (square && held && slot >= 0) {
-        // Pull gently toward the centre of each row, with a continuous
-        // handoff at its edge. A reflected hit still snaps to its own row.
-        const axis = vertical ? 'x' : 'y'
-        const delta = (flight.pointer[axis] - goal.points[0][axis]) / goal.thickness
-        if (Math.abs(delta) <= 0.87) {
-          const t = Math.max(-0.5, Math.min(0.5, delta))
-          const shift = (t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)) * goal.thickness
-          goal.points = goal.points.map(p => ({ ...p, [axis]: p[axis] + shift }))
-        }
-      }
       let error = 0
       const speed =
         square && held && !free ? 62 : sliding ? 50 : free ? Math.min(114, 48 + Math.max(0, now - changed) * 0.8) : 36
+      if (destination) {
+        const axis = vertical ? 'x' : 'y'
+        const t = held ? Math.max(-0.5, Math.min(0.5, flight.pointer.slide ?? 0)) : 0
+        const shift = t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)
+        if (shift) goal.points = goal.points.map(p => ({ ...p, [axis]: p[axis] + shift * goal.thickness }))
+        const line = destination.line + shift
+        const m = (state.mirror ??= { ...destination, line, opacity: 0 })
+        ;[m.line, m.velocity] = spring(m.line, m.velocity, line, speed, dt)
+        error = Math.max(error, Math.abs(m.line - line) * goal.thickness)
+      }
+      if (state.mirror) {
+        const m = state.mirror
+        const opacity = destination ? 1 : 0
+        ;[m.opacity, m.fade] = spring(m.opacity, m.fade, opacity, 36, dt)
+        error = Math.max(error, Math.abs(opacity - m.opacity) * 40, Math.abs(m.fade))
+      }
       for (const [k, p] of state.points.entries()) {
         const to = goal.points[k]
         // The ends trail the middle slightly as the strip opens.
@@ -292,7 +306,11 @@ export function Ribbon({
         <div
           ref={echo}
           className="cg-reflection"
-          style={{ background: lights[flight.i % lights.length], flexDirection: vertical ? 'row' : 'column' }}>
+          style={{
+            opacity: 0,
+            background: lights[flight.i % lights.length],
+            flexDirection: vertical ? 'row' : 'column',
+          }}>
           {[...flight.word].map((letter, k) => (
             <i key={k}>{letter}</i>
           ))}

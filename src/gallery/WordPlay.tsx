@@ -45,6 +45,46 @@ type Grab = {
   timer?: number
 }
 
+// A square is two continuous strips. Measure the distance to each strip,
+// so the gaps between letter centres never make a held word fold up.
+function squareAim(s: Study, legal: number[], x: number, y: number, previous?: number) {
+  const vertical = s.slots[0].path[1] === s.width
+  const row = vertical ? x : y
+  const column = vertical ? y : x
+  const line = (j: number) => (vertical ? s.slots[j].path[0] % s.width : Math.floor(s.slots[j].path[0] / s.width))
+  let slot: number | undefined
+  let best = Infinity
+  let slide = 0
+  for (const j of legal) {
+    const path = s.slots[j].path
+    const start = vertical ? Math.floor(path[0] / s.width) : path[0] % s.width
+    const end = start + path.length - 1
+    const axis = line(j)
+    // Once the only possible crossing catches, keep it through a small
+    // overshoot onto its neighbour. Leaving the square still releases it.
+    const inside = row >= -0.5 && column >= -0.5 && row <= s.width - 0.5 && column <= s.width - 0.5
+    const range = j !== previous ? 0.66 : inside && legal.length === 1 ? 1.12 : 0.85
+    const distance = (along: number, across: number) =>
+      Math.hypot(Math.max(start - along, 0, along - end), across - axis)
+    const primary = distance(column, row)
+    const reflected = distance(row, column)
+    if (Math.min(primary, reflected) > range) continue
+    const onRow = primary <= range
+    const score = (onRow ? primary : 1 + reflected) - (j === previous ? 0.06 : 0)
+    if (score >= best) continue
+    best = score
+    slot = j
+    slide = onRow ? row - axis : 0
+  }
+  // Glide only across a shared edge between two playable rows. A blocked
+  // neighbour or a hit on the reflection should hold the exact crossing.
+  if (slot !== undefined && slide) {
+    const neighbour = line(slot) + Math.sign(slide)
+    if (!legal.some(j => line(j) === neighbour)) slide = 0
+  }
+  return { slot, slide }
+}
+
 // Keep each row together when a strip leaves. If three words are above
 // one, move the end nearest the vacancy, avoiding a diagonal across two words.
 function drawerOrder(s: Study, page: Page) {
@@ -366,31 +406,34 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       fly(grab.flight)
       grab.moved = true
     }
-    grab.flight?.follow({ x: e.clientX, y: e.clientY })
     window.clearTimeout(grab.timer)
     const rect = grid.current!.getBoundingClientRect(),
       unit = rect.width / width
     const x = (e.clientX - rect.left) / unit - 0.5,
       y = (e.clientY - rect.top) / unit - 0.5
-    let best = Infinity,
-      target: number | undefined
-    // A square fills its row and its reflection. A column underneath
-    // the pointer must never pull the strip away from a usable row.
-    const square = s.kind === 'square'
-    for (const j of grab.legal!) {
-      const space = s.slots[j]
-      for (const path of [space.path, space.echo ?? []])
-        path.forEach((n, k) => {
-          const dist = Math.hypot((n % width) - x, Math.floor(n / width) - y)
-          const score = square
-            ? dist + (path === space.path ? 0 : 1) - (drag?.slot === j ? 0.06 : 0)
-            : dist + Math.abs(k - grab.offset) * 0.08 + (path === space.path ? 0 : 0.14) - (drag?.slot === j ? 0.1 : 0)
-          if (dist < 0.87 && score < best) {
-            target = j
-            best = score
-          }
-        })
+    let target: number | undefined
+    let slide = 0
+    if (s.kind === 'square') {
+      const aim = squareAim(s, grab.legal!, x, y, drag?.slot)
+      target = aim.slot
+      slide = aim.slide
+    } else {
+      let best = Infinity
+      for (const j of grab.legal!) {
+        const space = s.slots[j]
+        for (const path of [space.path, space.echo ?? []])
+          path.forEach((n, k) => {
+            const dist = Math.hypot((n % width) - x, Math.floor(n / width) - y)
+            const score =
+              dist + Math.abs(k - grab.offset) * 0.08 + (path === space.path ? 0 : 0.14) - (drag?.slot === j ? 0.1 : 0)
+            if (dist < 0.87 && score < best) {
+              target = j
+              best = score
+            }
+          })
+      }
     }
+    grab.flight?.follow({ x: e.clientX, y: e.clientY, slide })
     const tray = drawer.current!.getBoundingClientRect()
     const returning =
       page[grab.i].slot >= 0 &&
