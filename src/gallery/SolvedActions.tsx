@@ -13,9 +13,9 @@ export function SolvedActions({ next, last, pt, onRestart, onPoster }: Props) {
   const save = pt ? 'Salvar' : 'Poster'
   return (
     <footer className="cg-solved-actions">
-      <a className="cg-main" href={next}>
+      <a className="cg-main" data-finish={last || undefined} href={next}>
         {pt ? 'Avançar' : last ? 'Finish' : 'Continue'}
-        <ArrowRight />
+        {!last && <ArrowRight />}
       </a>
       <div>
         <button aria-label={restart} title={restart} onClick={onRestart}>

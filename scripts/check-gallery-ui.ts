@@ -207,7 +207,10 @@ try {
     assert.equal(await page.locator('blockquote').textContent(), s.line)
     if (s.ring) {
       assert.equal(await page.locator('.cross').count(), 12)
-      await page.getByRole('link', { name: 'Finish' }).tap()
+      const finish = page.getByRole('link', { name: 'Finish' })
+      assert.equal(await finish.locator('svg').count(), 0)
+      assert(Math.abs((await center(finish)).x - 195) < 1)
+      await finish.tap()
       await page.locator('.cg-library').waitFor()
     }
   }
@@ -222,6 +225,15 @@ try {
     const box = (await page.locator('[data-bar="word' + word + '"]').boundingBox())!
     return box.height > box.width
   }
+  // Turning LOW makes its W playable with other groups. Only Hint may
+  // reveal a match, including when a valid pair is already snapped.
+  await page.locator(tile('1-2')).tap()
+  assert.equal(await page.locator('.gather-group .mark').count(), 0)
+  assert.doesNotMatch(await page.locator('.cg-gather p').innerText(), /glow/i)
+  await button('Hint').tap()
+  assert((await page.locator('.gather-group .mark').count()) >= 2)
+  await button('Undo').tap()
+  assert.equal(await page.locator('.gather-group .mark').count(), 0)
   // A turn makes the Ys parallel. They must neither glow nor auto-turn
   // on a failed drop, even when dropped directly on each other.
   await starry.tap()
@@ -238,7 +250,8 @@ try {
   const offset = (await mayday.boundingBox())!.width * 0.42
   await touch('touchStart', { x: fromY.x - offset, y: fromY.y })
   await touch('touchMove', { x: toY.x + offset, y: toY.y })
-  await page.locator(tile('9-5') + '.mark').waitFor()
+  await page.locator('.gather-group.held').waitFor()
+  assert.equal(await page.locator('.gather-group .mark').count(), 0, 'Snapping should stay quiet')
   await touch('touchEnd')
   assert.match((await mayday.getAttribute('aria-label'))!, /MAYDAY and YES and STARRY/)
   await button('Undo').tap()
@@ -268,7 +281,7 @@ try {
   assert.match(await page.locator('.cg-gather p').innerText(), /turn it, then match the Ns/)
   assert(await button('Undo').isDisabled())
   await net.tap()
-  assert(await page.locator(tile('10-2') + '.mark').count())
+  assert.equal(await page.locator('.gather-group .mark').count(), 0, 'Tapping NET should not reveal SUN')
   await drag(tile('2-0'), tile('10-2'))
   await page.locator('[data-words="6"]').waitFor()
   assert.equal(await vertical(2), false)

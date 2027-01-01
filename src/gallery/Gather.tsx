@@ -129,18 +129,8 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const grip = useRef<Grip | null>(null)
   const suggestion = useMemo(() => guide(s, groups), [s, groups])
   const nextTurn = useMemo(() => (suggestion ? undefined : turnHint(s, groups)), [s, groups, suggestion])
-  // Every bright letter represents a move in the current orientation.
-  // A tap on a partner and a drop over it commit the same match.
-  const partners = useMemo(() => {
-    const targets = new Map<string, Match>()
-    if (selected)
-      for (const m of options) {
-        if (m.u.id === selected.id) targets.set(m.v.id, m)
-        if (m.v.id === selected.id) targets.set(m.u.id, m)
-      }
-    return targets
-  }, [selected, options])
-  const assist = hint ? suggestion : drag?.snap
+  // Snapping gives physical feedback. Only an explicit hint reveals letters.
+  const assist = hint ? suggestion : undefined
   const crossings = assist
     ? options.filter(
         ({ i, j, u, v }) =>
@@ -196,7 +186,9 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     if (tile) choose(tile)
   }
   function tap(t: Tile, j: number) {
-    const pair = partners.get(t.id)
+    const pair =
+      selected &&
+      options.find(({ u, v }) => (u.id === selected.id && v.id === t.id) || (v.id === selected.id && u.id === t.id))
     if (pair) return join(pair)
     if (s.ring && !(hint && suggestion)) return rotate(j, t)
     clear()
@@ -274,7 +266,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
         : 'Join the two glowing ' + assist.u.letter + 's.'
     if (!suggestion && nextTurn === undefined)
       return 'This join blocks another group. Tap Undo to try a different crossing.'
-    if (selected && partners.size) return 'Tap a glowing ' + selected.letter + ' in another group to join.'
+    if (selected && !s.ring) return 'Tap the same letter in another group to join.'
     if (note) return note
     if (nextTurn !== undefined) return 'Try turning a group to line up the letters.'
     if (groups.length === 2 && current.length && !s.ring) return 'One last join. Drag either group by any letter.'
@@ -391,10 +383,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                   />
                 ))}
                 {g.tiles.map(t => {
-                  const marked =
-                    (partners.size > 0 && selected?.id === t.id) ||
-                    crossings.some(({ u, v }) => t.id === u.id || t.id === v.id) ||
-                    partners.has(t.id)
+                  const marked = crossings.some(({ u, v }) => t.id === u.id || t.id === v.id)
                   return (
                     <button
                       key={t.id}
@@ -409,7 +398,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         ', column ' +
                         (t.x + 1)
                       }
-                      aria-pressed={partners.size > 0 && selected?.id === t.id}
+                      aria-pressed={selected?.id === t.id}
                       disabled={won}
                       style={{ left: t.x * size, top: t.y * size }}
                       onPointerDown={e => {
