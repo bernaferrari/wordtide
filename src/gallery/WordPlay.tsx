@@ -18,6 +18,7 @@ import {
 import { canAnimatePickup, pickup, Ribbon, type Flight } from './Ribbon'
 import { bridgeSlots } from './River'
 import { lights, Strips } from './Strips'
+import { turnMarker } from './stroke'
 import { playSound } from '../audio'
 import { Rewind } from '../Rewind'
 import { usePages } from './session'
@@ -223,6 +224,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const night = id.startsWith('night.')
   const [heading, lesson] = descriptions[s.kind]
   const width = s.width
+  const river = s.kind === 'bridge' && !night
   const bends = s.kind === 'bend' && !night
   const proposal = hint && !won ? suggest(s, page) : undefined
   const active = proposal?.i ?? chosen
@@ -232,6 +234,26 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     return s.slots.flatMap((_, j) => (impressions(s, put(page, i, j)) ? [j] : []))
   }
   const fits = active === undefined ? [] : legalSlots(active).map(j => ({ ...s.slots[j], j }))
+  // Only the current choice restricts the gold paths. The animation
+  // returning a dismissed word to the drawer has no destination to filter by.
+  const guides =
+    bends && proposal && proposal.slot >= 0
+      ? [proposal.slot]
+      : (river || bends) && chosen !== undefined && !proposal
+        ? fits.map(f => f.j)
+        : undefined
+  // Centre both the marker and the letter on the arc. The square
+  // pointer target stays in its original position.
+  const turns = new Map<number, string>()
+  if (s.kind === 'bend') {
+    s.slots.forEach(({ path }, j) => {
+      const k = bendIndex(path)
+      if (k < 0 || (guides && !guides.includes(j) && !ink.has(path[k]))) return
+      const cells = path.map(n => ({ x: n % width, y: Math.floor(n / width) }))
+      const marker = turnMarker(cells, k)
+      turns.set(path[k], `calc(var(--size) * ${marker.x - cells[k].x}) calc(var(--size) * ${marker.y - cells[k].y})`)
+    })
+  }
   function hit(n: number) {
     return fits.find(f => f.path.includes(n)) ?? fits.find(f => f.echo?.includes(n))
   }
@@ -485,7 +507,6 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     say('')
     float(a)
   }
-  const river = s.kind === 'bridge' && !night
   const hintOnly = !night && s.lesson === null
   const { order, shortTop } = drawerOrder(s, page)
   function advice() {
@@ -596,7 +617,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             page={carryingSquare ? page : previewPage}
             placed={page}
             moving={flight?.i}
-            guides={(river || bends) && chosen !== undefined && !proposal ? fits.map(f => f.j) : undefined}
+            guides={guides}
             inspected={inspected}
             preview={slot !== undefined && slot >= 0 ? active : undefined}
             visible={visible}
@@ -674,9 +695,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 }}>
                 <span
                   className="cg-letter"
+                  style={mark && turns.has(n) ? { translate: turns.get(n) } : undefined}
                   data-uncover={(carryingSquare && ink.get(n)?.writers.includes(flight.i)) || undefined}
                   data-arrival={(flight && !s.pins[n] && layers.length === 1 && layers[0] === flight.i) || undefined}>
-                  {letter || '·'}
+                  {letter || (bends && turns.has(n) ? null : '·')}
                 </span>
                 {layers.length > 1 && s.kind === 'nest' && <i />}
                 {s.kind !== 'square' && ripple?.points.includes(n) && (

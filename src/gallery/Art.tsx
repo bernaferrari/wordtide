@@ -1,5 +1,6 @@
 import { lights } from './Strips'
-import type { Study } from './words'
+import { bendIndex, type Study } from './words'
+import { wordStroke } from './stroke'
 export const inks = ['#126c69', '#d45337', '#3969a2', '#aa6b19', '#805781', '#36744c']
 export function Mini({ study: s }: { study: Pick<Study, 'slots' | 'width' | 'height'> }) {
   const w = Math.max(6, s.width, s.height)
@@ -16,10 +17,13 @@ export function Mini({ study: s }: { study: Pick<Study, 'slots' | 'width' | 'hei
           {[path, echo].map(
             (p, j) =>
               p && (
-                <polyline
+                <path
                   key={j}
                   opacity={j ? 0.66 : 1}
-                  points={p.map(n => (n % s.width) + ',' + Math.floor(n / s.width)).join(' ')}
+                  d={wordStroke(
+                    p.map(n => ({ x: n % s.width, y: Math.floor(n / s.width) })),
+                    bendIndex(p),
+                  )}
                 />
               ),
           )}

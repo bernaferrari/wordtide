@@ -34,6 +34,10 @@ try {
   await p.locator('.cg-index a').nth(9).tap()
   await p.getByRole('link', { name: 'Journey' }).tap()
   await p.getByRole('link', { name: 'Letter', exact: true }).tap()
+  const previews = p.locator('.cg-passage a > svg:first-child')
+  assert.equal(await previews.count(), 40)
+  assert.equal(await p.locator('.cg-letterbook q').textContent(), 'Somewhere inside a shell…')
+  assert.equal(await p.locator('.cg-passage a').nth(30).getAttribute('href'), '?curiosities=31')
   await p.locator('.cg-cover .cg-main').tap()
   await p.getByRole('heading', { name: journey[9].title, exact: true }).waitFor()
   await p.getByRole('link', { name: 'Journey' }).tap()
@@ -82,6 +86,7 @@ try {
   }
   await p.locator('.cg-letterbook').waitFor()
   assert.equal(await p.locator('.cg-passage .read').count(), 40)
+  assert.equal(await previews.count(), 0)
   assert.equal((await p.locator('h1').textContent())?.toUpperCase(), message + '.')
   await p.reload()
   await p.locator('.cg-letterbook').waitFor()

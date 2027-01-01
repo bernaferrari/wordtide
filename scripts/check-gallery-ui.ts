@@ -141,7 +141,7 @@ try {
   assert.equal(await bend.locator('circle:visible').count(), 0)
   assert.equal(await page.locator('.cg-track[data-guide]').count(), 1)
   await page.locator(cell(2)).hover()
-  assert.equal(await bend.locator('polyline:visible, circle:visible').count(), 0)
+  assert.equal(await bend.locator('path:visible, circle:visible').count(), 0)
   const dotColor = (n: number) => page.locator(cell(n) + ' .cg-letter').evaluate(el => getComputedStyle(el).color)
   assert.equal(await dotColor(2), await dotColor(5), 'A blocked corner looks like an ordinary empty cell')
   assert.equal(await page.locator('.cg-ghost').count(), 0)

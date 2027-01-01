@@ -146,9 +146,32 @@
   padding: 9px 4px;
   gap: 14px;
 }
-.cg-passage a > svg {
+.cg-passage a > svg:first-child {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.cg-passage a > svg:last-child {
   margin-left: auto;
   width: 16px;
+  flex: none;
+}
+.cg-passage a:not(.read) {
+  gap: 11px;
+  padding: 6px 4px;
+  color: #dedcf6;
+  font-size: 16px;
+}
+.cg-letterbook .cg-cover q {
+  display: block;
+  margin: 14px auto 0;
+  color: #ffe5c7;
+  font:
+    italic 20px/1.35 Georgia,
+    serif;
+}
+.cg-letterbook .cg-cover q + p {
+  margin-top: 6px;
 }
 .cg-passage b {
   color: var(--gem);
@@ -638,13 +661,13 @@
 .cg-bend-path circle {
   transition: stroke-width 200ms ease-out;
 }
-.cg-bend-path polyline:first-child {
+.cg-bend-path path:first-child {
   transition: stroke-opacity 220ms ease-out;
 }
 .cg-bend-path > [data-inspected] circle {
   stroke-width: 5;
 }
-.cg-bend-path > [data-inspected] polyline:first-child {
+.cg-bend-path > [data-inspected] path:first-child {
   stroke-opacity: 0.24;
 }
 .cg-track[data-bend][data-guide='available'] {

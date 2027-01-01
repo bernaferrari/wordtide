@@ -1,3 +1,4 @@
+import { turnMarker, wordStroke } from './stroke'
 import { River, BridgeLights } from './River'
 import { contour } from '../game/contour'
 import { bendIndex, type Page, type Study } from './words'
@@ -36,13 +37,10 @@ export function Strips({
   // Keep the destination lit through the last spring frame, even on a fast release.
   const tracked = guides ? preview : moving
   const target = tracked === undefined ? undefined : page[tracked].slot
-  // A gold bend is an available move. While previewing or settling a word,
-  // don't advertise bends it can't use.
-  const word = preview ?? moving
-  const routes = guides ?? (word === undefined ? undefined : [page[word].slot])
   const square = s.kind === 'square'
   const gold = won && square
-  const xy = (n: number) => [100 * (n % w) + 50, 100 * Math.floor(n / w) + 50]
+  const xy = (n: number) => ({ x: 100 * (n % w) + 50, y: 100 * Math.floor(n / w) + 50 })
+  const stroke = (run: number[]) => wordStroke(run.map(xy), bendIndex(run))
   const frame = contour(
     Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => visible.has(y * w + x))),
     river ? 34 : 10,
@@ -100,7 +98,7 @@ export function Strips({
             strokeLinecap="round"
             strokeLinejoin="round"
             className="cg-track">
-            {[path, echo].map((run, k) => run && <polyline key={k} points={run.map(n => xy(n).join(',')).join(' ')} />)}
+            {[path, echo].map((run, k) => run && <path key={k} d={stroke(run)} />)}
           </g>
         ))}
       {bends && !won && (
@@ -114,27 +112,29 @@ export function Strips({
                 i !== j &&
                 bendIndex(other.path) >= 0 &&
                 other.path.includes(path[turn]) &&
-                (routes?.includes(i) || (!routes?.includes(j) && other.path.length > path.length)),
+                (guides?.includes(i) || (!guides?.includes(j) && other.path.length > path.length)),
             )
             if (nested) return null
-            const points = path.map(n => xy(n).join(',')).join(' ')
+            const points = path.map(xy)
+            const d = wordStroke(points, turn)
+            const marker = turnMarker(points, turn)
             return (
               <g
                 key={j}
-                visibility={routes && !routes.includes(j) ? 'hidden' : undefined}
+                visibility={guides && !guides.includes(j) ? 'hidden' : undefined}
                 data-inspected={inspected === j || undefined}>
-                <polyline points={points} stroke="#ffb778" strokeOpacity=".11" strokeWidth="66" />
-                <polyline points={points} stroke="#ffbe80" strokeWidth="3" />
-                <polyline className="cg-trace" points={points} pathLength="100" stroke="#fff8cf" strokeWidth="6" />
+                <path d={d} stroke="#ffb778" strokeOpacity=".11" strokeWidth="66" />
+                <path d={d} stroke="#ffbe80" strokeWidth="3" />
+                <path className="cg-trace" d={d} pathLength="100" stroke="#fff8cf" strokeWidth="6" />
                 {path.map((n, k) => {
-                  const [x, y] = xy(n)
+                  const { x, y } = k === turn ? marker : points[k]
                   return (
                     <circle
                       key={n}
                       cx={x}
                       cy={y}
-                      r={k === turn ? 13 : 6}
-                      fill={k === turn ? '#493656' : '#ffe9a9'}
+                      r={k === turn ? 10 : 6}
+                      fill={k === turn ? '#443452' : '#ffe9a9'}
                       stroke="#ffcf83"
                       strokeWidth={k === turn ? 3 : 0}
                     />
@@ -156,14 +156,14 @@ export function Strips({
                 {[path, echo].map(
                   (run, k) =>
                     run && (
-                      <polyline
+                      <path
                         key={i + '-' + k}
                         fill="none"
                         stroke={`url(#cg-light-${i % lights.length})`}
                         strokeWidth="100.5"
                         strokeLinecap={s.kind === 'square' ? 'square' : 'round'}
                         strokeLinejoin="round"
-                        points={run.map(n => xy(n).join(',')).join(' ')}
+                        d={stroke(run)}
                         opacity={(k ? 0.78 : 1) * (preview === i && moving !== i ? 0.78 : 1)}
                       />
                     ),

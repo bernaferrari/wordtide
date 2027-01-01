@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import { lights } from './Strips'
-import type { Study } from './words'
+import { bendIndex, type Study } from './words'
+import { turnMarker, wordStroke } from './stroke'
 
 // Each end cap and each upright letter has a centre in viewport coordinates.
 // Curved words follow a stroke. Straight square rows can also change their corners.
@@ -205,6 +206,7 @@ function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
     time: 0,
     blend: 0,
     slot: -1,
+    turn: -1,
     mirror,
   }
 }
@@ -239,7 +241,7 @@ export function Ribbon({
     const grid = field.querySelector<HTMLElement>('.cg-matrix')!
     const bandSize = surface(flight)
     const band = el.querySelector<HTMLElement>('.cg-band')
-    const line = el.querySelector('polyline')
+    const line = el.querySelector('path')
     const gradient = el.querySelector('linearGradient')
     const glyphs = el.querySelectorAll<HTMLSpanElement>(':scope > span')
     const reflected = el.querySelectorAll<HTMLElement>('.cg-reflection i')
@@ -250,6 +252,13 @@ export function Ribbon({
       flight.origin,
       square && flight.originSlot >= 0 ? reflection(study, flight.originSlot, vertical) : undefined,
     ))
+    // The strip can still be bent while travelling away from its slot.
+    // The extra end cap before the first glyph shifts the turn by one.
+    if (study.kind === 'bend') {
+      const route = study.slots[slot >= 0 ? slot : flight.originSlot]
+      const turn = route ? bendIndex(route.path) : -1
+      if (turn >= 0) state.turn = turn + 1
+    }
     const destination = square && slot >= 0 ? reflection(study, slot, vertical) : undefined
     const free = held && slot < 0
     const returningHome = square && !held && slot < 0 && flight.originSlot < 0
@@ -294,7 +303,7 @@ export function Ribbon({
         roundBox(echo.current, vertical ? radii : [tl, bl, br, tr], vertical ? length : 1 / length)
         band.style.pointerEvents = !held && blend < 0.5 ? 'auto' : 'none'
       } else if (line && gradient) {
-        line.setAttribute('points', state.points.map(p => p.x + ',' + p.y).join(' '))
+        line.setAttribute('d', wordStroke(state.points, state.turn))
         line.setAttribute('stroke-width', String(state.thickness))
         const top = Math.min(...state.points.map(p => p.y)) - state.thickness / 2
         const bottom = Math.max(...state.points.map(p => p.y)) + state.thickness / 2
@@ -303,7 +312,7 @@ export function Ribbon({
         line.style.pointerEvents = !held && blend < 0.5 ? 'stroke' : 'none'
       }
       glyphs.forEach((glyph, k) => {
-        const p = state.points[k + 1]
+        const p = k + 1 === state.turn ? turnMarker(state.points, state.turn) : state.points[k + 1]
         glyph.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) scale(' + state.font / 40 + ')'
       })
       if (echo.current && mirror) {
@@ -475,7 +484,7 @@ export function Ribbon({
             <stop stopColor={color} />
             <stop offset="1" stopColor={`color-mix(in srgb, ${color}, #301584 22%)`} />
           </linearGradient>
-          <polyline
+          <path
             fill="none"
             stroke="url(#cg-carried)"
             strokeLinecap="round"

@@ -402,9 +402,37 @@ try {
   assert.equal(await ribbon.count(), 0)
   assert.equal(await gold.count(), 1)
   assert.equal(await row(0), 'CARD')
+  // Moving back to the drawer is not a new board target. Keep the L
+  // visible on every frame, including the instant of release.
+  await page.goto(root + '?curiosities=31')
+  const cloud = page.locator('[data-strip="1"]')
+  await cloud.waitFor()
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  await page.clock.runFor(500)
+  const guide = page.locator('.cg-bend-path .cg-trace')
+  assert.match((await guide.getAttribute('d'))!, /C/, 'The gold guide should have a curved corner')
+  const marker = await center(page.locator('.cg-bend-path circle').nth(2))
+  const fromCloud = await center(cloud)
+  await touch('touchStart', fromCloud)
+  await dragTouch(await center(cell(2)))
+  await page.clock.runFor(400)
+  const atTurn = await center(glyph)
+  assert(Math.hypot(marker.x - atTurn.x, marker.y - atTurn.y) < 1, 'The O should follow the curve')
+  await dragTouch(await center(cell(10)))
+  await page.clock.runFor(200)
+  await dragTouch(fromCloud)
+  await page.clock.runFor(150)
+  assert(await guide.isVisible())
+  await touch('touchEnd')
+  for (let i = 0; i < 24; i++) {
+    assert(await guide.isVisible(), 'Returning CLOUD must not hide the gold bend')
+    await page.clock.runFor(16)
+  }
+  assert.equal(await ribbon.count(), 0)
+  assert.equal(await page.locator('.printed').count(), 0)
   assert.deepEqual(errors, [])
   console.log(
-    'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment, AREA reflection and REAR crossing DART.',
+    'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment, AREA reflection, REAR crossing DART and dismissing CLOUD.',
   )
 } finally {
   await browser.close()

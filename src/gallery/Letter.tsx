@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { chapters, complete, journey, message } from './journey'
+import { Mini } from './Art'
 import { Emblem } from './Emblem'
 import type { CSSProperties } from 'react'
 
@@ -28,12 +29,13 @@ export function Letter({ done, first }: { done: Set<string>; first: number }) {
       <section className="cg-cover">
         <small>{full ? 'All 40 lines' : 'The letter · ' + count + ' of 40 lines'}</small>
         <h1>{full ? message[0] + message.slice(1).toLowerCase() + '.' : 'A letter in the folds'}</h1>
+        {!count && <q>{journey[0].line.split(',')[0]}…</q>}
         <p>
           {full
             ? 'You found the message in the first letters.'
             : count
               ? 'The first letters of your lines spell a message.'
-              : 'Solve a puzzle to uncover a line. Its first letter belongs to a hidden message.'}
+              : 'Each puzzle reveals one line of the letter.'}
         </p>
         <a className="cg-main" href={full ? '?curiosities' : '?curiosities=' + (first + 1)}>
           {full ? 'All chapters' : count ? 'Continue' : 'Begin'} <ArrowRight />
@@ -55,6 +57,7 @@ export function Letter({ done, first }: { done: Set<string>; first: number }) {
                   <span>{p.line}</span>
                 ) : (
                   <>
+                    <Mini study={p} />
                     <b>{String(n + 1).padStart(2, '0')}</b>
                     <span>{p.title}</span>
                   </>
