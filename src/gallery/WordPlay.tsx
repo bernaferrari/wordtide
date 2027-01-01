@@ -269,7 +269,18 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const shown = previewPage === page ? ink : impressions(s, previewPage)!
   function release() {
     window.clearTimeout(grip.current?.timer)
-    grip.current?.strip?.style.removeProperty('transform')
+    const strip = grip.current?.strip
+    if (strip?.style.transform) {
+      // Below the drag threshold the real button is still moving. Let it
+      // settle alongside the selection highlight instead of jumping back.
+      const transform = strip.style.transform
+      strip.style.removeProperty('transform')
+      strip.animate([{ transform }, { transform: 'none' }], {
+        duration: 200,
+        easing: 'cubic-bezier(.22,.8,.28,1)',
+        composite: 'add',
+      })
+    }
     grip.current = null
     float(undefined)
   }
@@ -719,6 +730,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           data-short-top={shortTop || undefined}
           data-count={order.length}>
           {order.map(i => {
+            const away = flight?.i === i && (!!drag || (s.kind === 'square' && flight.originSlot < 0))
             const p = page[i],
               word = s.words[i][p.face],
               twin = s.words[i][1 - p.face],
@@ -730,8 +742,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             return (
               <div
                 key={i}
-                data-arrival={(flight?.i === i && !drag) || undefined}
-                data-away={(flight?.i === i && !!drag) || undefined}
+                data-arrival={(flight?.i === i && !away) || undefined}
+                data-away={away || undefined}
                 className={'cg-strip' + (active === i ? ' selected' : '') + (drag && active === i ? ' dragging' : '')}
                 style={{ '--paint': lights[i % lights.length] } as CSSProperties}>
                 <button

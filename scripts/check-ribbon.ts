@@ -180,6 +180,15 @@ try {
   assert((await center(strip)).y < down.y - 2)
   assert.equal(await ribbon.count(), 0, 'A small movement can still be a tap')
   await touch('touchCancel')
+  const halfway = await strip.evaluate(el => {
+    const motion = el.getAnimations().find(a => a instanceof Animation && !(a instanceof CSSTransition))!
+    motion.pause()
+    motion.currentTime = 32
+    const box = el.getBoundingClientRect()
+    motion.finish()
+    return box.y + box.height / 2
+  })
+  assert(halfway > down.y - 4.5 && halfway < down.y - 0.5, 'Ease back even below the drag threshold')
   assert(Math.abs((await center(strip)).y - down.y) < 1)
   await touch('touchStart', down)
   await dragTouch({ x: down.x, y: down.y - 13 })
@@ -191,8 +200,19 @@ try {
   await page.clock.runFor(48)
   assert((await band.boundingBox())!.width > dockBox.width * 0.9, 'Lift before narrowing')
   assert((await center(band)).y < down.y - 9)
-  await touch('touchCancel')
-  await page.clock.runFor(450)
+  await page.clock.runFor(220)
+  assert((await band.boundingBox())!.width > dockBox.width * 0.95, 'A short pull must not shrink over time')
+  const beforeDrop = await center(band)
+  await touch('touchEnd')
+  assert(Math.abs((await center(band)).y - beforeDrop.y) < 0.5)
+  await page.clock.runFor(48)
+  const returning = await center(band)
+  assert(returning.y > beforeDrop.y && returning.y < down.y - 1, 'Settle gently back into the drawer')
+  assert(await strip.evaluate(el => el.hasAttribute('data-away')), 'Keep the drawer space until the word returns')
+  assert.equal(await ribbon.evaluate(el => el.style.opacity), '1')
+  await page.clock.runFor(400)
+  assert.equal(await ribbon.count(), 0)
+  assert(Math.abs((await center(strip)).y - down.y) < 1)
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion })
     for (const fraction of [0.25, 0.75]) {
@@ -339,6 +359,18 @@ try {
   // Pick up the placed REAR. Its crossings should survive the very first
   // frame and the corners should ease back out from their flush position.
   const startRear = await center(cell(8))
+  await touch('touchStart', startRear)
+  await dragTouch({ x: startRear.x + 15, y: startRear.y })
+  await page.clock.runFor(16)
+  const firstFrame = await band.evaluate(el => Number(el.style.opacity))
+  assert(firstFrame < 0.5)
+  await touch('touchEnd')
+  for (let i = 0; i < 5; i++) {
+    assert((await band.evaluate(el => Number(el.style.opacity))) <= firstFrame, 'An early release must not flash')
+    await page.clock.runFor(16)
+  }
+  await page.clock.runFor(400)
+  assert.equal(await row(2), 'REAR')
   await touch('touchStart', startRear)
   await dragTouch({ x: startRear.x + 15, y: startRear.y })
   assert((await corners()).top < 1)

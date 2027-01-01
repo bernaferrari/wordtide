@@ -532,6 +532,7 @@
   text-shadow: 0 1px 3px #0a143359;
   transition:
     translate 0.22s var(--ease),
+    outline-color 0.16s ease-out,
     box-shadow 0.2s,
     opacity 0.15s;
 }
@@ -541,6 +542,13 @@
   font: 570 clamp(17px, 2.4svh, 22px) Outfit;
   min-height: 46px;
   letter-spacing: 0.18em;
+}
+.cg-square .cg-strip:not(.selected) {
+  outline: 1.5px solid transparent;
+  outline-offset: 2px;
+}
+.cg-square .cg-strip[data-away] {
+  translate: none;
 }
 .cg-strip.selected {
   outline: 1.5px solid color-mix(in srgb, var(--paint), white 40%);

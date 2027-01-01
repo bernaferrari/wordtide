@@ -195,6 +195,8 @@ function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
     points: pose.points.map(p => ({ ...p, vx: 0, vy: 0 })),
     thickness: pose.thickness,
     font: pose.font,
+    compact: 0,
+    vCompact: 0,
     lifted: mirror ? 0 : 1,
     flat: mirror ? 1 : 0,
     vFlat: 0,
@@ -250,6 +252,7 @@ export function Ribbon({
     ))
     const destination = square && slot >= 0 ? reflection(study, slot, vertical) : undefined
     const free = held && slot < 0
+    const returningHome = square && !held && slot < 0 && flight.originSlot < 0
     // Opening from the drawer covers much more distance than sliding
     // between neighbouring rows. Ease into the faster tracking speed.
     const opening = square && held && slot >= 0 && state.slot < 0 && flight.originSlot < 0
@@ -272,10 +275,17 @@ export function Ribbon({
         band.style.setProperty('--flat', String(Math.min(1, flat / 0.64)))
         // At a crossing the resting colour may belong to the other word.
         // Reveal the top surface as the corners lift, keeping glyphs opaque.
-        const lifting = held && slot >= 0 && flight.originSlot === slot
-        state.lifted = lifting ? Math.max(state.lifted, Math.min(1, (1 - flat) / 0.25)) : 1
-        band.style.opacity = String(state.lifted)
-        echo.current.style.setProperty('--lifted', String(state.lifted))
+        // A short pull released over the original slot reverses the
+        // reveal from its current opacity, even on the first frame.
+        if (slot < 0 || flight.originSlot !== slot) state.lifted = 1
+        else {
+          const amount = Math.min(1, (1 - flat) / 0.25)
+          state.lifted = held ? Math.max(state.lifted, amount) : Math.min(state.lifted, amount)
+        }
+        // Overlap the two surfaces so the dark grid never shows between them.
+        const coverage = String(Math.min(1, 1.6 * state.lifted))
+        band.style.opacity = coverage
+        echo.current.style.setProperty('--lifted', coverage)
         const length = flight.word.length
         const radii = corners(mirror?.line ?? 0, mirror?.start ?? 0, length, study.width, flat)
         const [tl, tr, br, bl] = radii
@@ -331,11 +341,20 @@ export function Ribbon({
       const rect = grid.getBoundingClientRect()
       const sliding = held && flight.tracks ? glide(study, flight, rect, slot) : undefined
       const elapsed = Math.max(0, now - changed)
-      const t = square && free && !state.mirror ? Math.min(1, elapsed / 145) : 1
-      const lift = t * t * (3 - 2 * t)
+      let error = 0
+      let lift = 1
+      if (square && free && flight.originSlot < 0) {
+        // A small nudge should keep its drawer proportions, even if held.
+        // Let the shape follow travel more softly than the pointer.
+        const travel = Math.hypot(flight.pointer.x - flight.down.x, flight.pointer.y - flight.down.y)
+        const t = Math.min(1, Math.max(0, (travel - 8) / flight.origin.thickness))
+        const compact = t * t * (3 - 2 * t)
+        ;[state.compact, state.vCompact] = spring(state.compact, state.vCompact, compact, 29, dt)
+        lift = Math.max(0, Math.min(1, state.compact))
+        error = Math.max(Math.abs(compact - state.compact) * 100, Math.abs(state.vCompact))
+      }
       const goal = sliding ?? (free ? carried(flight, lift) : slot >= 0 ? board(study, slot, rect) : dock(button!))
-      let error = lift < 1 ? 1 : 0
-      let speed = 36
+      let speed = returningHome ? 29 : 36
       if (opening) speed = Math.min(62, 24 + elapsed * 0.2)
       else if (leaving) speed = Math.min(114, 27 + elapsed * 0.42)
       else if (sliding) speed = 50
@@ -398,7 +417,9 @@ export function Ribbon({
       const landing = destination ? (held ? 0 : Math.min(1, Math.max(0, (elapsed - 55) / 100))) : 1
       const done = error < 0.35 && (held || landing === 1)
       const settled = done ? 1 : Math.max(0, 1 - error / 6)
-      const blend = free ? 0 : landing * settled * Math.max(0, 1 - (sliding?.pull ?? 0) * 6)
+      // Keep one visible word for a round trip to the same drawer slot.
+      // Hand it back only once the glyphs and both caps are aligned.
+      const blend = free || returningHome ? 0 : landing * settled * Math.max(0, 1 - (sliding?.pull ?? 0) * 6)
       // Reflowing the drawer can change the board bounds after release.
       // Once the ink starts coming through it must never fade back out.
       paint(held ? blend : Math.max(state.blend, blend), rect)
