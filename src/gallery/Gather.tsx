@@ -11,6 +11,9 @@ import {
   guide,
   kiteSpace,
   replay,
+  turned,
+  turnGroup,
+  turnHint,
   type Gathering,
   type Chunk,
   type Match,
@@ -52,17 +55,64 @@ function arrange(groups: Chunk[], width: number, height: number) {
   }
   return best
 }
-type Grip = { pointer: number; group: number; tile: Tile; x: number; y: number; offsetX: number; offsetY: number }
-type Motion = { group: number; dx: number; dy: number; snap?: Match }
-function connects(m: Match, a: string, b: string) {
-  return (m.u.id === a && m.v.id === b) || (m.v.id === a && m.u.id === b)
+type Pair = Match & { turn?: number }
+type Grip = {
+  pointer: number
+  group: number
+  tile: Tile
+  x: number
+  y: number
+  offsetX: number
+  offsetY: number
+  targets: Pair[]
+}
+type Motion = { group: number; dx: number; dy: number; snap?: Pair }
+
+// Capture the visible axis, including a turn interrupted by another tap.
+function pose(el: HTMLElement) {
+  const box = el.getBoundingClientRect()
+  const x = box.left + box.width / 2,
+    y = box.top + box.height / 2
+  if (!el.dataset.bar) return { x, y, thickness: box.width, dx: 0, dy: 0 }
+  const style = getComputedStyle(el)
+  const matrix = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform)
+  const width = parseFloat(style.width),
+    height = parseFloat(style.height)
+  const down = height > width
+  const thickness = down ? width * Math.hypot(matrix.a, matrix.b) : height * Math.hypot(matrix.c, matrix.d)
+  const axisX = down ? matrix.c : matrix.a,
+    axisY = down ? matrix.d : matrix.b
+  const length = Math.max(width, height) - thickness / Math.hypot(axisX, axisY)
+  return { x, y, thickness, dx: length * axisX, dy: length * axisY }
+}
+
+// The letters travel upright. Interpolate the strip's endpoints along the
+// same paths so a long word swings through the diagonal without ballooning.
+function frames(from: ReturnType<typeof pose>, to: ReturnType<typeof pose>) {
+  const down = to.dy > 0
+  const length = Math.hypot(to.dx, to.dy) + to.thickness
+  const turning = Math.abs(from.dx * to.dy - from.dy * to.dx) > 1
+  const steps = turning ? 12 : 1
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = 1 - i / steps
+    const mix = (a: number, b: number) => b + (a - b) * t
+    const dx = mix(from.dx, to.dx),
+      dy = mix(from.dy, to.dy)
+    const thickness = mix(from.thickness, to.thickness)
+    const along = (Math.hypot(dx, dy) + thickness) / length
+    const across = thickness / to.thickness
+    const angle = Math.atan2(dy, dx) - (down ? Math.PI / 2 : 0)
+    return {
+      transform: `translate(${(from.x - to.x) * t}px, ${(from.y - to.y) * t}px) rotate(${angle}rad) scale(${down ? across : along}, ${down ? along : across})`,
+    }
+  })
 }
 export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: string; last: boolean }) {
   const { current, move, reset, rewind } = usePages<State>(
     id,
     [],
     p => !!replay(s, p),
-    p => p.length === s.groups.length - 1,
+    p => p.filter(step => step.length === 2).length === s.groups.length - 1,
   )
   const groups = useMemo(() => replay(s, current)!, [s, current])
   const options = useMemo(() => choices(s, groups), [s, groups])
@@ -72,23 +122,49 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const { width, height } = useSize(stage, won)
   const { size, places } = arrange(groups, Math.max(1, width), Math.max(1, height))
   const [hint, show] = useState(false)
-  const [selected, choose] = useState<string>()
+  const [selected, choose] = useState<Tile>()
   const [drag, slide] = useState<Motion>()
   const [note, say] = useState('')
   const moved = useRef(false)
   const grip = useRef<Grip | null>(null)
   const suggestion = useMemo(() => guide(s, groups), [s, groups])
-  const assist = hint ? suggestion : drag?.snap
+  const nextTurn = useMemo(() => (suggestion ? undefined : turnHint(s, groups)), [s, groups, suggestion])
+  // A glowing partner can turn to meet the selected letter. Retain its
+  // current coordinates so dragging the highlighted pair works too.
+  const partners = useMemo(() => {
+    const targets = new Map<string, Pair>()
+    if (!selected) return targets
+    const include = (m: Match, turn?: number) => {
+      const other = m.u.id === selected.id ? m.v : m.v.id === selected.id ? m.u : undefined
+      if (!other || targets.has(other.id)) return
+      if (turn === undefined) targets.set(other.id, m)
+      else {
+        const tile = groups[turn].tiles.find(t => t.id === other.id)!
+        targets.set(other.id, { ...m, turn, [turn === m.i ? 'u' : 'v']: tile })
+      }
+    }
+    for (const m of options) include(m)
+    if (s.ring)
+      groups.forEach((g, j) => {
+        if (g.tiles.some(t => t.id === selected.id)) return
+        for (const m of choices(s, turnGroup(s, groups, j))) if (m.i === j || m.j === j) include(m, j)
+      })
+    return targets
+  }, [selected, s, groups, options])
+  const assist: Pair | undefined = hint ? suggestion : drag?.snap
   // A single translation may line up two different pairs of letters.
-  const crossings = assist
-    ? options.filter(
-        ({ i, j, u, v }) =>
-          i === assist.i &&
-          j === assist.j &&
-          u.x - v.x === assist.u.x - assist.v.x &&
-          u.y - v.y === assist.u.y - assist.v.y,
-      )
-    : []
+  const crossings =
+    assist?.turn !== undefined
+      ? [assist]
+      : assist
+        ? options.filter(
+            ({ i, j, u, v }) =>
+              i === assist.i &&
+              j === assist.j &&
+              u.x - v.x === assist.u.x - assist.v.x &&
+              u.y - v.y === assist.u.y - assist.v.y,
+          )
+        : []
   const point = (i: number, t: Tile) => ({ x: places[i].x + size * t.x, y: places[i].y + size * t.y })
   function clear() {
     choose(undefined)
@@ -99,42 +175,23 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   }
   // Snapshot both islands before React reparents their letters. Animate
   // each from its actual pickup position, including an interrupted glide.
-  const before = useRef(new Map<string, DOMRect>())
+  const before = useRef(new Map<string, ReturnType<typeof pose>>())
   const parts = () => stage.current?.querySelectorAll<HTMLElement>('[data-bar],[data-tile]')
   function snapshot() {
     before.current.clear()
     if (stage.current?.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    parts()?.forEach(el => before.current.set(el.dataset.bar ?? el.dataset.tile!, el.getBoundingClientRect()))
+    parts()?.forEach(el => before.current.set(el.dataset.bar ?? el.dataset.tile!, pose(el)))
   }
   useLayoutEffect(() => {
     if (!before.current.size) return
-    parts()?.forEach(el => {
+    const elements = Array.from(parts() ?? [])
+    for (const el of elements) el.getAnimations().forEach(a => a.cancel())
+    const destinations = elements.map(pose)
+    elements.forEach((el, i) => {
       const from = before.current.get(el.dataset.bar ?? el.dataset.tile!)
-      if (!from) return
-      el.getAnimations().forEach(a => a.cancel())
-      const to = el.getBoundingClientRect()
-      const dx = from.left - to.left,
-        dy = from.top - to.top
-      if (!to.width || !to.height) return
-      el.animate(
-        [
-          {
-            transformOrigin: 'top left',
-            transform:
-              'translate(' +
-              dx +
-              'px,' +
-              dy +
-              'px) scale(' +
-              from.width / to.width +
-              ',' +
-              from.height / to.height +
-              ')',
-          },
-          { transformOrigin: 'top left', transform: 'none' },
-        ],
-        { duration: 290, easing: 'cubic-bezier(.22,.85,.27,1.04)' },
-      )
+      const to = destinations[i]
+      if (!from || !to.thickness) return
+      el.animate(frames(from, to), { duration: 270, easing: 'cubic-bezier(.22,.85,.27,1.04)' })
     })
     before.current.clear()
   }, [current])
@@ -142,19 +199,25 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     clear()
     reset()
   }
-  function join(m: Match) {
+  function join(m: Pair) {
     snapshot()
     clear()
-    move([...current, [m.u.id, m.v.id]])
+    move([...(m.turn === undefined ? current : turned(current, m.turn)), [m.u.id, m.v.id]])
   }
-  function tap(t: Tile) {
-    const match = selected && options.find(m => connects(m, selected, t.id))
-    if (match) return join(match)
+  function rotate(j: number, tile?: Tile) {
+    snapshot()
     clear()
-    if (t.id === selected) return
+    move(turned(current, j), 'rotate')
+    if (tile && tile.id !== selected?.id) choose(tile)
+  }
+  function tap(t: Tile, j: number) {
+    const pair = partners.get(t.id)
+    if (pair) return join(pair)
+    if (s.ring && !(hint && suggestion)) return rotate(j, t)
+    clear()
+    if (t.id === selected?.id) return
     if (options.some(m => m.u.id === t.id || m.v.id === t.id)) {
-      choose(t.id)
-      say('Tap a glowing ' + t.letter + ' in another group.')
+      choose(t)
     } else
       say(
         groups.some(g => !g.tiles.includes(t) && g.tiles.some(v => v.letter === t.letter))
@@ -170,7 +233,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     if (Math.hypot(dx, dy) < 5 && !drag) return
     let closest = size * 0.71
     const result: Motion = { group: g.group, dx, dy }
-    for (const m of options) {
+    for (const m of g.targets) {
       if (m.i !== g.group && m.j !== g.group) continue
       const a = point(m.i, m.u),
         b = point(m.j, m.v)
@@ -185,6 +248,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
         Math.abs(dy - y + g.offsetY) <= size / 2
       )
         return { group: g.group, dx: x, dy: y, snap: m }
+      if (m.turn !== undefined) continue
       const d = Math.hypot(dx - x, dy - y)
       if (d < closest) {
         closest = d
@@ -195,13 +259,23 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     }
     return result
   }
-  const advice = !suggestion
-    ? 'This join blocks another group. Tap Undo to try a different crossing.'
-    : hint && assist
-      ? crossings.length > 1
-        ? 'Line up both glowing pairs in one move.'
-        : 'Join the two glowing ' + assist.u.letter + 's.'
-      : note || (current.length && groups.length === 2 ? 'One last join. Drag either group by any letter.' : s.lesson)
+  const advice =
+    nextTurn !== undefined
+      ? hint
+        ? 'Tap the glowing group to turn it.'
+        : 'Try turning a group to line up the letters.'
+      : !suggestion
+        ? 'This join blocks another group. Tap Undo to try a different crossing.'
+        : hint && assist
+          ? crossings.length > 1
+            ? 'Line up both glowing pairs in one move.'
+            : 'Join the two glowing ' + assist.u.letter + 's.'
+          : partners.size
+            ? 'Tap a glowing ' + selected?.letter + ' in another group to join.'
+            : note ||
+              (groups.length === 2 && current.length && !s.ring
+                ? 'One last join. Drag either group by any letter.'
+                : s.lesson)
   return (
     <section className={'cg-play cg-gather' + (won ? ' cg-won' : '')}>
       <header>
@@ -245,8 +319,8 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
           {groups.map((g, j) => {
             const { x, y } = places[j]
             const held = drag?.group === j
-            const focus = g.tiles.some(t => t.id === selected)
-            const target = assist && (assist.i === j || assist.j === j)
+            const focus = g.tiles.some(t => t.id === selected?.id)
+            const target = (hint && nextTurn === j) || (assist && (assist.i === j || assist.j === j))
             const name = g.words.map(w => s.words[w.i]).join(', ')
             return (
               <div
@@ -311,9 +385,9 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                 ))}
                 {g.tiles.map(t => {
                   const marked =
-                    selected === t.id ||
+                    (partners.size > 0 && selected?.id === t.id) ||
                     crossings.some(({ u, v }) => t.id === u.id || t.id === v.id) ||
-                    (!!selected && options.some(m => connects(m, selected, t.id)))
+                    partners.has(t.id)
                   return (
                     <button
                       key={t.id}
@@ -328,7 +402,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         ', column ' +
                         (t.x + 1)
                       }
-                      aria-pressed={selected === t.id}
+                      aria-pressed={selected?.id === t.id}
                       disabled={won}
                       style={{ left: t.x * size, top: t.y * size }}
                       onPointerDown={e => {
@@ -340,6 +414,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                           pointer: e.pointerId,
                           group: j,
                           tile: t,
+                          targets: [...options, ...[...partners.values()].filter(m => m.turn !== undefined)],
                           x: e.clientX,
                           y: e.clientY,
                           offsetX: e.clientX - rect.left - rect.width / 2,
@@ -347,7 +422,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         }
                       }}
                       onClick={e => {
-                        if (!e.detail || !moved.current) tap(t)
+                        if (!e.detail || !moved.current) tap(t, j)
                       }}>
                       <span>{t.letter}</span>
                     </button>
@@ -399,11 +474,12 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
             <RotateCcw />
           </button>
           <button
-            disabled={!suggestion}
-            aria-label={hint ? 'Place' : 'Hint'}
+            disabled={!suggestion && nextTurn === undefined}
+            aria-label={hint ? (nextTurn !== undefined ? 'Turn' : 'Place') : 'Hint'}
             className={hint ? 'cg-main' : ''}
             onClick={() => {
-              if (hint && assist) join(assist)
+              if (hint && nextTurn !== undefined) rotate(nextTurn)
+              else if (hint && assist) join(assist)
               else {
                 clear()
                 show(true)
@@ -413,7 +489,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
             {hint ? (
               <>
                 <Check />
-                Place
+                {nextTurn !== undefined ? 'Turn' : 'Place'}
               </>
             ) : (
               <Lightbulb />

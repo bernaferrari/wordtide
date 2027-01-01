@@ -93,7 +93,7 @@ export const homecoming = [
   chapter(
     'All the way home',
     'This time, we held the string together.',
-    'Join all four groups. Can you make two crossings at once?',
+    'Tap a group to turn it. Drag matching letters together.',
     [
       [
         ['LETTER', 0, 3],
@@ -122,7 +122,8 @@ export const homecoming = [
 export type Gathering = (typeof homecoming)[number]
 export type Tile = { x: number; y: number; letter: string; id: string; writers: number[]; sides: number }
 type Join = [string, string]
-export type State = Join[]
+type Turn = [number]
+export type State = (Join | Turn)[]
 
 // A word uses only the sides it passes through. At the Y where YES
 // starts, another word can still arrive from above.
@@ -165,6 +166,24 @@ export function shape(s: Gathering, group: Island) {
 }
 export type Chunk = NonNullable<ReturnType<typeof shape>>
 export const opening = (s: Gathering) => s.groups.map(g => shape(s, g)!)
+// Swap the axes of the entire crossword so the words stay readable and
+// the letters at every existing crossing stay together.
+export function turnGroup(s: Gathering, groups: Chunk[], index: number) {
+  const words = groups[index].words.map(({ i, at }) => ({
+    i,
+    at: { x: at.y, y: at.x, vertical: !at.vertical },
+  }))
+  return groups.with(index, shape(s, words)!)
+}
+
+// Between joins the groups are independent. Two turns cancel, even if
+// another group turned in between. Undo keeps the prior page either way.
+export function turned(state: State, index: number): State {
+  const last = state.findLastIndex(step => step.length === 2)
+  const prior = state.findIndex((step, i) => i > last && step[0] === index)
+  return prior < 0 ? [...state, [index]] : state.toSpliced(prior, 1)
+}
+
 export type Match = { i: number; j: number; u: Tile; v: Tile; next: Chunk[] }
 function* matches(s: Gathering, chunks: Chunk[]): Generator<Match> {
   for (const [i, a] of chunks.entries())
@@ -184,10 +203,18 @@ function* matches(s: Gathering, chunks: Chunk[]): Generator<Match> {
     }
 }
 export function replay(s: Gathering, moves: State) {
-  if (!Array.isArray(moves) || moves.length >= s.groups.length) return
+  // At most 4 + 3 + 2 turns and three joins in the finale.
+  if (!Array.isArray(moves) || moves.length > (s.ring ? 12 : s.groups.length - 1)) return
   let chunks = opening(s)
   for (const step of moves) {
-    if (!Array.isArray(step) || step.length !== 2) return
+    if (!Array.isArray(step) || chunks.length < 2) return
+    if (step.length === 1) {
+      const [i] = step
+      if (!s.ring || !Number.isInteger(i) || !chunks[i]) return
+      chunks = turnGroup(s, chunks, i)
+      continue
+    }
+    if (step.length !== 2) return
     const m = choices(s, chunks).find(({ u, v }) => u.id === step[0] && v.id === step[1])
     if (!m) return
     chunks = m.next
@@ -210,6 +237,15 @@ function continuation(s: Gathering, chunks: Chunk[], ring: boolean): Match | und
 }
 export function guide(s: Gathering, chunks: Chunk[]) {
   return (s.ring ? continuation(s, chunks, true) : undefined) ?? continuation(s, chunks, false)
+}
+
+// Turning every group just transposes the entire solution. With at most
+// four groups, a solution can therefore always be reached in 0–2 turns.
+export function turnHint(s: Gathering, groups: Chunk[]) {
+  if (!s.ring || groups.length < 2) return
+  const once = groups.map((_, i) => turnGroup(s, groups, i))
+  for (const [i, next] of once.entries()) if (guide(s, next)) return i
+  if (groups.length === 4) for (let j = 1; j < groups.length; j++) if (guide(s, turnGroup(s, once[0], j))) return 0
 }
 
 // Prefer flying above a letter. Dense endings may only have room beside one.

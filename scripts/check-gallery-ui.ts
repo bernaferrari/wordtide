@@ -218,10 +218,16 @@ try {
   // and drop at the opposite edge of STARRY's Y.
   const starry = page.locator(tile('9-5'))
   const mayday = page.locator(tile('6-5'))
+  const vertical = async (word: number) => {
+    const box = (await page.locator('[data-bar="word' + word + '"]').boundingBox())!
+    return box.height > box.width
+  }
   await starry.tap()
+  assert.equal(await vertical(9), false)
   assert(await page.locator(tile('6-2') + '.mark').count())
   assert(await page.locator(tile('6-5') + '.mark').count())
   await starry.tap()
+  assert.equal(await vertical(9), true)
   const fromY = await center(mayday)
   const toY = await center(starry)
   const offset = (await mayday.boundingBox())!.width * 0.42
@@ -234,6 +240,26 @@ try {
   await drag(tile('9-5'), tile('6-5'))
   assert.equal(await page.locator('.gather-group').count(), 3)
   await button('Undo').tap()
+  await starry.tap()
+  await drag(tile('6-5'), tile('9-5'))
+  assert.equal(await page.locator('.gather-group').count(), 3, 'Dragging a glowing Y also joins')
+  await button('Restart').tap()
+  await page.locator(tile('0-0')).tap()
+  assert.equal(await vertical(0), true)
+  await drag(tile('2-1'), tile('3-4'))
+  await page.locator('[data-words="6"]').waitFor()
+  await button('Hint').tap()
+  await button('Turn').tap()
+  assert.equal(await vertical(0), false)
+  assert.equal(await vertical(3), false)
+  assert.equal(await page.locator('.gather-group').count(), 3, 'Two turns and one join are not a win')
+  await page.reload()
+  await page.locator('[data-words="6"]').waitFor()
+  assert.equal(await vertical(0), false)
+  await button('Undo').tap()
+  assert.equal(await vertical(0), true)
+  assert.equal(await vertical(3), true)
+  await button('Restart').tap()
   // A valid crossing can extend past the original nine-column outline.
   await drag(tile('0-1'), tile('8-1'))
   await page.locator('[data-words="6"]').waitFor()

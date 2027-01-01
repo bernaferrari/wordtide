@@ -393,7 +393,7 @@ export function ChapterArt({
   const [top, mid, sunset, edge, sun, sea, ink] = skies[chapter]
   const Subject = subject ? scenes[subject] : subjects[chapter]
   const [sx, sy, radius] = backdrop
-    ? [-116, 158, chapter === 4 ? 0 : 22]
+    ? [-116, 151, chapter === 4 ? 0 : 22]
     : subject === 'dawn'
       ? [0, 185, 57]
       : subject === 'crossing'
@@ -412,6 +412,10 @@ export function ChapterArt({
             <stop offset=".52" stopColor={mid} />
             <stop offset=".88" stopColor={sunset} />
             <stop offset="1" stopColor={edge} />
+          </linearGradient>
+          <linearGradient id={'chapter-ridge-' + chapter} x2="0" y2="1">
+            <stop stopColor={mid} />
+            <stop offset="1" stopColor={`color-mix(in srgb, ${mid} 82%, ${sunset})`} />
           </linearGradient>
           <linearGradient id={'chapter-sea-' + chapter} x2="0" y2="1">
             <stop stopColor={sea} />
@@ -472,8 +476,7 @@ export function ChapterArt({
         )}
         <path
           d="M-3200 200V118L-700 94-534 146-433 97-382 132-272 85-193 160-156 139-51 190 102 175 186 119 256 139 416 64 590 137 990 87 3200 117V200Z"
-          fill={mid}
-          opacity=".9"
+          fill={'url(#chapter-ridge-' + chapter + ')'}
         />
         <path
           d="M-3200 200V104L-544 149-423 122-360 153-289 126-176 174-97 182-50 201 140 195 256 143 292 167 406 106 507 159 707 110 3200 174V201Z"

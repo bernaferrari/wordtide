@@ -1,4 +1,15 @@
-import { homecoming, choices, guide, kiteSpace, shape, replay, type State } from '../src/gallery/islands.ts'
+import {
+  homecoming,
+  choices,
+  guide,
+  kiteSpace,
+  shape,
+  replay,
+  turned,
+  turnGroup,
+  turnHint,
+  type State,
+} from '../src/gallery/islands.ts'
 import { deal, stamp } from '../src/gallery/schedule.ts'
 import assert from 'node:assert/strict'
 import { message, journey, resume } from '../src/gallery/journey.ts'
@@ -84,6 +95,24 @@ assert.deepEqual(
 )
 // STARRY can end at either Y in MAYDAY, even where YES starts below it.
 const finale = homecoming.at(-1)!
+assert.equal(replay(finale, [[4]]), undefined)
+assert.equal(replay(homecoming[0], [[0]]), undefined)
+assert.deepEqual(turned(turned(turned([], 0), 1), 0), [[1]])
+// NET and TIMBER both run down at first. A turn makes the Es playable.
+assert.equal(replay(finale, [['2-1', '3-4']]), undefined)
+const across: State = [[0], ['2-1', '3-4']]
+const six = replay(finale, across)!
+assert.equal(six[0].words.length, 6)
+assert.equal(guide(finale, six), undefined)
+const rotate = turnHint(finale, six)
+assert.equal(rotate, 0)
+const rotated = replay(finale, turned(across, rotate))!
+assert(guide(finale, rotated))
+assert.deepEqual(turnGroup(finale, rotated, rotate), six)
+assert.deepEqual(
+  rotated[0].tiles.map(t => [t.id, t.y, t.x]),
+  six[0].tiles.map(t => [t.id, t.x, t.y]),
+)
 for (const y of ['6-2', '6-5']) {
   const joined = replay(finale, [[y, '9-5']])
   assert(joined && guide(finale, joined), 'Finishable after crossing STARRY at ' + y)
