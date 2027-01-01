@@ -25,6 +25,7 @@ try {
     const touch = touchEvents(await page.context().newCDPSession(page))
     await page.goto(root + '?shores' + (pt ? '&lang=pt' : ''))
     await button(pt ? 'Livro' : 'Storybook').tap()
+    await button(pt ? 'Mais histórias' : 'More stories').tap()
     await page.getByRole('link', { name: story.title, exact: true }).tap()
     await button(pt ? 'Silenciar' : 'Mute sound').tap()
     const piece = (index: number) => page.locator('[data-word-index="' + index + '"]')

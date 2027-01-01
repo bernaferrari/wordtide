@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { journey, message } from '../src/gallery/journey.ts'
-import { opening, choices, type Match } from '../src/gallery/islands.ts'
+import { opening, choices, guide, type Match } from '../src/gallery/islands.ts'
 import { startPage } from '../src/gallery/words.ts'
 import { center, touchEvents } from './browser.ts'
 
@@ -32,16 +32,17 @@ try {
   assert.equal(await p.locator('.cg-index a').count(), 40)
   // Start out of order. Opening the letter should preserve the active puzzle.
   await p.locator('.cg-index a').nth(9).tap()
-  await p.getByRole('link', { name: 'Read your letter' }).tap()
+  await p.getByRole('link', { name: 'Journey' }).tap()
+  await p.getByRole('link', { name: 'Letter', exact: true }).tap()
   await p.locator('.cg-cover .cg-main').tap()
   await p.getByRole('heading', { name: journey[9].title, exact: true }).waitFor()
-  await p.getByRole('link', { name: 'Back' }).tap()
+  await p.getByRole('link', { name: 'Journey' }).tap()
   await p.locator('.cg-index a').first().tap()
   for (const [n, s] of journey.entries()) {
     await p.getByRole('heading', { name: s.title, exact: true }).waitFor()
     if (n % 5 === 0) console.log('Chapter ' + (1 + n / 5) + ' · ' + s.title)
     if (n === 5) {
-      await p.getByRole('link', { name: 'Back' }).tap()
+      await p.getByRole('link', { name: 'Journey' }).tap()
       await p.reload()
       await p.getByRole('link', { name: 'Continue' }).tap()
       await p.getByRole('heading', { name: s.title, exact: true }).waitFor()
@@ -65,14 +66,19 @@ try {
     } else {
       let parts: ReturnType<typeof opening> = opening(s)
       while (parts.length > 1) {
-        const { u, v, next }: Match = choices(s, parts).at(-1)!
+        const { u, v, next }: Match = choices(s, parts).findLast(
+          (m: Match): boolean => m.next.length === 1 || !!guide(s, m.next),
+        )!
         await drag('[data-tile="' + u.id + '"]', '[data-tile="' + v.id + '"]')
         assert.equal(await p.locator('.gather-group').count(), next.length, s.title + ' / ' + u.id + ' and ' + v.id)
         parts = next
       }
     }
     assert.equal(await p.locator('blockquote').textContent(), s.line)
-    await p.locator('footer .cg-main').tap()
+    assert.equal(await p.locator('nav .cg-progress').textContent(), 'Puzzle ' + (n + 1) + ' of 40')
+    const proceed = p.locator('footer > .cg-main:first-child')
+    assert(Math.abs((await center(proceed)).x - 195) < 1)
+    await proceed.tap()
   }
   await p.locator('.cg-letterbook').waitFor()
   assert.equal(await p.locator('.cg-passage .read').count(), 40)

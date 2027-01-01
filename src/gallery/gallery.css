@@ -199,20 +199,21 @@
   color: #d3d0ef;
 }
 .cg nav .cg-progress {
-  gap: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #dadbf6;
 }
-.cg-progress i {
-  width: 5px;
-  height: 5px;
-  background: #fff6;
-  border-radius: 50%;
+.cg-shelf nav {
+  grid-template-columns: 1fr auto;
 }
-.cg-progress i[data-current] {
-  border-radius: 1px;
-  rotate: 45deg;
-  scale: 1.6;
-  background: #ffcf9c;
-  box-shadow: 0 0 9px #ffbb7977;
+.cg-shelf nav > div {
+  justify-self: start;
+  gap: 2px;
+}
+.cg-playing nav > a {
+  font-size: 14px;
+  gap: 5px;
 }
 .cg-play h1 {
   font-weight: 410;
@@ -249,13 +250,15 @@
 .cg-index h2 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
   min-height: 32px;
 }
 .cg-index h2 small {
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #c9c9e4;
 }
 .cg-index h2 svg {
   width: 15px;
@@ -368,20 +371,26 @@
   place-items: center;
   border-radius: 50%;
   transition:
-    color 0.16s,
-    background-color 0.16s,
-    box-shadow 0.18s;
+    color 160ms ease-out,
+    background-color 210ms ease-out,
+    box-shadow 230ms ease-out,
+    text-shadow 180ms ease-out;
 }
 .cg-matrix .cg-fit .cg-letter {
   box-shadow: inset 0 0 0 1.5px #b2fff1cc;
   background: #4ff5f725;
   color: white;
 }
+/* In a square every cell can be available. Light the dots together
+   instead of switching a grid of rings on and off between previews. */
+.cg-square .cg-matrix .cg-fit:not(.printed) .cg-letter {
+  background-color: transparent;
+  box-shadow: none;
+  color: #99f4ec;
+  text-shadow: 0 0 9px #66efe5a8;
+}
 .cg-matrix .printed {
   color: white;
-}
-.cg-matrix :is(.printed, .cg-ghost) .cg-letter {
-  animation: cg-stamp 0.26s var(--spring);
 }
 .cg-track {
   stroke: transparent;
@@ -406,7 +415,7 @@
   font-weight: 510;
 }
 .cg-matrix .cg-join .cg-letter {
-  background: radial-gradient(circle at 40% 25%, #fffef2, #ffedb8);
+  background-color: #fff3ce;
   box-shadow:
     inset 0 1px 0 #fff,
     0 1px 4px #5c272c30,
@@ -521,9 +530,6 @@
   min-height: 46px;
   letter-spacing: 0.18em;
 }
-.cg-strip button span:not(.cg-face) {
-  animation: cg-face 0.32s var(--spring);
-}
 .cg-strip.selected {
   outline: 1.5px solid color-mix(in srgb, var(--paint), white 40%);
   outline-offset: 2px;
@@ -535,6 +541,25 @@
   z-index: 8;
   pointer-events: none;
   color: white;
+}
+.cg-reflection {
+  position: absolute;
+  display: flex;
+  left: -20px;
+  top: -20px;
+  transform-origin: 20px 20px;
+  border-radius: 20px;
+  filter: brightness(0.93);
+}
+.cg-reflection i {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font: 510 19.2px/40px var(--display);
+  text-align: center;
+}
+.cg-ribbon svg {
+  position: relative;
 }
 .cg-ribbon polyline {
   touch-action: none;
@@ -573,7 +598,6 @@
 .cg-floating {
   position: fixed;
   z-index: 8;
-  translate: -50% -125%;
   pointer-events: none;
   color: white;
   padding: 9px 14px;
@@ -658,21 +682,10 @@
 .cg-garden p {
   font-size: 14px;
 }
-@keyframes cg-stamp {
-  from {
-    transform: scale(0.78);
-  }
-}
 @keyframes cg-rise {
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.92);
-  }
-}
-@keyframes cg-face {
-  from {
-    transform: rotateX(-80deg);
-    opacity: 0.25;
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -694,9 +707,6 @@
 @media (max-width: 730px) {
   .cg {
     --nav: 62px;
-  }
-  .cg nav span {
-    display: none;
   }
   .cg nav div {
     gap: 0;

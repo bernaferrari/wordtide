@@ -1,6 +1,6 @@
 import { chapters as stages, journey, complete, resume } from './journey'
 import { Emblem } from './Emblem'
-import { Letter, Thread, accent } from './Letter'
+import { Letter, accent } from './Letter'
 import { Light } from './Light'
 import { Seascape } from './Scenes'
 import { ChapterArt } from '../ChapterArt'
@@ -8,12 +8,9 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
-  Network,
-  Mail,
   Volume2,
   VolumeX,
   Pencil,
@@ -178,7 +175,9 @@ function Library({ first }: { first: number }) {
               <h2>
                 <Emblem chapter={group} />
                 {title}
-                {!pt && <Thread chapter={group} done={done} />}
+                <small>
+                  {pages.slice(start, start + 5).filter((_, j) => done.has(prefix + (start + j))).length} / 5
+                </small>
               </h2>
               <div>
                 {pages.slice(start, start + 5).map((p, j) => {
@@ -208,11 +207,10 @@ function Library({ first }: { first: number }) {
         })}
       </div>
       <footer>
-        <a href={pt ? '?shores&lang=pt' : '?shores'}>
+        <a href={pt ? '?shores&lang=pt#book' : '?shores#book'}>
           <BookOpen />
-          {pt ? 'Duas margens' : 'Two Shores'}
+          {pt ? 'Mais histórias' : 'More stories'}
         </a>
-        <a href="?classic">Original story</a>
         <a href={'?curiosities' + (pt ? '' : '&lang=pt')}>
           <ArrowLeftRight />
           {pt ? 'English' : 'Português'}
@@ -242,13 +240,7 @@ export function Gallery() {
   const day = !!page && raw === 'day' && dated
   const night = !!page && !pt && !day && query.has('night') && unlocked()[Math.floor(n / 5)]
   const library = '?' + section + lang
-  const back = day
-    ? '?garden&date=' + date
-    : page || letter || calendar
-      ? library
-      : pt
-        ? '?shores&lang=pt#book'
-        : '?shores#book'
+  const back = day ? '?garden&date=' + date : library
   const next = day
     ? back
     : night
@@ -325,44 +317,34 @@ export function Gallery() {
       onPointerDownCapture={initAudio}
       onKeyDownCapture={initAudio}>
       <nav>
-        <a href={back} aria-label={pt ? 'Voltar' : page || letter || calendar ? 'Back' : 'More stories'}>
-          {page || letter || calendar ? <ArrowLeft /> : <BookOpen />}
-          <span>
-            {day
-              ? 'Garden'
-              : page || letter || calendar
-                ? pt
-                  ? 'Páginas'
-                  : 'All chapters'
-                : pt
-                  ? 'Histórias'
-                  : 'Stories'}
-          </span>
-        </a>
         {inGame ? (
-          !day && !night && !pt ? (
-            <a className="cg-thread-link" href="?curiosities=letter" aria-label="Read your letter">
-              <Thread chapter={chapter} done={done} current={n} />
+          <>
+            <a href={back}>
+              <ArrowLeft />
+              {day ? 'Garden' : pt ? 'Jogos' : 'Journey'}
             </a>
-          ) : (
-            <div className="cg-progress" aria-hidden="true">
-              {!day && Array.from({ length: 5 }, (_, i) => <i key={i} data-current={n % 5 === i || undefined} />)}
+            <div className="cg-progress">
+              {day
+                ? 'Daily puzzle'
+                : pt
+                  ? 'Jogo ' + (n + 1) + ' de 5'
+                  : night
+                    ? 'Puzzle ' + ((n % 5) + 1) + ' of 5'
+                    : 'Puzzle ' + (n + 1) + ' of ' + collection.length}
             </div>
-          )
+          </>
         ) : (
           <div>
-            <a href={'?curiosities' + lang} aria-current={!calendar && !letter ? 'page' : undefined}>
+            <a href={library} aria-current={!calendar && !letter ? 'page' : undefined}>
               {pt ? 'Curiosidades' : 'Journey'}
             </a>
             {!pt && (
-              <a href="?curiosities=letter" aria-label="The letter" aria-current={letter ? 'page' : undefined}>
-                <Mail />
-                <span>Letter</span>
+              <a href="?curiosities=letter" aria-current={letter ? 'page' : undefined}>
+                Letter
               </a>
             )}
-            <a href="?garden" aria-label="Daily garden" aria-current={calendar ? 'page' : undefined}>
-              <CalendarDays />
-              <span>{pt ? 'Jardim' : 'Garden'}</span>
+            <a href="?garden" aria-current={calendar ? 'page' : undefined}>
+              {pt ? 'Jardim' : 'Daily garden'}
             </a>
           </div>
         )}
@@ -391,19 +373,12 @@ export function GalleryLinks({ pt }: { pt: boolean }) {
   const start = homecoming.findIndex((_, i) => !done.has('words.' + (studies.length + i)))
 
   return (
-    <div className="sh-galleries">
-      <a href={pt ? '?curiosities&lang=pt' : '?curiosities'}>
-        <BookOpen />
-        {pt ? 'Curiosidades' : 'Curiosities'}
-      </a>
+    <>
+      <a href={pt ? '?curiosities&lang=pt' : '?curiosities'}>{pt ? 'Curiosidades' : 'Journey'}</a>
       <a href={'?curiosities=' + (studies.length + 1 + Math.max(0, start))} lang="en">
-        <Network />
         Homecoming
       </a>
-      <a href="?garden">
-        <CalendarDays />
-        {pt ? 'Jardim diário' : 'Daily garden'}
-      </a>
-    </div>
+      <a href="?garden">{pt ? 'Jardim diário' : 'Daily garden'}</a>
+    </>
   )
 }

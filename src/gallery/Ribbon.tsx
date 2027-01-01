@@ -12,7 +12,6 @@ export type Flight = {
   origin: Pose
   tracks?: number[]
   anchor: number
-  touch: boolean
   pointer: Point
   follow: (point: Point) => void
   listen: (wake?: () => void) => void
@@ -51,7 +50,7 @@ export function pickup(
   word: string,
   slot: number,
   pointer: Point,
-  touch: boolean,
+  anchor: number,
   tracks?: number[],
 ): Flight | undefined {
   if (grid.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -59,19 +58,13 @@ export function pickup(
     slot < 0
       ? dock(grid.closest('.cg-play')!.querySelector<HTMLElement>('[data-strip="' + i + '"]')!)
       : board(s, slot, grid.getBoundingClientRect())
-  const anchor =
-    slot < 0
-      ? (pointer.x - (origin.points[0].x + origin.points.at(-1)!.x) / 2) /
-        (origin.points.at(-1)!.x - origin.points[0].x + origin.thickness)
-      : 0
   let wake: (() => void) | undefined
   return {
     i,
     word,
     origin,
     tracks,
-    anchor: Math.max(-0.46, Math.min(0.46, anchor)),
-    touch,
+    anchor,
     get pointer() {
       return pointer
     },
@@ -92,7 +85,7 @@ function carried(f: Flight): Pose {
   const length = (count - 1) * spacing
   const half = (length + thickness) / 2
   const center = Math.max(half, Math.min(innerWidth - half, f.pointer.x - f.anchor * half * 2))
-  const y = Math.max(thickness / 2, f.pointer.y - (f.touch ? 44 : 10))
+  const y = f.pointer.y
   return {
     points: Array.from({ length: count + 2 }, (_, k) => ({
       x: center - length / 2 + Math.max(0, Math.min(count - 1, k - 1)) * spacing,
@@ -171,6 +164,9 @@ export function Ribbon({
   onCatch?: (e: PointerEvent, offset: number) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
+  const echo = useRef<HTMLDivElement>(null)
+  const square = study.kind === 'square'
+  const vertical = square && study.slots[0].path[1] === study.width
   const motion = useRef<ReturnType<typeof start> | null>(null)
   useLayoutEffect(() => {
     const el = root.current!
@@ -178,7 +174,8 @@ export function Ribbon({
     const grid = field.querySelector<HTMLElement>('.cg-matrix')!
     const line = el.querySelector('polyline')!
     const gradient = el.querySelector('linearGradient')!
-    const glyphs = el.querySelectorAll('span')
+    const glyphs = el.querySelectorAll<HTMLSpanElement>(':scope > span')
+    const reflected = el.querySelectorAll<HTMLElement>('.cg-reflection i')
     const state = (motion.current ??= start(flight.origin))
     const free = held && slot < 0
     const button = field.querySelector<HTMLElement>('[data-strip="' + flight.i + '"]')
@@ -194,6 +191,29 @@ export function Ribbon({
         const p = state.points[k + 1]
         glyph.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) scale(' + state.font / 40 + ')'
       })
+      // Reflect the actual moving strip across the square's diagonal.
+      // Never replace it with a new column on each row boundary.
+      if (echo.current) {
+        const box = grid.getBoundingClientRect()
+        const unit = box.width / study.width
+        const first = state.points[1]
+        const x = box.left + first.y - box.top
+        const y = box.top + first.x - box.left
+        const edge = Math.min(x - box.left, box.right - x, y - box.top, box.bottom - y)
+        // A compact strip being carried off the board has no reflection.
+        const spread = Math.hypot(state.points[2].x - first.x, state.points[2].y - first.y)
+        const amount =
+          Math.min(1, Math.max(0, (edge / unit) * 2)) * Math.min(1, Math.max(0, (spread / unit - 0.65) / 0.3))
+        echo.current.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + unit / 40 + ')'
+        echo.current.style.opacity = String(amount)
+        // Fade a reflected glyph before the moving strip would cut it in half.
+        const crossing = (vertical ? x - box.left : y - box.top) / unit - 0.5
+        const index = (vertical ? y - box.top : x - box.left) / unit - 0.5
+        reflected.forEach((letter, k) => {
+          const distance = Math.abs(index - (crossing + k))
+          letter.style.opacity = String(Math.min(1, Math.max(0, (distance - 0.52) / 0.3)))
+        })
+      }
       line.style.pointerEvents = !held && blend < 0.5 ? 'stroke' : 'none'
       state.blend = blend
       // Let the resting ink come through before fading the moving letters.
@@ -214,8 +234,20 @@ export function Ribbon({
       const goal =
         sliding ??
         (free ? carried(flight) : slot >= 0 ? board(study, slot, grid.getBoundingClientRect()) : dock(button!))
+      if (square && held && slot >= 0) {
+        // Pull gently toward the centre of each row, with a continuous
+        // handoff at its edge. A reflected hit still snaps to its own row.
+        const axis = vertical ? 'x' : 'y'
+        const delta = (flight.pointer[axis] - goal.points[0][axis]) / goal.thickness
+        if (Math.abs(delta) <= 0.87) {
+          const t = Math.max(-0.5, Math.min(0.5, delta))
+          const shift = (t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)) * goal.thickness
+          goal.points = goal.points.map(p => ({ ...p, [axis]: p[axis] + shift }))
+        }
+      }
       let error = 0
-      const speed = sliding ? 50 : free ? Math.min(78, 40 + Math.max(0, now - changed) * 0.6) : 36
+      const speed =
+        square && held && !free ? 62 : sliding ? 50 : free ? Math.min(114, 48 + Math.max(0, now - changed) * 0.8) : 36
       for (const [k, p] of state.points.entries()) {
         const to = goal.points[k]
         // The ends trail the middle slightly as the strip opens.
@@ -233,14 +265,18 @@ export function Ribbon({
       ;[state.thickness, state.vt] = spring(state.thickness, state.vt, goal.thickness, 36, dt)
       ;[state.font, state.vf] = spring(state.font, state.vf, goal.font, 36, dt)
       error = Math.max(error, Math.abs(goal.font - state.font), Math.abs(goal.thickness - state.thickness))
-      const done = error < 0.35
+      const landing = square && slot >= 0 ? (held ? 0 : Math.min(1, (now - changed) / 120)) : 1
+      const done = error < 0.35 && (held || landing === 1)
       const settled = done ? 1 : Math.max(0, 1 - error / 6)
-      paint(free ? 0 : settled * Math.max(0, 1 - (sliding?.pull ?? 0) * 6))
+      const blend = free ? 0 : landing * settled * Math.max(0, 1 - (sliding?.pull ?? 0) * 6)
+      // Reflowing the drawer can change the board bounds after release.
+      // Once the ink starts coming through it must never fade back out.
+      paint(held ? blend : Math.max(state.blend, blend))
       frame = done ? 0 : requestAnimationFrame(tick)
       if (done) state.time = 0
       if (done && !held) finish()
     }
-    if (free || (held && flight.tracks)) flight.listen(wake)
+    if (free || (held && (flight.tracks || square))) flight.listen(wake)
     paint(!free && state.slot === slot ? state.blend : 0)
     state.slot = slot
     wake()
@@ -249,9 +285,19 @@ export function Ribbon({
       flight.listen()
       field.style.removeProperty('--arrival')
     }
-  }, [flight, study, slot, held, finish])
+  }, [flight, study, slot, held, finish, square, vertical])
   return (
     <div className="cg-ribbon" ref={root} aria-hidden="true">
+      {square && (
+        <div
+          ref={echo}
+          className="cg-reflection"
+          style={{ background: lights[flight.i % lights.length], flexDirection: vertical ? 'row' : 'column' }}>
+          {[...flight.word].map((letter, k) => (
+            <i key={k}>{letter}</i>
+          ))}
+        </div>
+      )}
       <svg width="100%" height="100%">
         <linearGradient id="cg-carried" gradientUnits="userSpaceOnUse" x2="0">
           <stop stopColor={lights[flight.i % lights.length]} />

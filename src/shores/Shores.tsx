@@ -67,7 +67,7 @@ const stories = [
 const current = stories.find(story => story.route === volume) ?? stories[0]
 const book = current.open()
 const key = 'wordtide.shores.' + book.id + '.' + book.language + '.1'
-type Menu = 'themes' | 'pages' | 'help' | 'read'
+type Menu = 'stories' | 'themes' | 'pages' | 'help' | 'read'
 const sameBoard = (a: Placement[], b: Placement[]) => a.every((p, i) => samePlacement(p, b[i]))
 
 export function Shores() {
@@ -75,7 +75,8 @@ export function Shores() {
   const [save, setSave] = useState(() => load(key, puzzles))
   const [prefs, setPrefs] = useState(preferences)
   const [pictures, setPictures] = useState(false)
-  const [menu, setMenu] = useState<Menu | undefined>(location.hash === '#book' ? 'pages' : undefined)
+  const [menu, setMenu] = useState<Menu | undefined>(location.hash === '#book' ? 'stories' : undefined)
+  const more = pt ? 'Mais histórias' : 'More stories'
   const [hint, setHint] = useState<Move | null>(null)
   const [notice, setNotice] = useState('')
   const stage = useRef<HTMLDivElement>(null)
@@ -544,7 +545,9 @@ export function Shores() {
       </footer>
       {menu && (
         <Dialog ref={dialog} kind="sh-menu" onClose={() => setMenu(undefined)}>
-          <h2 id="dialog-title">{menu === 'themes' ? t.theme : menu === 'help' ? t.how : book.title}</h2>
+          <h2 id="dialog-title">
+            {menu === 'themes' ? t.theme : menu === 'help' ? t.how : menu === 'stories' ? more : book.title}
+          </h2>
           {menu === 'themes' ? (
             <div className="sh-list sh-themes">
               {themes.map(theme => (
@@ -601,19 +604,33 @@ export function Shores() {
                 <ArrowRight size={17} />
               </button>
             </>
-          ) : menu === 'pages' ? (
+          ) : menu === 'stories' ? (
             <>
-              <div className="sh-volumes">
-                {stories
-                  .filter(story => story !== current && (story.route !== 'mirror' || volume === 'echo'))
-                  .map(story => (
-                    <a key={story.route} href={address(story.route)}>
-                      {story.route === 'echo' && <AudioLines />}
-                      {story.title}
-                    </a>
-                  ))}
+              <div className="sh-stories">
                 <GalleryLinks pt={pt} />
               </div>
+              <div className="sh-stories">
+                {stories.map(story => (
+                  <a key={story.route} href={address(story.route)}>
+                    {story.title}
+                  </a>
+                ))}
+                <a href="?classic">{t.classic}</a>
+                <a href={pt ? '?voyage&lang=pt' : '?voyage'}>{pt ? 'Viagem' : 'Voyage'}</a>
+              </div>
+              <div className="sh-links">
+                <a href={address(current.route, !pt)} lang={pt ? 'en' : 'pt-BR'}>
+                  {pt ? 'English' : 'Português'}
+                  <ArrowLeftRight />
+                </a>
+                <a href="?classic&create">
+                  {pt ? 'Criar em inglês' : 'Send a puzzle'}
+                  <Feather />
+                </a>
+              </div>
+            </>
+          ) : menu === 'pages' ? (
+            <>
               {collection()}
               <div className="sh-list sh-puzzles">
                 {puzzles.map(({ level }, i) => (
@@ -631,24 +648,9 @@ export function Shores() {
                   {t.readAll}
                 </button>
               )}
-              <div className="sh-links">
-                <a href={address(current.route, !pt)} lang={pt ? 'en' : 'pt-BR'}>
-                  {pt ? 'English' : 'Português'}
-                  <ArrowLeftRight />
-                </a>
-                <a href="?classic&create">
-                  {pt ? 'Criar em inglês' : 'Send a puzzle'}
-                  <Feather />
-                </a>
-                <a href="?classic">
-                  {t.classic}
-                  <ChevronRight />
-                </a>
-                <a href={pt ? '?voyage&lang=pt' : '?voyage'}>
-                  {pt ? 'Viagem' : 'Voyage'}
-                  <ChevronRight />
-                </a>
-              </div>
+              <button className="sh-more" onClick={() => setMenu('stories')}>
+                <BookOpen /> {more} <ChevronRight />
+              </button>
             </>
           ) : (
             <>

@@ -20,7 +20,7 @@ export const homecoming = [
   chapter(
     'The old address',
     'Near your feet, one word in the sand. Home.',
-    'Drag the N in SAND onto the N in HAND. The whole group comes along.',
+    'Drag SAND onto HAND where their letters match. Or tap a pair.',
     [
       [
         ['SAND', 0, 2],
@@ -93,7 +93,7 @@ export const homecoming = [
   chapter(
     'All the way home',
     'This time, we held the string together.',
-    'Join the trios in pairs. Then close the loop at two letters at once.',
+    'Join all four groups. Can you make two crossings at once?',
     [
       [
         ['LETTER', 0, 3],
@@ -128,20 +128,20 @@ export function shape(s: Gathering, group: Island) {
   const left = Math.min(...group.map(p => p.at.x)),
     top = Math.min(...group.map(p => p.at.y))
   const words = group.map(({ i, at }) => ({ i, at: { ...at, x: at.x - left, y: at.y - top } }))
-  const ink = new Map<number, Tile>()
+  const ink = new Map<string, Tile>()
   let width = 0,
     height = 0
   for (const { i, at } of words) {
     for (const [k, { x, y }] of cells(s.words[i], at).entries()) {
-      if (x >= 9 || y >= 9) return
       width = Math.max(width, x + 1)
       height = Math.max(height, y + 1)
       const letter = s.words[i][k]
-      const prev = ink.get(y * 9 + x)
+      const key = x + ',' + y
+      const prev = ink.get(key)
       if (prev) {
         if (prev.letter !== letter || prev.vertical === at.vertical || prev.writers.length > 1) return
         prev.writers.push(i)
-      } else ink.set(y * 9 + x, { x, y, letter, id: i + '-' + k, writers: [i], vertical: at.vertical })
+      } else ink.set(key, { x, y, letter, id: i + '-' + k, writers: [i], vertical: at.vertical })
     }
   }
   return { words, width, height, tiles: [...ink.values()] }
@@ -153,7 +153,6 @@ function* matches(s: Gathering, chunks: Chunk[]): Generator<Match> {
   for (const [i, a] of chunks.entries())
     for (let j = i + 1; j < chunks.length; j++) {
       const b = chunks[j]
-      if (s.ring && a.words.length !== b.words.length) continue
       for (const u of a.tiles)
         for (const v of b.tiles) {
           if (u.writers.length !== 1 || v.writers.length !== 1 || u.letter !== v.letter || u.vertical === v.vertical)
@@ -163,7 +162,6 @@ function* matches(s: Gathering, chunks: Chunk[]): Generator<Match> {
             ...b.words.map(({ i, at }) => ({ i, at: { ...at, x: at.x + u.x - v.x, y: at.y + u.y - v.y } })),
           ])
           if (!merged) continue
-          if (s.ring && chunks.length === 2 && a.tiles.length + b.tiles.length - merged.tiles.length < 2) continue
           const next = chunks.with(i, merged).filter((_, k) => k !== j)
           yield { i, j, u, v, next }
         }
@@ -180,11 +178,34 @@ export function replay(s: Gathering, moves: State) {
   }
   return chunks
 }
-// The biggest deal has four groups. Look ahead at most two joins so a
-// satisfying snap never strands the player with an impossible last piece.
-function solvable(s: Gathering, chunks: Chunk[]): boolean {
-  if (chunks.length === 1) return true
-  for (const m of matches(s, chunks)) if (solvable(s, m.next)) return true
-  return false
+// Any clean crossing is playable. Only hints look ahead, favoring the
+// two six-word halves and a double crossing when that route is still open.
+export const choices = (s: Gathering, chunks: Chunk[]) => [...matches(s, chunks)]
+
+function continuation(s: Gathering, chunks: Chunk[], ring: boolean): Match | undefined {
+  for (const m of matches(s, chunks)) {
+    const a = chunks[m.i],
+      b = chunks[m.j]
+    if (ring && a.words.length !== b.words.length) continue
+    if (chunks.length === 2) {
+      if (!ring || a.tiles.length + b.tiles.length - m.next[0].tiles.length >= 2) return m
+    } else if (continuation(s, m.next, ring)) return m
+  }
 }
-export const choices = (s: Gathering, chunks: Chunk[]) => [...matches(s, chunks)].filter(m => solvable(s, m.next))
+export function guide(s: Gathering, chunks: Chunk[]) {
+  return (s.ring ? continuation(s, chunks, true) : undefined) ?? continuation(s, chunks, false)
+}
+
+// Fly the kite above a letter even when the player's crossword fills
+// the top left corner. Shorter pockets fit a smaller kite.
+export function kiteSpace(group: Chunk) {
+  for (const height of [3, 2]) {
+    const anchor = group.tiles.find(
+      ({ x, y }) =>
+        y >= height &&
+        x + 1 < group.width &&
+        !group.tiles.some(t => t.x >= x && t.x < x + 2 && t.y >= y - height && t.y < y),
+    )
+    if (anchor) return { x: anchor.x, y: anchor.y - height, height }
+  }
+}

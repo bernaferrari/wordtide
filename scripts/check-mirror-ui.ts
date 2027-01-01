@@ -25,6 +25,7 @@ try {
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(root + '?shores=echo' + (pt ? '&lang=pt' : ''))
     await button(pt ? 'Livro' : 'Storybook').tap()
+    await button(pt ? 'Mais histórias' : 'More stories').tap()
     await page.getByRole('link', { name: story.title, exact: true }).tap()
     await page.getByRole('heading', { name: entry.title }).waitFor()
     const tile = (i: number, k: number) => page.locator('[data-word-index="' + i + '"] .tile').nth(k)

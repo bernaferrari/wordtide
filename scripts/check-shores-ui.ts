@@ -165,6 +165,7 @@ try {
       await button('Prism').tap()
       await page.locator('[data-theme=prism] .art').waitFor()
       await button('Storybook').click()
+      await button('More stories').click()
       await page.getByRole('link', { name: 'Original story' }).click()
       await page.locator('.brand').waitFor()
       await page.getByRole('link', { name: 'Two Shores' }).click()

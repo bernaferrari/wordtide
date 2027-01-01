@@ -1,11 +1,22 @@
+import { SolvedActions } from './SolvedActions'
 import { Emblem } from './Emblem'
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
-import { ArrowRight, Check, Download, Lightbulb, RotateCcw, Undo2 } from 'lucide-react'
+import { Check, Lightbulb, RotateCcw, Undo2 } from 'lucide-react'
 import { useSize } from '../still/useSize'
 import { Rewind } from '../Rewind'
 import { playSound } from '../audio'
 import { lights } from './Strips'
-import { choices, replay, type Gathering, type Chunk, type Match, type State, type Tile } from './islands'
+import {
+  choices,
+  guide,
+  kiteSpace,
+  replay,
+  type Gathering,
+  type Chunk,
+  type Match,
+  type State,
+  type Tile,
+} from './islands'
 import { usePages } from './session'
 import { printBoard } from './poster'
 import './gather.css'
@@ -56,8 +67,9 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const groups = useMemo(() => replay(s, current)!, [s, current])
   const options = useMemo(() => choices(s, groups), [s, groups])
   const won = groups.length === 1
+  const kite = won && last ? kiteSpace(groups[0]) : undefined
   const stage = useRef<HTMLDivElement>(null)
-  const { width, height } = useSize(stage)
+  const { width, height } = useSize(stage, won)
   const { size, places } = arrange(groups, Math.max(1, width), Math.max(1, height))
   const [hint, show] = useState(false)
   const [selected, choose] = useState<string>()
@@ -65,7 +77,8 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const [note, say] = useState('')
   const moved = useRef(false)
   const grip = useRef<Grip | null>(null)
-  const assist = hint ? options[0] : drag?.snap
+  const suggestion = useMemo(() => guide(s, groups), [s, groups])
+  const assist = hint ? suggestion : drag?.snap
   // A single translation may line up two different pairs of letters.
   const crossings = assist
     ? options.filter(
@@ -125,6 +138,10 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     })
     before.current.clear()
   }, [current])
+  function restart() {
+    clear()
+    reset()
+  }
   function join(m: Match) {
     snapshot()
     clear()
@@ -137,12 +154,18 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     if (t.id === selected) return
     if (options.some(m => m.u.id === t.id || m.v.id === t.id)) {
       choose(t.id)
-      say('Tap the matching ' + t.letter + ' in another group.')
+      say('Tap a glowing ' + t.letter + ' in another group.')
     } else
       say(
         t.writers.length > 1
           ? 'That crossing is full. Try a free letter.'
-          : 'Try another letter. Cross a row with a column.',
+          : groups.some(
+                g =>
+                  !g.tiles.includes(t) &&
+                  g.tiles.some(v => v.letter === t.letter && v.vertical !== t.vertical && v.writers.length === 1),
+              )
+            ? 'Those letters match, but other tiles overlap.'
+            : 'Find a free letter in a row and a column.',
       )
   }
   function motion(e: PointerEvent) {
@@ -170,19 +193,13 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     }
     return result
   }
-  const advice =
-    hint && assist
+  const advice = !suggestion
+    ? 'This join blocks another group. Tap Undo to try a different crossing.'
+    : hint && assist
       ? crossings.length > 1
         ? 'Line up both glowing pairs in one move.'
         : 'Join the two glowing ' + assist.u.letter + 's.'
-      : note ||
-        (s.ring && groups.length === 2
-          ? 'Bring the two halves together. Two crossings will lock at once.'
-          : s.ring && groups.length === 3
-            ? 'Join the two remaining trios.'
-            : current.length && groups.length === 2
-              ? 'One last join. Drag either group by any letter.'
-              : s.lesson)
+      : note || (current.length && groups.length === 2 ? 'One last join. Drag either group by any letter.' : s.lesson)
   return (
     <section className={'cg-play cg-gather' + (won ? ' cg-won' : '')}>
       <header>
@@ -246,8 +263,17 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                     transform: held ? 'translate(' + drag.dx + 'px,' + drag.dy + 'px)' : undefined,
                   } as CSSProperties
                 }>
-                {won && last && (
-                  <svg className="gather-kite" viewBox="0 0 100 150" aria-hidden="true">
+                {kite && (
+                  <svg
+                    className="gather-kite"
+                    style={{
+                      left: kite.x * size,
+                      top: kite.y * size,
+                      height: kite.height * size,
+                      width: (kite.height * size * 2) / 3,
+                    }}
+                    viewBox="0 0 100 150"
+                    aria-hidden="true">
                     <path d="M25 150Q75 129 47 54" stroke="#fffad6" strokeWidth="1.7" fill="none" />
                     <g className="kite">
                       <path d="M63 8L16 35L39 101L91 55Z" fill="#fd645b" />
@@ -317,8 +343,22 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
         </div>
       </div>
       {won ? <blockquote className="cg-reward">{s.line}</blockquote> : <p role="status">{advice}</p>}
-      <footer>
-        {!won && (
+      {won ? (
+        <SolvedActions
+          next={next}
+          last={last}
+          onPoster={() =>
+            printBoard(
+              s.title,
+              s.line,
+              s.words,
+              groups[0].words.toSorted((a, b) => a.i - b.i).map(w => w.at),
+            )
+          }
+          onRestart={restart}
+        />
+      ) : (
+        <footer>
           <Rewind
             {...rewind}
             label="Undo"
@@ -334,36 +374,16 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
             }}>
             <Undo2 />
           </Rewind>
-        )}
-        <button
-          aria-label="Restart"
-          onClick={() => {
-            clear()
-            reset()
-          }}>
-          <RotateCcw />
-        </button>
-        {won ? (
-          <>
-            <button
-              onClick={() =>
-                printBoard(
-                  s.title,
-                  s.line,
-                  s.words,
-                  groups[0].words.toSorted((a, b) => a.i - b.i).map(w => w.at),
-                )
-              }>
-              <Download />
-              Poster
-            </button>
-            <a className="cg-main" href={next}>
-              {last ? 'Finish' : 'Continue'}
-              <ArrowRight />
-            </a>
-          </>
-        ) : (
           <button
+            aria-label="Restart"
+            onClick={() => {
+              clear()
+              reset()
+            }}>
+            <RotateCcw />
+          </button>
+          <button
+            disabled={!suggestion}
             aria-label={hint ? 'Place' : 'Hint'}
             className={hint ? 'cg-main' : ''}
             onClick={() => {
@@ -383,8 +403,8 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
               <Lightbulb />
             )}
           </button>
-        )}
-      </footer>
+        </footer>
+      )}
     </section>
   )
 }

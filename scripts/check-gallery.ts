@@ -1,4 +1,4 @@
-import { homecoming, choices, shape, replay, type State } from '../src/gallery/islands.ts'
+import { homecoming, choices, guide, kiteSpace, shape, replay, type State } from '../src/gallery/islands.ts'
 import { deal, stamp } from '../src/gallery/schedule.ts'
 import assert from 'node:assert/strict'
 import { message, journey, resume } from '../src/gallery/journey.ts'
@@ -85,28 +85,35 @@ assert.deepEqual(
 for (const s of homecoming) {
   assert(shape(s, s.groups.flat()), s.title)
   assert.equal(replay(s, [['0-0', '0-0']]), undefined)
-  const explore = (state: State) => {
+  const explore = (state: State): boolean => {
     const parts = replay(s, state)!
     assert.equal(parts.length, s.groups.length - state.length)
     assert.equal(parts.flatMap(g => g.words).length, s.words.length)
     if (parts.length === 1) {
-      if (s.ring) assert.equal(parts[0].tiles.filter(t => t.writers.length === 2).length, 12)
-      return
+      if (s.ring) assert(kiteSpace(parts[0]), 'Every ending has room for the kite')
+      return true
     }
-    if (s.ring && parts.length === 2)
-      assert.deepEqual(
-        parts.map(g => g.words.length),
-        [6, 6],
-      )
     const moves = choices(s, parts)
-    assert(moves.length, s.title)
+    let finishable = false
     for (const { u, v, next } of moves) {
       const path: State = [...state, [u.id, v.id]]
       assert.deepEqual(replay(s, path), next)
-      explore(path)
+      if (explore(path)) finishable = true
     }
+    assert.equal(!!guide(s, parts), finishable, s.title)
+    return finishable
   }
-  explore([])
+  assert(explore([]))
+  let hinted = replay(s, [])!
+  while (hinted.length > 1) {
+    if (s.ring && hinted.length === 2)
+      assert.deepEqual(
+        hinted.map(g => g.words.length),
+        [6, 6],
+      )
+    hinted = guide(s, hinted)!.next
+  }
+  if (s.ring) assert.equal(hinted[0].tiles.filter(t => t.writers.length === 2).length, 12)
 }
 let checked = false
 for (const level of story) {

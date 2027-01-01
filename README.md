@@ -26,7 +26,7 @@ Choose **Play** to begin _A listening heart_. Drag HEART across the middle, then
 - **Tap an underlined word** to change it. Drag to place the word you see. To keep it as it is without dragging, hold briefly, then tap a lit path.
 - **Use the keyboard** to play. Focus a word and press Enter to change it. Use the arrow keys to preview paths and Enter to place the word. Esc cancels the selection.
 - **Hold Undo** and slide back to revisit several moves. **Hint** previews a move that fits your arrangement when possible. **Place** makes the move.
-- **Open the envelope** on the map or tap the five dots above a puzzle to read your letter. Choose **Continue** to pick up where you left off. Every chapter is open from the start.
+- Choose **Journey** to return to the map and **Letter** to read the lines you’ve collected. Choose **Continue** to pick up where you left off. Every chapter is open from the start.
 
 ## Curiosities
 
@@ -38,9 +38,9 @@ Each chapter introduces a trick, then combines it with one you already know. A p
   <img src="previews/Homecoming.jpg" width="31%" alt="Two little crosswords waiting to join">
 </p>
 
-Choose **Português** below the map for five word puzzles written for Brazilian Portuguese. The letter follows the English journey. Open the book for [Two Shores](#two-shores) and the other stories. Choose **Curiosities** there to return to the map.
+Choose **Português** below the map for five word puzzles written for Brazilian Portuguese. The letter follows the English journey. Choose **More stories** below the map for [Two Shores](#two-shores) and the other collections. Choose **Journey** there to return to the map.
 
-Finishing **Two Shores** and each of the six original story chapters opens five **Night prints** in the English gallery. These versions turn the board on its side. Pick up a strip to see its paths. Only crossings and anchors keep their letters until you finish. The regular gallery is always open.
+Finishing **Two Shores** and each of the six original story chapters opens five **Night prints** in the English gallery. These versions turn the board on its side. Pick up a strip to see its paths. Every placed letter stays visible. The regular gallery is always open.
 
 Choose **Poster** on a solved page to save the arrangement and its line as a PNG. The download icon does the same in Two Shores, Echo, Looking Glass, Six Words and Borrowed Light.
 
@@ -48,7 +48,7 @@ Choose **Poster** on a solved page to save the arrangement and its line as a PNG
 
 After _Safe passage_, the frame disappears. Two small crosswords float free. Drag the N in SAND over the N in HAND and the whole group comes with you. You can also tap the two letters in turn. Every join becomes a single piece you can move again. Try different arrangements, or hold **Undo** to revisit an earlier join.
 
-Across five puzzles, four words grow to twelve. The final puzzle starts with four trios. Build two six-word halves and bring them together. Two letters meet at once, closing a loop.
+Across five puzzles, four words grow to twelve. The final puzzle starts with four trios. Any matching row and column can join if the other tiles fit. Try building two six-word halves and closing the loop at two letters at once. Hints can guide you to this ending.
 
 <p align="center">
   <img src="previews/Trios.jpg" width="31%" alt="Four three-word crosswords">
@@ -56,11 +56,11 @@ Across five puzzles, four words grow to twelve. The final puzzle starts with fou
   <img src="previews/All-the-way-home.jpg" width="31%" alt="The red kite flying from the completed twelve-word crossword">
 </p>
 
-The book’s **Homecoming** shortcut opens the first unfinished puzzle in this chapter. These five puzzles are in English.
+The **Homecoming** shortcut under **More stories** opens the first unfinished puzzle in this chapter. These five puzzles are in English.
 
 ## Daily garden
 
-Tap the calendar on the map. Each local date has one English puzzle from the first seven chapters of Curiosities. Sunday rotates through the seven word mechanics. Finishing a puzzle opens a whole flower on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
+Choose **Daily garden** above the map. Each local date has one English puzzle from the first seven chapters of Curiosities. Sunday rotates through the seven word mechanics. Finishing a puzzle opens a whole flower on the calendar. Tap an earlier date to fill it in at any time. The original [daily stories](#daily-puzzle) have their own archive and progress.
 
 <p align="center">
   <img src="previews/Daily-garden.jpg" width="31%" alt="The garden calendar beneath a moonlit terrarium">
@@ -197,7 +197,7 @@ Daily share pictures hide the letters by default. On a hosted copy, a shared puz
 
 ## Make a puzzle
 
-Choose **Send a puzzle** in the book or **Levels → Create** in the original story. Try a message like _Meet me by the old oak tree._ Choose **Make puzzle**, tap the words you want to use, and try **Arrange** to see different crossings. **Play** tests the puzzle. **Save** keeps it in **My puzzles**.
+Choose **Send a puzzle** under **More stories** or **Levels → Create** in the original story. Try a message like _Meet me by the old oak tree._ Choose **Make puzzle**, tap the words you want to use, and try **Arrange** to see different crossings. **Play** tests the puzzle. **Save** keeps it in **My puzzles**.
 
 - **Offline** — Download a `.wordtide` file from **My puzzles**. A friend can open it with **Import & play**. Try the included [Night sky puzzle](previews/Night-sky.wordtide).
 - **On a hosted copy** — **Copy link** or **Share** gives a friend a playable snapshot. Anyone with the link can read the encoded message. Later edits won’t change a link you’ve sent.

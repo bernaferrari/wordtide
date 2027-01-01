@@ -12,6 +12,9 @@
 .gather-group {
   position: absolute;
   pointer-events: none;
+  transition:
+    filter 210ms ease-out,
+    opacity 180ms ease-out;
 }
 .gather-group.held {
   z-index: 3;
@@ -56,6 +59,11 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
+  transition:
+    background-color 180ms ease-out,
+    color 150ms ease-out,
+    box-shadow 230ms ease-out,
+    text-shadow 170ms ease-out;
 }
 .gather-group .cross span,
 .gather-group .mark span {
@@ -63,13 +71,13 @@
   background: #fff4cc;
   text-shadow: none;
   box-shadow: 0 0 12px #ffecaf8c;
-  animation: cg-stamp 0.36s var(--spring);
 }
 .gather-group .mark span {
   background: #fff;
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-  box-shadow: 0 0 19px #fff;
+  box-shadow:
+    0 0 0 2px #30204a66,
+    0 0 0 3px #fff,
+    0 0 15px #fff9;
 }
 .cg-won .gather-strip {
   background: linear-gradient(140deg, #fdb760, #ffe69d);
@@ -118,10 +126,6 @@
 
 .gather-kite {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(2 * var(--pitch));
-  height: calc(3 * var(--pitch));
   filter: drop-shadow(0 0 12px #ff5f6366);
   animation: cg-rise 0.6s 0.22s both;
 }

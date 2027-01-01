@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { center } from './browser.ts'
+import { center, touchEvents } from './browser.ts'
 
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const root = process.env.GAME_URL ?? new URL('../Wordtide.html', import.meta.url).href
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
+    hasTouch: true,
     offline: root.startsWith('file:'),
     reducedMotion: 'no-preference',
   })
@@ -138,8 +139,78 @@ try {
   }
   const order = await page.locator('.cg-strip button').allTextContents()
   assert.deepEqual(order, ['ROPE', 'SAIL', 'EVIL', 'TOP'])
+  // An offset grip stays under the same finger in both motion modes.
+  await page.goto(root + '?curiosities=17')
+  const area = page.locator('[data-strip="1"]')
+  await area.waitFor()
+  await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter(a => a.effect?.getTiming().iterations === 1)
+      .forEach(a => a.finish()),
+  )
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  await page.clock.runFor(500)
+  const touch = touchEvents(await page.context().newCDPSession(page))
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    for (const fraction of [0.25, 0.75]) {
+      const box = (await area.boundingBox())!
+      const from = { x: box.x + box.width * fraction, y: box.y + box.height / 2 }
+      const finger = { x: 195, y: from.y - 48 }
+      await touch('touchStart', from)
+      await touch('touchMove', finger)
+      await page.clock.runFor(300)
+      const carried = page.locator(reducedMotion === 'reduce' ? '.cg-floating' : '.cg-ribbon polyline')
+      const bounds = (await carried.boundingBox())!
+      const width = bounds.width
+      const point = await center(carried)
+      assert(Math.abs(point.y - finger.y) < 1, 'The strip should stay at touch height')
+      assert(Math.abs(point.x + width * (fraction - 0.5) - finger.x) < 2, 'Keep the pickup point')
+      await touch('touchCancel')
+      await page.clock.runFor(400)
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await touch('touchStart', await center(area))
+  const lowerRow = await center(cell(13)),
+    secondRow = await center(cell(5))
+  await touch('touchMove', lowerRow)
+  await page.clock.runFor(300)
+  const reflection = page.locator('.cg-reflection')
+  const column = await reflection.elementHandle()
+  let lastY = (await center(glyph)).y
+  for (let n = 1; n <= 16; n++) {
+    await touch('touchMove', { x: secondRow.x, y: lowerRow.y + ((secondRow.y - lowerRow.y) * n) / 16 })
+    await page.clock.runFor(32)
+    assert.equal(await ribbon.evaluate(el => el.style.opacity), '1')
+    assert(await reflection.evaluate((el, original) => el === original && Number(el.style.opacity) > 0.95, column))
+    const y = (await center(glyph)).y
+    assert(Math.abs(lastY - y) < 30, 'The row should glide across cell boundaries')
+    lastY = y
+  }
+  await page.clock.runFor(200)
+  assert(Math.abs((await center(glyph)).y - secondRow.y) < 1)
+  await touch('touchEnd')
+  let opacity = 1
+  for (let n = 0; n < 22; n++) {
+    await page.clock.runFor(16)
+    const next = await ribbon.evaluateAll(els => Number((els[0] as HTMLElement | undefined)?.style.opacity ?? 0))
+    assert(next <= opacity, 'The strip must not flash back during drawer reflow')
+    opacity = next
+  }
+  assert.equal(opacity, 0)
+  for (const path of [
+    [4, 5, 6, 7],
+    [1, 5, 9, 13],
+  ]) {
+    const letters = await Promise.all(path.map(k => cell(k).textContent()))
+    assert.equal(letters.join(''), 'AREA')
+  }
   assert.deepEqual(errors, [])
-  console.log('Verified lift, elastic reversal, drop and mid-return catch on Two crossings.')
+  console.log(
+    'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment and continuous AREA reflection.',
+  )
 } finally {
   await browser.close()
 }

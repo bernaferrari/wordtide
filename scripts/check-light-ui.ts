@@ -26,6 +26,7 @@ try {
     page.setDefaultTimeout(14000)
     await page.goto(root + '?shores' + (pt ? '&lang=pt' : ''))
     await button(pt ? 'Livro' : 'Storybook').tap()
+    await button(pt ? 'Mais histórias' : 'More stories').tap()
     await page.getByRole('link', { name: story.title }).tap()
     await button(pt ? 'Silenciar' : 'Mute sound').tap()
     const toggle = async (symbols: boolean) => {

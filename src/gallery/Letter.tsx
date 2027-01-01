@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react'
 
 export const accent = (chapter: number) => ({ '--gem': chapters[chapter].accent }) as CSSProperties
 
-export function Thread({ chapter, done, current }: { chapter: number; done: Set<string>; current?: number }) {
+function Thread({ chapter, done }: { chapter: number; done: Set<string> }) {
   const c = chapters[chapter]
   const filled = c.pages.map((p, i) => (done.has('words.' + (5 * chapter + i)) ? p.line[0] : ''))
   return (
@@ -14,9 +14,7 @@ export function Thread({ chapter, done, current }: { chapter: number; done: Set<
       style={accent(chapter)}
       aria-label={c.title + ', ' + filled.filter(Boolean).length + ' of 5 complete'}>
       {filled.map((letter, i) => (
-        <i key={i} data-current={current === 5 * chapter + i || undefined}>
-          {letter ? <b>{letter}</b> : null}
-        </i>
+        <i key={i}>{letter ? <b>{letter}</b> : null}</i>
       ))}
     </span>
   )

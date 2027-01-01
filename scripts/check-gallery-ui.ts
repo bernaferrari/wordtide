@@ -1,4 +1,4 @@
-import { homecoming, choices, opening } from '../src/gallery/islands.ts'
+import { homecoming, guide, opening } from '../src/gallery/islands.ts'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { buttons, center, touchEvents } from './browser.ts'
@@ -37,7 +37,7 @@ try {
   const strip = (i: number) => '[data-strip="' + i + '"]'
   await page.goto(root)
   await page.getByRole('link', { name: 'More stories' }).tap()
-  await page.getByRole('link', { name: 'Curiosities', exact: true }).tap()
+  await page.getByRole('link', { name: 'Journey', exact: true }).tap()
   await page.getByRole('link', { name: 'A listening heart' }).tap()
   await drag(strip(0), cell(7))
   assert.equal(await page.locator(strip(0)).count(), 0)
@@ -171,6 +171,7 @@ try {
   const tile = (id: string) => '[data-tile="' + id + '"]'
   await open('shores')
   await page.locator('.sh-book').tap()
+  await button('More stories').tap()
   await page.getByRole('link', { name: 'Homecoming' }).tap()
   await page.getByText(homecoming[0].title).waitFor()
   await drag(tile('0-2'), tile('3-1'))
@@ -182,7 +183,7 @@ try {
     await button('Restart').tap()
     let chunks = opening(s)
     for (let n = 0; chunks.length > 1; n++) {
-      const { u, v, next } = choices(s, chunks)[0]
+      const { u, v, next } = guide(s, chunks)!
       if (s.ring && chunks.length === 2) {
         await button('Hint').tap()
         assert.equal(await page.locator('.gather-group .mark').count(), 4)
@@ -211,6 +212,26 @@ try {
     }
   }
   console.log('Homecoming passed by touch, including two six-word groups and a double crossing.')
+  // A valid crossing can extend past the original nine-column outline.
+  await open('curiosities=40')
+  await button('Restart').tap()
+  await drag(tile('0-1'), tile('8-1'))
+  await page.locator('[data-words="6"]').waitFor()
+  await page.reload()
+  await page.locator('[data-words="6"]').waitFor()
+  for (let i = 0; i < 2; i++) {
+    await button('Hint').tap()
+    await button('Place').tap()
+  }
+  await page.locator('[data-words="12"]').waitFor()
+  await open('curiosities=39')
+  await button('Restart').tap()
+  await page.locator(tile('2-1')).tap()
+  await page.locator(tile('5-1')).tap()
+  assert.equal(await page.locator('.gather-group').count(), 3)
+  assert.match(await page.locator('.cg-gather p').innerText(), /Undo/)
+  await button('Undo').tap()
+  assert.equal(await page.locator('.gather-group').count(), 4)
   await open('garden')
   assert.equal(await page.locator('.cg-daily').count(), 1)
   await page.locator('.cg-daily').tap()
@@ -251,6 +272,12 @@ try {
   await button('Hint').tap()
   await button('Place').tap()
   assert.equal(await page.locator('[data-strip]').count(), nightCount - 1)
+  const printed = page.locator('.cg-night .printed .cg-letter')
+  const visible = await printed.allTextContents()
+  assert(visible.length && visible.every(l => l !== '·'))
+  await page.reload()
+  await printed.first().waitFor()
+  assert.deepEqual(await printed.allTextContents(), visible)
   await open('classic&create')
   await page.getByRole('dialog').waitFor()
   console.log('Verified touch stacking, rewind, saved games, flips, garden and composer.')
