@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import { lights } from './Strips'
 import type { Study } from './words'
 
@@ -15,6 +15,7 @@ export type Flight = {
   tracks?: number[]
   anchor: number
   pointer: DragPoint
+  down: Point
   follow: (point: DragPoint) => void
   listen: (wake?: () => void) => void
 }
@@ -45,6 +46,10 @@ function board(s: Study, slot: number, rect: DOMRect): Pose {
   return { points: [letters[0], ...letters, letters.at(-1)!], thickness: size, font: size * 0.48 }
 }
 
+export function canAnimatePickup(grid: HTMLElement) {
+  return !grid.closest('.cg-still') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export function pickup(
   s: Study,
   grid: HTMLElement,
@@ -55,7 +60,7 @@ export function pickup(
   anchor: number,
   tracks?: number[],
 ): Flight | undefined {
-  if (grid.closest('.cg-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!canAnimatePickup(grid)) return
   const origin =
     slot < 0
       ? dock(grid.closest('.cg-play')!.querySelector<HTMLElement>('[data-strip="' + i + '"]')!)
@@ -68,6 +73,7 @@ export function pickup(
     originSlot: slot,
     tracks,
     anchor,
+    down: { x: pointer.x, y: pointer.y },
     get pointer() {
       return pointer
     },
@@ -81,21 +87,29 @@ export function pickup(
   }
 }
 
-function carried(f: Flight): Pose {
+function carried(f: Flight, lift: number): Pose {
   const count = f.word.length
   const spacing = Math.min(22, (innerWidth - 52) / count)
   const thickness = 46
   const length = (count - 1) * spacing
   const half = (length + thickness) / 2
   const center = Math.max(half, Math.min(innerWidth - half, f.pointer.x - f.anchor * half * 2))
-  const y = f.pointer.y
+  // Follow the pointer immediately. Ease the spacing and end caps
+  // independently so a wide drawer strip doesn't shrink in place.
+  const source = f.origin.points
+  const middle = (source[0].x + source.at(-1)!.x) / 2
+  const width = source.at(-1)!.x - source[0].x + f.origin.thickness
+  const mix = (from: number, to: number) => from + (to - from) * lift
   return {
-    points: Array.from({ length: count + 2 }, (_, k) => ({
-      x: center - length / 2 + Math.max(0, Math.min(count - 1, k - 1)) * spacing,
-      y,
+    points: source.map((p, k) => ({
+      x: mix(
+        f.pointer.x - f.anchor * width + p.x - middle,
+        center - length / 2 + Math.max(0, Math.min(count - 1, k - 1)) * spacing,
+      ),
+      y: f.pointer.y,
     })),
-    thickness,
-    font: spacing * 1.06,
+    thickness: mix(f.origin.thickness, thickness),
+    font: mix(f.origin.font, spacing * 1.06),
   }
 }
 
@@ -159,8 +173,15 @@ function corners(line: number, start: number, length: number, size: number, flat
   return [radius(start, line), radius(right, line), radius(right, bottom), radius(start, bottom)]
 }
 
-// Scale a fixed surface to avoid laying out the ribbon on each pointer move.
-const bandSize = { width: 400, height: 100 }
+// Match the original surface at pickup, including its gradient and shadows.
+// Only its transform and corners change during the gesture.
+function surface(f: Flight) {
+  const { points, thickness } = f.origin
+  return {
+    width: Math.hypot(points.at(-1)!.x - points[0].x, points.at(-1)!.y - points[0].y) + thickness,
+    height: thickness,
+  }
+}
 
 // The moving surface scales in two axes. Compensate for the aspect ratio
 // so a round end stays a semicircle as the word stretches.
@@ -174,6 +195,7 @@ function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
     points: pose.points.map(p => ({ ...p, vx: 0, vy: 0 })),
     thickness: pose.thickness,
     font: pose.font,
+    lifted: mirror ? 0 : 1,
     flat: mirror ? 1 : 0,
     vFlat: 0,
     vt: 0,
@@ -213,6 +235,7 @@ export function Ribbon({
     const el = root.current!
     const field = el.closest<HTMLElement>('.cg-play')!
     const grid = field.querySelector<HTMLElement>('.cg-matrix')!
+    const bandSize = surface(flight)
     const band = el.querySelector<HTMLElement>('.cg-band')
     const line = el.querySelector('polyline')
     const gradient = el.querySelector('linearGradient')
@@ -246,6 +269,13 @@ export function Ribbon({
           `translate3d(${first.x}px,${first.y}px,0) rotate(${Math.atan2(dy, dx)}rad) ` +
           `translate(${-height / 2}px,${-height / 2}px) scale(${width / bandSize.width},${height / bandSize.height})`
         const flat = Math.max(0, Math.min(1, state.flat))
+        band.style.setProperty('--flat', String(Math.min(1, flat / 0.64)))
+        // At a crossing the resting colour may belong to the other word.
+        // Reveal the top surface as the corners lift, keeping glyphs opaque.
+        const lifting = held && slot >= 0 && flight.originSlot === slot
+        state.lifted = lifting ? Math.max(state.lifted, Math.min(1, (1 - flat) / 0.25)) : 1
+        band.style.opacity = String(state.lifted)
+        echo.current.style.setProperty('--lifted', String(state.lifted))
         const length = flight.word.length
         const radii = corners(mirror?.line ?? 0, mirror?.start ?? 0, length, study.width, flat)
         const [tl, tr, br, bl] = radii
@@ -285,7 +315,8 @@ export function Ribbon({
       state.blend = blend
       // Let the resting ink come through before fading the moving letters.
       el.style.opacity = String(Math.min(1, (1 - blend) * 1.45))
-      field.style.setProperty('--arrival', String(Math.min(1, blend * 1.45)))
+      const ink = Math.max(blend, 1 - state.lifted)
+      field.style.setProperty('--arrival', String(Math.min(1, ink * 1.45)))
     }
     function wake() {
       if (!frame) {
@@ -299,9 +330,11 @@ export function Ribbon({
       state.time = now
       const rect = grid.getBoundingClientRect()
       const sliding = held && flight.tracks ? glide(study, flight, rect, slot) : undefined
-      const goal = sliding ?? (free ? carried(flight) : slot >= 0 ? board(study, slot, rect) : dock(button!))
-      let error = 0
       const elapsed = Math.max(0, now - changed)
+      const t = square && free && !state.mirror ? Math.min(1, elapsed / 145) : 1
+      const lift = t * t * (3 - 2 * t)
+      const goal = sliding ?? (free ? carried(flight, lift) : slot >= 0 ? board(study, slot, rect) : dock(button!))
+      let error = lift < 1 ? 1 : 0
       let speed = 36
       if (opening) speed = Math.min(62, 24 + elapsed * 0.2)
       else if (leaving) speed = Math.min(114, 27 + elapsed * 0.42)
@@ -313,6 +346,14 @@ export function Ribbon({
         const t = held ? Math.max(-0.5, Math.min(0.5, flight.pointer.slide ?? 0)) : 0
         const shift = t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)
         if (shift) goal.points = goal.points.map(p => ({ ...p, [axis]: p[axis] + shift * goal.thickness }))
+        // A placed word gives a little under the finger before it leaves
+        // its slot. Let go and the spring returns it to exact alignment.
+        if (held && flight.originSlot === slot) {
+          const dx = flight.pointer.x - flight.down.x
+          const dy = flight.pointer.y - flight.down.y
+          const pull = (0.4 / (1 + Math.hypot(dx, dy) / 18)) * (1 - Math.abs(shift) * 2)
+          goal.points = goal.points.map(p => ({ x: p.x + dx * pull, y: p.y + dy * pull }))
+        }
         const line = destination.line + shift
         const m = (state.mirror ??= { ...destination, line, opacity: 0 })
         ;[m.line, m.velocity] = spring(m.line, m.velocity, line, speed, dt)
@@ -384,14 +425,18 @@ export function Ribbon({
   }
   const color = lights[flight.i % lights.length]
   return (
-    <div className="cg-ribbon" ref={root} aria-hidden="true">
+    <div
+      className="cg-ribbon"
+      ref={root}
+      aria-hidden="true"
+      style={{ '--paint': color } as CSSProperties}
+      data-from-drawer={flight.originSlot < 0 || undefined}>
       {square && (
         <div
           ref={echo}
           className="cg-reflection"
           style={{
             opacity: 0,
-            background: `color-mix(in srgb, ${color}, #301584 15%)`,
             flexDirection: vertical ? 'row' : 'column',
           }}>
           {[...flight.word].map((letter, k) => (
@@ -402,11 +447,7 @@ export function Ribbon({
         </div>
       )}
       {square ? (
-        <div
-          className="cg-band"
-          onPointerDown={catchWord}
-          style={{ ...bandSize, background: `linear-gradient(${color}, color-mix(in srgb, ${color}, #301584 22%))` }}
-        />
+        <div className="cg-band" onPointerDown={catchWord} style={surface(flight)} />
       ) : (
         <svg width="100%" height="100%">
           <linearGradient id="cg-carried" gradientUnits="userSpaceOnUse" x2="0">

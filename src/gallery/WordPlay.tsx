@@ -15,7 +15,7 @@ import {
   type Page,
   type Study,
 } from './words'
-import { pickup, Ribbon, type Flight } from './Ribbon'
+import { canAnimatePickup, pickup, Ribbon, type Flight } from './Ribbon'
 import { bridgeSlots } from './River'
 import { lights, Strips } from './Strips'
 import { playSound } from '../audio'
@@ -40,6 +40,7 @@ type Grab = {
   moved: boolean
   held: boolean
   flight?: Flight
+  strip?: HTMLElement
   legal?: number[]
   cell?: number
   timer?: number
@@ -268,6 +269,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const shown = previewPage === page ? ink : impressions(s, previewPage)!
   function release() {
     window.clearTimeout(grip.current?.timer)
+    grip.current?.strip?.style.removeProperty('transform')
     grip.current = null
     float(undefined)
   }
@@ -373,6 +375,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       moved: false,
       held: false,
     }
+    if (s.kind === 'square' && cell === undefined && canAnimatePickup(grid.current!)) {
+      g.strip = e.currentTarget.closest<HTMLElement>('.cg-strip') ?? undefined
+    }
     grip.current = g
     if (cell === undefined && s.words[i].length > 1) {
       g.timer = window.setTimeout(() => {
@@ -391,8 +396,17 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   function aim(e: PointerEvent) {
     const grab = grip.current
     if (!grab || grab.id !== e.pointerId) return
-    if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < grab.threshold) return
     if (!grab.moved) {
+      const dx = e.clientX - grab.x
+      const dy = e.clientY - grab.y
+      const distance = Math.hypot(dx, dy)
+      // Keep taps forgiving, but let the actual drawer strip move from the
+      // first pixel. Pickup measures that shifted strip before it is hidden.
+      if (grab.strip) {
+        const pull = (0.75 * grab.threshold) / Math.max(grab.threshold, distance)
+        grab.strip.style.transform = `translate(${dx * pull}px,${dy * pull}px)`
+      }
+      if (distance < grab.threshold) return
       const { slot, face } = page[grab.i]
       grab.legal = legalSlots(grab.i)
       const bridges = river ? bridgeSlots(s).filter(j => grab.legal!.includes(j)) : []
@@ -406,6 +420,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         grab.anchor,
         bridges.length > 1 ? bridges : undefined,
       )
+      grab.strip?.style.removeProperty('transform')
       fly(grab.flight)
       grab.moved = true
     }
@@ -567,7 +582,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         <div ref={grid} className="cg-matrix" data-solved={solved || undefined} onPointerLeave={() => point(undefined)}>
           <Strips
             study={s}
-            page={previewPage}
+            page={carryingSquare ? page : previewPage}
             placed={page}
             moving={flight?.i}
             guides={(river || bends) && chosen !== undefined && !proposal ? fits.map(f => f.j) : undefined}
@@ -648,6 +663,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 }}>
                 <span
                   className="cg-letter"
+                  data-uncover={(carryingSquare && ink.get(n)?.writers.includes(flight.i)) || undefined}
                   data-arrival={(flight && !s.pins[n] && layers.length === 1 && layers[0] === flight.i) || undefined}>
                   {letter || '·'}
                 </span>

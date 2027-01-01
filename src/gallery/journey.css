@@ -296,6 +296,14 @@
 .cg .cg-strip button:active {
   scale: 0.96;
 }
+/* The whole word follows the press. Scaling just the letters would
+   shrink them for a frame before the draggable surface takes over. */
+.cg .cg-square :is(.cg-strip, .cg-matrix) button:active {
+  scale: none;
+}
+.cg-square .cg-strip:has(button:active) {
+  z-index: 1;
+}
 .cg h1:focus {
   outline: none;
 }

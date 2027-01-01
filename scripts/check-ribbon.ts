@@ -152,6 +152,47 @@ try {
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await page.clock.runFor(500)
   const touch = touchEvents(await page.context().newCDPSession(page))
+  // Chromium coalesces real touch input even while the animation clock
+  // is paused. Wait for the sample before advancing the spring.
+  async function dragTouch(point: { x: number; y: number }) {
+    await page.evaluate(() => {
+      document.addEventListener(
+        'pointermove',
+        () => {
+          document.documentElement.dataset.moved = 'yes'
+        },
+        { once: true },
+      )
+      delete document.documentElement.dataset.moved
+    })
+    await touch('touchMove', point)
+    await page.locator('html[data-moved]').waitFor({ state: 'attached' })
+  }
+  // Before the tap threshold the original surface already follows the
+  // finger. The moving strip inherits its paint, type and full width.
+  const strip = area.locator('..')
+  const dockBox = (await strip.boundingBox())!
+  const down = await center(area)
+  const material = await strip.evaluate(el => getComputedStyle(el).backgroundImage)
+  const weight = await area.evaluate(el => getComputedStyle(el).fontWeight)
+  await touch('touchStart', down)
+  await dragTouch({ x: down.x, y: down.y - 6 })
+  assert((await center(strip)).y < down.y - 2)
+  assert.equal(await ribbon.count(), 0, 'A small movement can still be a tap')
+  await touch('touchCancel')
+  assert(Math.abs((await center(strip)).y - down.y) < 1)
+  await touch('touchStart', down)
+  await dragTouch({ x: down.x, y: down.y - 13 })
+  const band = ribbon.locator('.cg-band')
+  assert.equal(await band.evaluate(el => getComputedStyle(el).backgroundImage), material)
+  assert.equal(await glyph.evaluate(el => getComputedStyle(el).fontWeight), weight)
+  assert(Math.abs((await band.boundingBox())!.width - dockBox.width) < 1)
+  assert((await center(band)).y < down.y - 5)
+  await page.clock.runFor(48)
+  assert((await band.boundingBox())!.width > dockBox.width * 0.9, 'Lift before narrowing')
+  assert((await center(band)).y < down.y - 9)
+  await touch('touchCancel')
+  await page.clock.runFor(450)
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion })
     for (const fraction of [0.25, 0.75]) {
@@ -219,22 +260,6 @@ try {
   const correct = await center(cell(10))
   const pitch = shared.y - correct.y
   const rearDock = await center(rear)
-  // Chromium coalesces real touch input even while the animation clock
-  // is paused. Wait for the sample before advancing the spring.
-  async function dragRear(point: { x: number; y: number }) {
-    await page.evaluate(() => {
-      document.addEventListener(
-        'pointermove',
-        () => {
-          document.documentElement.dataset.moved = 'yes'
-        },
-        { once: true },
-      )
-      delete document.documentElement.dataset.moved
-    })
-    await touch('touchMove', point)
-    await page.locator('html[data-moved]').waitFor({ state: 'attached' })
-  }
   await touch('touchStart', rearDock)
   // Compare both surfaces in units of their short side. A free strip
   // has a semicircle at each end. Only outside board corners keep it.
@@ -250,13 +275,13 @@ try {
       }
     })
   const edge = { x: shared.x, y: shared.y + pitch * 0.55 }
-  await dragRear(edge)
+  await dragTouch(edge)
   await page.clock.runFor(240)
   let rearY = (await center(glyph)).y
   assert(Math.abs(rearY - edge.y) < 1, 'Keep REAR under the finger until it enters the board')
   let radius = (await corners()).top
   assert(radius > 49)
-  await dragRear(shared)
+  await dragTouch(shared)
   for (let i = 0; i < 16; i++) {
     await page.clock.runFor(16)
     const { top, reflected } = await corners()
@@ -285,27 +310,27 @@ try {
     [0, 0.9],
     [0, 1],
   ]) {
-    await dragRear({ x: correct.x + dx * pitch, y: correct.y + dy * pitch })
+    await dragTouch({ x: correct.x + dx * pitch, y: correct.y + dy * pitch })
     await page.clock.runFor(96)
     assert(Math.abs((await center(glyph)).y - correct.y) < 1, 'REAR must not drift into DART')
     assert(Math.abs((await center(reflection)).x - shared.x) < 1)
     assert(await reflection.evaluate(el => Number(el.style.opacity) > 0.95))
   }
-  await dragRear(rearDock)
+  await dragTouch(rearDock)
   await page.clock.runFor(48)
   const rounding = (await corners()).top
   assert(rounding > radius && rounding < 49, 'Round the caps gradually on the way out')
-  await dragRear(shared)
+  await dragTouch(shared)
   assert(Math.abs((await corners()).top - rounding) < 0.1, 'A reversal keeps the current shape')
   await page.clock.runFor(300)
-  await dragRear(rearDock)
+  await dragTouch(rearDock)
   await page.clock.runFor(360)
   assert(await reflection.evaluate(el => Number(el.style.opacity) < 0.01), 'Pull away to release the snap')
   await touch('touchEnd')
   await page.clock.runFor(500)
   assert.equal(await rear.count(), 1)
   await touch('touchStart', await center(rear))
-  await dragRear(shared)
+  await dragTouch(shared)
   await touch('touchEnd')
   await page.clock.runFor(500)
   const row = async (n: number) => (await Promise.all([0, 1, 2, 3].map(k => cell(n * 4 + k).textContent()))).join('')
@@ -315,12 +340,16 @@ try {
   // frame and the corners should ease back out from their flush position.
   const startRear = await center(cell(8))
   await touch('touchStart', startRear)
-  await dragRear({ x: startRear.x + 15, y: startRear.y })
+  await dragTouch({ x: startRear.x + 15, y: startRear.y })
   assert((await corners()).top < 1)
+  assert.equal(await band.evaluate(el => el.style.opacity), '0', 'Start with the original crossing colours')
+  const startX = (await center(band)).x
   for (let n = 0; n < 5; n++) {
     assert(await ribbon.evaluate(el => el.hasAttribute('data-aligned')))
     await page.clock.runFor(16)
   }
+  assert((await center(band)).x > startX + 1, 'A placed word responds to the first pull')
+  assert(await band.evaluate(el => Number(el.style.opacity) > 0.9))
   const lifted = (await corners()).top
   assert(lifted > 0 && lifted < 20)
   await touch('touchEnd')
