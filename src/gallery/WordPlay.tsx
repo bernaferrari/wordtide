@@ -122,7 +122,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const [cursor, setCursor] = useState<number>()
   const [hint, show] = useState(false)
   const [note, say] = useState('')
-  const [drag, float] = useState<{ x: number; y: number; slot?: number; returning: boolean }>()
+  const [drag, float] = useState<{ x: number; y: number; slot?: number; bend?: number; returning: boolean }>()
   const [flight, fly] = useState<Flight>()
   const finish = useCallback(() => fly(undefined), [])
   const grip = useRef<Grab | null>(null)
@@ -167,6 +167,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const night = id.startsWith('night.')
   const [heading, lesson] = descriptions[s.kind]
   const width = s.width
+  const bends = s.kind === 'bend' && !night
   const proposal = hint && !won ? suggest(s, page) : undefined
   const active = proposal?.i ?? chosen
   const ink = impressions(s, page)!
@@ -179,6 +180,27 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     return fits.find(f => f.path.includes(n)) ?? fits.find(f => f.echo?.includes(n))
   }
   const slot = proposal?.slot ?? (drag ? drag.slot : (cursor ?? (hover !== undefined ? hit(hover)?.j : undefined)))
+  // The gold thread describes the shape of the board. Only legal slots
+  // can catch a word, but the other bends should still respond to a pointer.
+  function bendAt(n: number) {
+    if (!bends || ink.has(n)) return
+    const j = s.slots.findIndex(({ path }) => path.includes(n) && bendIndex(path) >= 0)
+    return j < 0 ? undefined : j
+  }
+  function bendAdvice(j: number, i?: number) {
+    const size = s.slots[j].path.length
+    if (i === undefined) return pt ? `A curva pede ${size} letras.` : `This bend takes ${size} letters.`
+    const word = s.words[i][page[i].face]
+    if (word.length !== size)
+      return pt
+        ? `${word} tem ${word.length} letras. A curva pede ${size}.`
+        : `${word} has ${word.length} letters. This bend needs ${size}.`
+    const other = s.words[i][1 - page[i].face]
+    if (other && impressions(s, put(page, i, j, 1 - page[i].face)))
+      return pt ? `Toque em ${word} para formar ${other}.` : `Tap ${word} to make ${other}.`
+    return pt ? 'As letras precisam coincidir na curva.' : 'The letters on this bend need to match.'
+  }
+  const inspected = drag ? drag.bend : slot === undefined && hover !== undefined ? bendAt(hover) : undefined
   const previewPage =
     proposal?.slot === -1
       ? page
@@ -251,6 +273,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       commit(put(page, chosen, match.j))
       return
     }
+    const bend = bendAt(n)
+    if (bend !== undefined) return say(bendAdvice(bend, chosen))
     const i = ink.get(n)?.writers.at(-1)
     if (i !== undefined) {
       if (pointer) transfer(i)
@@ -340,12 +364,16 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       page[grab.i].slot >= 0 &&
       target === undefined &&
       (tray.left >= rect.right ? e.clientX >= tray.left - 10 : e.clientY > rect.bottom + 8)
-    return { x: e.clientX, y: e.clientY, slot: target, returning }
+    const col = Math.round(x),
+      row = Math.round(y)
+    const bend = target === undefined && col >= 0 && col < width ? bendAt(row * width + col) : undefined
+    return { x: e.clientX, y: e.clientY, slot: target, bend, returning }
   }
   function follow(e: PointerEvent) {
     const a = aim(e)
     if (!a) return
-    if (grip.current!.flight && drag && drag.slot === a.slot && drag.returning === a.returning) return
+    if (grip.current!.flight && drag && drag.slot === a.slot && drag.bend === a.bend && drag.returning === a.returning)
+      return
     choose(grip.current!.i)
     point(undefined)
     setCursor(undefined)
@@ -354,7 +382,6 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     float(a)
   }
   const river = s.kind === 'bridge' && !night
-  const bends = s.kind === 'bend' && !night
   const hintOnly = !night && s.lesson === null
   const { order, shortTop } = drawerOrder(s, page)
   function advice() {
@@ -375,6 +402,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       }
       return (pt ? 'Coloque ' : 'Place ') + word
     }
+    if (inspected !== undefined && chosen !== undefined) return bendAdvice(inspected, chosen)
     if (note) return note
     if (chosen !== undefined && !fits.length) {
       if (!pt) {
@@ -443,7 +471,11 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           else if (!g.held) select(g.i)
         } else if (to.slot !== undefined) commit(put(page, g.i, to.slot))
         else if (to.returning) commit(put(page, g.i, -1))
-        else clear()
+        else if (to.bend !== undefined) {
+          clear()
+          if (page[g.i].slot < 0) choose(g.i)
+          say(bendAdvice(to.bend, g.i))
+        } else clear()
       }}>
       <header>
         <small>
@@ -459,7 +491,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             page={previewPage}
             placed={page}
             moving={flight?.i}
-            guides={(river || bends) && chosen !== undefined && !proposal ? fits.map(f => f.j) : []}
+            guides={(river || bends) && chosen !== undefined && !proposal ? fits.map(f => f.j) : undefined}
+            inspected={inspected}
             preview={slot !== undefined && slot >= 0 ? active : undefined}
             visible={visible}
             night={night}
@@ -512,8 +545,15 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 onPointerMove={e => {
                   // A returning word can uncover a stationary pointer. Only
                   // deliberate mouse motion should override a keyboard preview.
-                  if (e.pointerType === 'mouse' && !grip.current && !hint && chosen !== undefined && hover !== n) {
+                  if (
+                    e.pointerType === 'mouse' &&
+                    !grip.current &&
+                    !hint &&
+                    (chosen !== undefined || bends) &&
+                    hover !== n
+                  ) {
                     setCursor(undefined)
+                    if (canPlace) say('')
                     point(n)
                   }
                 }}

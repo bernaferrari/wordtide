@@ -13,6 +13,7 @@ export function Strips({
   preview,
   moving,
   guides,
+  inspected,
   visible,
   night,
   won,
@@ -22,7 +23,8 @@ export function Strips({
   placed: Page
   preview?: number
   moving?: number
-  guides: number[]
+  guides?: number[]
+  inspected?: number
   visible: Set<number>
   night: boolean
   won: boolean
@@ -32,7 +34,7 @@ export function Strips({
   const river = s.water.length > 0 && !night
   const bends = s.kind === 'bend' && !night
   // Keep the destination lit through the last spring frame, even on a fast release.
-  const tracked = guides.length ? preview : moving
+  const tracked = guides ? preview : moving
   const target = tracked === undefined ? undefined : page[tracked].slot
   const gold = won && s.kind === 'square'
   const xy = (n: number) => [100 * (n % w) + 50, 100 * Math.floor(n / w) + 50]
@@ -89,7 +91,7 @@ export function Strips({
             key={i}
             fill="none"
             data-bend={(bends && bendIndex(path) >= 0) || undefined}
-            data-guide={i === target ? 'target' : guides.includes(i) ? 'available' : undefined}
+            data-guide={i === target ? 'target' : guides?.includes(i) ? 'available' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
             className="cg-track">
@@ -101,12 +103,21 @@ export function Strips({
           {s.slots.map(({ path }, j) => {
             const turn = bendIndex(path)
             if (turn < 0) return null
-            // A shorter word can nest on the same bend. Draw the thread just once.
-            if (s.slots.some(other => other.path.length > path.length && path.every(n => other.path.includes(n))))
-              return null
+            // When two words share a bend, trace only the length being held.
+            const nested = s.slots.some(
+              (other, i) =>
+                i !== j &&
+                bendIndex(other.path) >= 0 &&
+                other.path.includes(path[turn]) &&
+                (guides?.includes(i) || (!guides?.includes(j) && other.path.length > path.length)),
+            )
+            if (nested) return null
             const points = path.map(n => xy(n).join(',')).join(' ')
             return (
-              <g key={j}>
+              <g
+                key={j}
+                data-dim={(guides && !guides.includes(j)) || undefined}
+                data-inspected={inspected === j || undefined}>
                 <polyline points={points} stroke="#ffb778" strokeOpacity=".11" strokeWidth="66" />
                 <polyline points={points} stroke="#ffbe80" strokeWidth="3" />
                 <polyline className="cg-trace" points={points} pathLength="100" stroke="#fff8cf" strokeWidth="6" />
