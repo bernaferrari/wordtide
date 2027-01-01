@@ -36,6 +36,10 @@ export function Strips({
   // Keep the destination lit through the last spring frame, even on a fast release.
   const tracked = guides ? preview : moving
   const target = tracked === undefined ? undefined : page[tracked].slot
+  // A gold bend is an available move. While previewing or settling a word,
+  // don't advertise bends it can't use.
+  const word = preview ?? moving
+  const routes = guides ?? (word === undefined ? undefined : [page[word].slot])
   const gold = won && s.kind === 'square'
   const xy = (n: number) => [100 * (n % w) + 50, 100 * Math.floor(n / w) + 50]
   const frame = contour(
@@ -109,14 +113,14 @@ export function Strips({
                 i !== j &&
                 bendIndex(other.path) >= 0 &&
                 other.path.includes(path[turn]) &&
-                (guides?.includes(i) || (!guides?.includes(j) && other.path.length > path.length)),
+                (routes?.includes(i) || (!routes?.includes(j) && other.path.length > path.length)),
             )
             if (nested) return null
             const points = path.map(n => xy(n).join(',')).join(' ')
             return (
               <g
                 key={j}
-                data-dim={(guides && !guides.includes(j)) || undefined}
+                visibility={routes && !routes.includes(j) ? 'hidden' : undefined}
                 data-inspected={inspected === j || undefined}>
                 <polyline points={points} stroke="#ffb778" strokeOpacity=".11" strokeWidth="66" />
                 <polyline points={points} stroke="#ffbe80" strokeWidth="3" />

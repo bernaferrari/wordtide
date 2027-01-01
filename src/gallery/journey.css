@@ -661,19 +661,10 @@
 .cg-bend .cg-matrix button {
   border-radius: 0;
 }
-.cg-bend-path > g {
-  transition: opacity 0.14s ease-out;
-}
-.cg-bend-path > [data-dim] {
-  opacity: 0.18;
-}
-.cg-bend-path > [data-dim][data-inspected] {
-  opacity: 0.52;
-}
 .cg-bend-path > [data-inspected] circle {
   stroke-width: 5;
 }
-.cg-bend-path > [data-inspected]:not([data-dim]) polyline:first-child {
+.cg-bend-path > [data-inspected] polyline:first-child {
   stroke-opacity: 0.24;
 }
 .cg-track[data-bend][data-guide='available'] {
@@ -699,6 +690,6 @@
     stroke-dashoffset: -101;
   }
 }
-.cg:not(.cg-night) .cg-bend .cg-turn:not(.printed) .cg-letter {
+.cg:not(.cg-night) .cg-bend .cg-turn.cg-fit:not(.printed) .cg-letter {
   color: #fff1c2;
 }
