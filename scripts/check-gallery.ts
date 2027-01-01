@@ -82,6 +82,14 @@ assert.deepEqual(
   homecoming.map(s => s.words.length),
   [4, 5, 6, 8, 12],
 )
+// STARRY can end at either Y in MAYDAY, even where YES starts below it.
+const finale = homecoming.at(-1)!
+for (const y of ['6-2', '6-5']) {
+  const joined = replay(finale, [[y, '9-5']])
+  assert(joined && guide(finale, joined), 'Finishable after crossing STARRY at ' + y)
+  const shared = joined[2].tiles.find(t => t.id === y)!
+  assert.deepEqual(shared.writers, y === '6-2' ? [6, 9] : [6, 8, 9])
+}
 for (const s of homecoming) {
   assert(shape(s, s.groups.flat()), s.title)
   assert.equal(replay(s, [['0-0', '0-0']]), undefined)

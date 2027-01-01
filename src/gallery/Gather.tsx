@@ -52,7 +52,7 @@ function arrange(groups: Chunk[], width: number, height: number) {
   }
   return best
 }
-type Grip = { pointer: number; group: number; x: number; y: number }
+type Grip = { pointer: number; group: number; tile: Tile; x: number; y: number; offsetX: number; offsetY: number }
 type Motion = { group: number; dx: number; dy: number; snap?: Match }
 function connects(m: Match, a: string, b: string) {
   return (m.u.id === a && m.v.id === b) || (m.v.id === a && m.u.id === b)
@@ -157,15 +157,9 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
       say('Tap a glowing ' + t.letter + ' in another group.')
     } else
       say(
-        t.writers.length > 1
-          ? 'That crossing is full. Try a free letter.'
-          : groups.some(
-                g =>
-                  !g.tiles.includes(t) &&
-                  g.tiles.some(v => v.letter === t.letter && v.vertical !== t.vertical && v.writers.length === 1),
-              )
-            ? 'Those letters match, but other tiles overlap.'
-            : 'Find a free letter in a row and a column.',
+        groups.some(g => !g.tiles.includes(t) && g.tiles.some(v => v.letter === t.letter))
+          ? 'Those letters match, but the words can’t cross there.'
+          : 'Find a letter shared by two groups.',
       )
   }
   function motion(e: PointerEvent) {
@@ -183,6 +177,14 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
       const sign = m.i === g.group ? 1 : -1
       const x = (b.x - a.x) * sign,
         y = (b.y - a.y) * sign
+      // A direct drop counts even if the finger starts and ends at
+      // opposite edges of the two tiles. Other letters still snap by proximity.
+      if (
+        (g.tile === m.u || g.tile === m.v) &&
+        Math.abs(dx - x + g.offsetX) <= size / 2 &&
+        Math.abs(dy - y + g.offsetY) <= size / 2
+      )
+        return { group: g.group, dx: x, dy: y, snap: m }
       const d = Math.hypot(dx - x, dy - y)
       if (d < closest) {
         closest = d
@@ -274,7 +276,12 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                     }}
                     viewBox="0 0 100 150"
                     aria-hidden="true">
-                    <path d="M25 150Q75 129 47 54" stroke="#fffad6" strokeWidth="1.7" fill="none" />
+                    <path
+                      d={kite.beside ? 'M100 125Q45 112 47 54' : 'M25 150Q75 129 47 54'}
+                      stroke="#fffad6"
+                      strokeWidth="1.7"
+                      fill="none"
+                    />
                     <g className="kite">
                       <path d="M63 8L16 35L39 101L91 55Z" fill="#fd645b" />
                       <path d="M63 8L47 43L16 35Z" fill="#ffe293" />
@@ -328,7 +335,16 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         if (!e.isPrimary || e.button !== 0) return
                         moved.current = false
                         e.currentTarget.setPointerCapture(e.pointerId)
-                        grip.current = { pointer: e.pointerId, group: j, x: e.clientX, y: e.clientY }
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        grip.current = {
+                          pointer: e.pointerId,
+                          group: j,
+                          tile: t,
+                          x: e.clientX,
+                          y: e.clientY,
+                          offsetX: e.clientX - rect.left - rect.width / 2,
+                          offsetY: e.clientY - rect.top - rect.height / 2,
+                        }
                       }}
                       onClick={e => {
                         if (!e.detail || !moved.current) tap(t)

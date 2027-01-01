@@ -212,9 +212,29 @@ try {
     }
   }
   console.log('Homecoming passed by touch, including two six-word groups and a double crossing.')
-  // A valid crossing can extend past the original nine-column outline.
   await open('curiosities=40')
   await button('Restart').tap()
+  // STARRY lights both Ys. Grab the outer edge of MAYDAY's shared Y
+  // and drop at the opposite edge of STARRY's Y.
+  const starry = page.locator(tile('9-5'))
+  const mayday = page.locator(tile('6-5'))
+  await starry.tap()
+  assert(await page.locator(tile('6-2') + '.mark').count())
+  assert(await page.locator(tile('6-5') + '.mark').count())
+  await starry.tap()
+  const fromY = await center(mayday)
+  const toY = await center(starry)
+  const offset = (await mayday.boundingBox())!.width * 0.42
+  await touch('touchStart', { x: fromY.x - offset, y: fromY.y })
+  await touch('touchMove', { x: toY.x + offset, y: toY.y })
+  await page.locator(tile('9-5') + '.mark').waitFor()
+  await touch('touchEnd')
+  assert.match((await mayday.getAttribute('aria-label'))!, /MAYDAY and YES and STARRY/)
+  await button('Undo').tap()
+  await drag(tile('9-5'), tile('6-5'))
+  assert.equal(await page.locator('.gather-group').count(), 3)
+  await button('Undo').tap()
+  // A valid crossing can extend past the original nine-column outline.
   await drag(tile('0-1'), tile('8-1'))
   await page.locator('[data-words="6"]').waitFor()
   await page.reload()
@@ -229,9 +249,17 @@ try {
   await page.locator(tile('2-1')).tap()
   await page.locator(tile('5-1')).tap()
   assert.equal(await page.locator('.gather-group').count(), 3)
+  // Previously stranded after joining the Is, WIND can now share
+  // its D with END and DUSK on opposite sides.
+  await drag(tile('0-3'), tile('3-2'))
+  await drag(tile('6-0'), tile('0-3'))
+  await page.locator('[data-words="8"]').waitFor()
+  await button('Restart').tap()
+  await drag(tile('0-2'), tile('3-1'))
+  await drag(tile('0-3'), tile('6-0'))
   assert.match(await page.locator('.cg-gather p').innerText(), /Undo/)
   await button('Undo').tap()
-  assert.equal(await page.locator('.gather-group').count(), 4)
+  assert.equal(await page.locator('.gather-group').count(), 3)
   await open('garden')
   assert.equal(await page.locator('.cg-daily').count(), 1)
   await page.locator('.cg-daily').tap()
