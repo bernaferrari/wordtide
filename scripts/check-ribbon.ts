@@ -236,13 +236,24 @@ try {
     await page.locator('html[data-moved]').waitFor({ state: 'attached' })
   }
   await touch('touchStart', rearDock)
+  const edge = { x: shared.x, y: shared.y + pitch * 0.55 }
+  await dragRear(edge)
+  await page.clock.runFor(240)
+  let rearY = (await center(glyph)).y
+  assert(Math.abs(rearY - edge.y) < 1, 'Keep REAR under the finger until it enters the board')
   await dragRear(shared)
   for (let i = 0; i < 16; i++) {
     await page.clock.runFor(16)
+    const y = (await center(glyph)).y
+    assert(Math.abs(y - rearY) < 0.42 * pitch, 'Ease into the crossing without jumping a row')
+    rearY = y
     const pos = await center(reflection)
     assert(Math.abs(pos.x - shared.x) < 1, 'The reflection should enter on the matching R')
     assert(Math.abs(pos.y - (correct.y - pitch / 2)) < 1, 'Keep the column inside the board')
   }
+  assert(await ribbon.evaluate(el => el.hasAttribute('data-aligned')))
+  assert.deepEqual(await ribbon.locator('span[data-crossing]').allTextContents(), ['E', 'R'])
+  assert.deepEqual(await reflection.locator('i[data-crossing]').allTextContents(), ['E', 'R'])
   for (const [dx, dy] of [
     [0, 0.9],
     [0, 0.83],
@@ -273,6 +284,18 @@ try {
   const row = async (n: number) => (await Promise.all([0, 1, 2, 3].map(k => cell(n * 4 + k).textContent()))).join('')
   assert.equal(await row(2), 'REAR')
   assert.equal(await row(3), 'DART')
+  const gold = page.locator('.cg-gild')
+  await touch('touchStart', await center(page.locator('[data-strip="0"]')))
+  await touch('touchMove', await center(cell(1)))
+  await page.clock.runFor(300)
+  await touch('touchEnd')
+  await page.clock.runFor(48)
+  assert.equal(await ribbon.count(), 1)
+  assert.equal(await gold.count(), 0, 'Let the last strip land before turning the square gold')
+  await page.clock.runFor(600)
+  assert.equal(await ribbon.count(), 0)
+  assert.equal(await gold.count(), 1)
+  assert.equal(await row(0), 'CARD')
   assert.deepEqual(errors, [])
   console.log(
     'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment, AREA reflection and REAR crossing DART.',

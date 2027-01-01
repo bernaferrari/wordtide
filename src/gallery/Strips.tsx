@@ -40,7 +40,8 @@ export function Strips({
   // don't advertise bends it can't use.
   const word = preview ?? moving
   const routes = guides ?? (word === undefined ? undefined : [page[word].slot])
-  const gold = won && s.kind === 'square'
+  const square = s.kind === 'square'
+  const gold = won && square
   const xy = (n: number) => [100 * (n % w) + 50, 100 * Math.floor(n / w) + 50]
   const frame = contour(
     Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => visible.has(y * w + x))),
@@ -80,9 +81,9 @@ export function Strips({
       {(!river || won) && (
         <path
           d={frame}
-          stroke={won ? '#ffde92' : 'url(#cg-rim)'}
-          fill={won ? 'url(#cg-tablet)' : 'url(#cg-depth)'}
-          opacity={night && !won ? 0.22 : 1}
+          stroke={won && !square ? '#ffde92' : 'url(#cg-rim)'}
+          fill={won && !square ? 'url(#cg-tablet)' : 'url(#cg-depth)'}
+          opacity={night && (!won || square) ? 0.22 : 1}
           strokeWidth="1.5"
           fillRule="evenodd"
           vectorEffect="non-scaling-stroke"
@@ -144,19 +145,9 @@ export function Strips({
           })}
         </g>
       )}
-      {s.kind === 'square' &&
-        Array.from({ length: w - 1 }, (_, i) => (
-          <path
-            key={i}
-            d={`M0 ${(i + 1) * 100}h${w * 100}M${(i + 1) * 100} 0v${h * 100}`}
-            stroke={gold ? '#92462442' : '#cdc9ff33'}
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
       {river && <BridgeLights study={s} filled={new Set(placed.filter((_, i) => i !== moving).map(p => p.slot))} />}
       <g clipPath="url(#cg-cut)">
-        {!won &&
+        {(!won || square) &&
           page.map(({ slot }, i) => {
             if (slot < 0) return null
             const { path, echo } = s.slots[slot]
@@ -181,6 +172,26 @@ export function Strips({
             )
           })}
       </g>
+      {gold && (
+        <path
+          className="cg-gild"
+          d={frame}
+          fill="url(#cg-tablet)"
+          stroke="#ffde92"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {square &&
+        Array.from({ length: w - 1 }, (_, i) => (
+          <path
+            key={i}
+            d={`M0 ${(i + 1) * 100}h${w * 100}M${(i + 1) * 100} 0v${h * 100}`}
+            stroke={gold ? '#92462442' : '#cdc9ff33'}
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
     </svg>
   )
 }

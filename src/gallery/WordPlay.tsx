@@ -52,6 +52,8 @@ function squareAim(s: Study, legal: number[], x: number, y: number, previous?: n
   const row = vertical ? x : y
   const column = vertical ? y : x
   const line = (j: number) => (vertical ? s.slots[j].path[0] % s.width : Math.floor(s.slots[j].path[0] / s.width))
+  const inside = row >= -0.5 && column >= -0.5 && row <= s.width - 0.5 && column <= s.width - 0.5
+  if (!inside && previous === undefined) return { slot: undefined, slide: 0 }
   let slot: number | undefined
   let best = Infinity
   let slide = 0
@@ -62,7 +64,6 @@ function squareAim(s: Study, legal: number[], x: number, y: number, previous?: n
     const axis = line(j)
     // Once the only possible crossing catches, keep it through a small
     // overshoot onto its neighbour. Leaving the square still releases it.
-    const inside = row >= -0.5 && column >= -0.5 && row <= s.width - 0.5 && column <= s.width - 0.5
     const range = j !== previous ? 0.66 : inside && legal.length === 1 ? 1.12 : 0.85
     const distance = (along: number, across: number) =>
       Math.hypot(Math.max(start - along, 0, along - end), across - axis)
@@ -255,6 +256,8 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     return pt ? 'As letras precisam coincidir na curva.' : 'The letters on this bend need to match.'
   }
   const inspected = drag ? drag.bend : slot === undefined && hover !== undefined ? bendAt(hover) : undefined
+  // Let the last crossing settle before the whole square turns gold.
+  const solved = won && (s.kind !== 'square' || !flight)
   const carryingSquare = s.kind === 'square' && flight && drag
   const previewPage = carryingSquare
     ? put(page, flight.i, -1)
@@ -561,7 +564,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         <h1>{s.title}</h1>
       </header>
       <div className="cg-space" style={{ '--w': width, '--h': s.height } as CSSProperties}>
-        <div ref={grid} className="cg-matrix" onPointerLeave={() => point(undefined)}>
+        <div ref={grid} className="cg-matrix" data-solved={solved || undefined} onPointerLeave={() => point(undefined)}>
           <Strips
             study={s}
             page={previewPage}
@@ -572,7 +575,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             preview={slot !== undefined && slot >= 0 ? active : undefined}
             visible={visible}
             night={night}
-            won={won}
+            won={solved}
           />
           {Array.from({ length: width * s.height }, (_, n) => {
             if (!visible.has(n)) return <span key={n} onPointerMove={() => point(undefined)} />
@@ -649,7 +652,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   {letter || '·'}
                 </span>
                 {layers.length > 1 && s.kind === 'nest' && <i />}
-                {ripple?.points.includes(n) && <b className="cg-wave" key={ripple.id} aria-hidden="true" />}
+                {s.kind !== 'square' && ripple?.points.includes(n) && (
+                  <b className="cg-wave" key={ripple.id} aria-hidden="true" />
+                )}
               </button>
             )
           })}
@@ -659,6 +664,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         <Ribbon
           key={flight.i}
           flight={flight}
+          ink={ink}
           study={s}
           slot={drag ? (drag.slot ?? -1) : page[flight.i].slot}
           held={!!drag}

@@ -409,7 +409,7 @@
 .cg-matrix .printed .cg-letter {
   text-shadow: 0 1px 3px #14214a40;
 }
-.cg-won .cg-matrix button .cg-letter {
+.cg-play .cg-matrix[data-solved] button .cg-letter {
   color: #392044;
   text-shadow: none;
   font-weight: 510;
@@ -442,15 +442,24 @@
   background: #62e7ff1c;
   color: #96ecff;
 }
-.cg-won.cg-square .cg-matrix button .cg-letter {
+.cg-square .cg-matrix[data-solved] button .cg-letter {
   background: transparent;
   box-shadow: none;
   color: #431f36;
+  transition-duration: 270ms;
 }
-.cg-won .cg-lines {
+.cg-gild {
+  animation: cg-gild 360ms ease-out;
+}
+@keyframes cg-gild {
+  from {
+    opacity: 0;
+  }
+}
+.cg-matrix[data-solved] .cg-lines {
   filter: drop-shadow(0 0 15px #ffbf5f40);
 }
-.cg-won .cg-matrix {
+.cg-matrix[data-solved] {
   animation: cg-breathe 0.8s var(--ease);
 }
 @keyframes cg-breathe {
@@ -549,7 +558,6 @@
   top: -20px;
   transform-origin: 20px 20px;
   border-radius: 20px;
-  filter: brightness(0.93);
 }
 .cg-reflection i {
   flex: none;
@@ -575,6 +583,50 @@
   text-align: center;
   text-shadow: 0 1px 4px #11184d4a;
   will-change: transform;
+}
+/* Two words sharing a letter preview the same warm ink as the crossing
+   they will leave on the board. Match the scale of the moving glyph. */
+.cg-square .cg-ribbon > span,
+.cg-square .cg-reflection i {
+  isolation: isolate;
+  transition: color 110ms ease-out;
+}
+.cg-square .cg-reflection i {
+  position: relative;
+}
+.cg-square .cg-ribbon > span::before,
+.cg-square .cg-reflection i::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -27%;
+  background: #fff3ce;
+  border-radius: 50%;
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    scale 150ms var(--ease),
+    opacity 110ms ease-out;
+}
+.cg-square .cg-reflection i::before {
+  inset: 13%;
+}
+.cg-square .cg-ribbon[data-aligned] [data-crossing] {
+  color: #271b3c;
+  text-shadow: none;
+}
+.cg-square .cg-ribbon[data-aligned] [data-crossing]::before {
+  scale: 1;
+  opacity: 1;
+}
+.cg-square .cg-matrix .cg-join .cg-letter {
+  width: 74%;
+  height: 74%;
+}
+.cg-square .cg-matrix:not([data-solved]) .cg-join .cg-letter {
+  box-shadow:
+    inset 0 1px 0 #fff9,
+    0 1px 4px #38205128;
 }
 .cg-play [data-arrival] {
   opacity: var(--arrival, 0);
