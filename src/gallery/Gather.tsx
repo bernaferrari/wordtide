@@ -68,6 +68,11 @@ type Grip = {
   element: HTMLElement
 }
 type Motion = { group: number; dx: number; dy: number; snap?: Match; blocked?: string }
+type Selection = { id: string; beforeTurn?: { state: State; options: Match[] } }
+
+function pairFor(options: Match[], a: string, b: string) {
+  return options.find(({ u, v }) => (u.id === a && v.id === b) || (v.id === a && u.id === b))
+}
 
 // Keep the two tints in the same order as the joined words, whichever
 // group is on top. A third word can arrive at an existing crossing.
@@ -120,7 +125,7 @@ function frames(from: ReturnType<typeof pose>, to: ReturnType<typeof pose>) {
 export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: string; last: boolean }) {
   const { current, move, reset, rewind } = usePages<State>(
     id,
-    [],
+    s.start,
     p => !!replay(s, p),
     p => p.filter(step => step.length === 2).length === s.groups.length - 1,
   )
@@ -132,7 +137,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const { width, height } = useSize(stage, won)
   const { size, places } = arrange(groups, Math.max(1, width), Math.max(1, height))
   const [hint, show] = useState(false)
-  const [selected, choose] = useState<Tile>()
+  const [selected, choose] = useState<Selection>()
   const [drag, slide] = useState<Motion>()
   const [note, say] = useState('')
   const grip = useRef<Grip | null>(null)
@@ -185,33 +190,31 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
     clear()
     reset()
   }
-  function join(m: Match) {
+  function join(m: Match, state = current) {
     snapshot()
     clear()
-    move([...current, [m.u.id, m.v.id]])
+    move([...state, [m.u.id, m.v.id]])
   }
   function rotate(j: number, tile?: Tile) {
     snapshot()
     clear()
     move(turned(current, j), 'rotate')
-    if (tile) choose(tile)
+    if (tile) choose({ id: tile.id, beforeTurn: { state: current, options } })
   }
   function tap(t: Tile, j: number) {
-    const pair =
-      selected &&
-      options.find(({ u, v }) => (u.id === selected.id && v.id === t.id) || (v.id === selected.id && u.id === t.id))
-    if (pair) return join(pair)
-    if (s.ring && !(hint && suggestion)) return rotate(j, t)
-    clear()
-    if (t.id === selected?.id) return
-    if (options.some(m => m.u.id === t.id || m.v.id === t.id)) {
-      choose(t)
-    } else
-      say(
-        groups.some(g => !g.tiles.includes(t) && g.tiles.some(v => v.letter === t.letter))
-          ? 'Those letters match, but the words can’t cross there.'
-          : 'Find a letter shared by two groups.',
-      )
+    if (selected) {
+      const pair = pairFor(options, selected.id, t.id)
+      if (pair) return join(pair)
+      // Two taps can also name a pair that already fit before the first tap.
+      const prior = selected.beforeTurn
+      const original = prior && pairFor(prior.options, selected.id, t.id)
+      if (original) return join(original, prior.state)
+    }
+    if (assist && crossings.some(({ u, v }) => u === t || v === t)) {
+      choose({ id: t.id })
+      return
+    }
+    rotate(j, t)
   }
   function motion(e: PointerEvent) {
     const g = grip.current
@@ -260,14 +263,9 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   }
   function explainDrop(g: Grip, blocked: string) {
     // A possible turn is advice only. Never mutate or light a group on a miss.
-    if (
-      s.ring &&
-      choices(s, turnGroup(s, groups, g.group)).some(
-        ({ u, v }) => (u.id === g.tile.id && v.id === blocked) || (v.id === g.tile.id && u.id === blocked),
-      )
-    )
-      return 'Tap either group to turn it, then match the ' + g.tile.letter + 's.'
-    return 'Those letters match, but other words overlap.'
+    const afterTurn = choices(s, turnGroup(s, groups, g.group))
+    if (pairFor(afterTurn, g.tile.id, blocked)) return 'Tap either group to turn it, then try again.'
+    return 'Other words would overlap. Try another pair.'
   }
   function advice() {
     if (hint && nextTurn !== undefined) return 'Tap the glowing group to turn it.'
@@ -277,10 +275,10 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
         : 'Join the two glowing ' + assist.u.letter + 's.'
     if (!suggestion && nextTurn === undefined)
       return 'This join blocks another group. Tap Undo to try a different crossing.'
-    if (selected && !s.ring) return 'Tap the same letter in another group to join.'
     if (note) return note
-    if (nextTurn !== undefined) return 'Try turning a group to line up the letters.'
-    if (groups.length === 2 && current.length && !s.ring) return 'One last join. Drag either group by any letter.'
+    if (nextTurn !== undefined && !options.length) return 'Tap a group to turn it.'
+    if (groups.length === 2 && current.some(step => step.length === 2))
+      return 'One last join. Drag either group by any letter.'
     return s.lesson
   }
   return (
@@ -310,7 +308,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
             const step = motion(e)
             grip.current = null
             if (!step) {
-              if (!s.ring || e.timeStamp - g.started < 320) tap(g.tile, g.group)
+              if (e.timeStamp - g.started < 320) tap(g.tile, g.group)
               return
             }
             if (step.snap) join(step.snap)

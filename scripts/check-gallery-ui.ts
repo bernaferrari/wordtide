@@ -1,4 +1,4 @@
-import { homecoming, guide, opening } from '../src/gallery/islands.ts'
+import { homecoming, guide, replay, turnGroup, turnHint } from '../src/gallery/islands.ts'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { buttons, center, touchEvents } from './browser.ts'
@@ -183,7 +183,15 @@ try {
   for (const [i, s] of homecoming.entries()) {
     await open('curiosities=' + (studies.length + i + 1))
     await button('Restart').tap()
-    let chunks = opening(s)
+    let chunks = replay(s, s.start)!
+    if (s.start.length) {
+      assert(await button('Undo').isDisabled())
+      assert.equal(guide(s, chunks), undefined)
+      const index = turnHint(s, chunks)!
+      await button('Hint').tap()
+      await button('Turn').tap()
+      chunks = turnGroup(s, chunks, index)
+    }
     for (let n = 0; chunks.length > 1; n++) {
       const { u, v, next } = guide(s, chunks)!
       if (s.ring && chunks.length === 2) {
@@ -240,16 +248,46 @@ try {
     }
   }
   console.log('Homecoming passed by touch, including two six-word groups and a double crossing.')
+  const vertical = async (word: number) => {
+    const box = (await page.locator('[data-bar="word' + word + '"]').boundingBox())!
+    return box.height > box.width
+  }
+  // OAR and PAPER run parallel. A missed drag must not turn either one.
+  await open('curiosities=38')
+  await button('Restart').tap()
+  const oar = page.locator(tile('3-1'))
+  const paper = page.locator(tile('4-1'))
+  await drag(tile('3-1'), tile('4-1'))
+  assert(await button('Undo').isDisabled())
+  assert.match(await page.locator('.cg-gather p').innerText(), /Tap either group/)
+  await oar.tap()
+  assert.equal(await vertical(3), true)
+  assert.equal(await vertical(2), false)
+  await drag(tile('3-1'), tile('4-1'))
+  await page.locator('[data-words="4"]').waitFor()
+  assert.match((await oar.getAttribute('aria-label'))!, /OAR and PAPER/)
+  await oar.tap()
+  await page.reload()
+  await page.locator('[data-words="4"]').waitFor()
+  assert.equal(await vertical(3), false)
+  assert.equal(await vertical(4), true)
+  await button('Undo').tap()
+  assert.equal(await vertical(3), true)
+  await button('Restart').tap()
+  await paper.tap()
+  await oar.tap()
+  await page.locator('[data-words="4"]').waitFor()
+  assert.equal(await vertical(4), true)
+  await button('Restart').tap()
+  await drag(tile('2-3'), tile('4-4'))
+  assert.match(await page.locator('.cg-gather p').innerText(), /Other words would overlap/)
+  assert(await button('Undo').isDisabled())
   await open('curiosities=40')
   await button('Restart').tap()
   // Grab the outer edge of MAYDAY's shared Y
   // and drop at the opposite edge of STARRY's Y.
   const starry = page.locator(tile('9-5'))
   const mayday = page.locator(tile('6-5'))
-  const vertical = async (word: number) => {
-    const box = (await page.locator('[data-bar="word' + word + '"]').boundingBox())!
-    return box.height > box.width
-  }
   // Turning LOW makes its W playable. A tap alone must not reveal a match.
   await page.locator(tile('1-2')).tap()
   assert.equal(await overlaps.count(), 0)
@@ -305,7 +343,7 @@ try {
   assert.equal(await page.locator('.gather-group .mark').count(), 0, 'Colliding groups must not light the Ns')
   assert.equal(await overlaps.count(), 0)
   await touch('touchEnd')
-  assert.match(await page.locator('.cg-gather p').innerText(), /turn it, then match the Ns/)
+  assert.match(await page.locator('.cg-gather p').innerText(), /Tap either group/)
   assert(await button('Undo').isDisabled())
   await net.tap()
   assert.equal(await page.locator('.gather-group .mark').count(), 0, 'Tapping NET should not reveal SUN')
@@ -344,7 +382,13 @@ try {
   }
   await page.locator('[data-words="12"]').waitFor()
   await open('curiosities=39')
-  await button('Restart').tap()
+  // Restore the original orientations to exercise older saved paths.
+  async function originalDeal() {
+    await button('Restart').tap()
+    await page.locator(tile('2-0')).tap()
+    await page.locator(tile('6-0')).tap()
+  }
+  await originalDeal()
   await page.locator(tile('2-1')).tap()
   await page.locator(tile('5-1')).tap()
   assert.equal(await page.locator('.gather-group').count(), 3)
@@ -353,7 +397,7 @@ try {
   await drag(tile('0-3'), tile('3-2'))
   await drag(tile('6-0'), tile('0-3'))
   await page.locator('[data-words="8"]').waitFor()
-  await button('Restart').tap()
+  await originalDeal()
   await drag(tile('0-2'), tile('3-1'))
   await drag(tile('0-3'), tile('6-0'))
   assert.match(await page.locator('.cg-gather p').innerText(), /Undo/)

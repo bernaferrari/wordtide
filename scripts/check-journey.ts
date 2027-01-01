@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { journey, message } from '../src/gallery/journey.ts'
-import { opening, choices, guide, type Match } from '../src/gallery/islands.ts'
+import { replay, choices, guide, turnGroup, turnHint, type Chunk, type Match } from '../src/gallery/islands.ts'
 import { startPage } from '../src/gallery/words.ts'
 import { center, touchEvents } from './browser.ts'
 
@@ -79,11 +79,20 @@ try {
           assert.equal(await p.locator('[data-strip]').count(), page.length - i - 1, s.title + ' / ' + word[0])
       }
     } else {
-      let parts: ReturnType<typeof opening> = opening(s)
+      let parts: Chunk[] = replay(s, s.start)!
       while (parts.length > 1) {
-        const { u, v, next }: Match = choices(s, parts).findLast(
-          (m: Match): boolean => m.next.length === 1 || !!guide(s, m.next),
-        )!
+        // On the turned deals, make the available joins first, then
+        // turn the whole four- or six-word group in one tap.
+        const options: Match[] = choices(s, parts)
+        if (!options.length) {
+          const index: number = turnHint(s, parts)!
+          assert.equal(parts[index].words.length, s.groups.length === 3 ? 4 : 6)
+          await p.locator('[data-tile="' + parts[index].tiles[0].id + '"]').tap()
+          parts = turnGroup(s, parts, index)
+          continue
+        }
+        const { u, v, next }: Match =
+          options.findLast((m: Match): boolean => m.next.length === 1 || !!guide(s, m.next)) ?? options[0]
         await drag('[data-tile="' + u.id + '"]', '[data-tile="' + v.id + '"]')
         assert.equal(await p.locator('.gather-group').count(), next.length, s.title + ' / ' + u.id + ' and ' + v.id)
         parts = next

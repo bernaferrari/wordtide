@@ -104,7 +104,7 @@ assert.deepEqual(
 // STARRY can end at either Y in MAYDAY, even where YES starts below it.
 const finale = homecoming.at(-1)!
 assert.equal(replay(finale, [[4]]), undefined)
-assert.equal(replay(homecoming[0], [[0]]), undefined)
+assert.equal(replay(homecoming[0], [[2]]), undefined)
 assert.deepEqual(turned(turned(turned([], 0), 1), 0), [[1]])
 // NET and TIMBER both run down at first. A turn makes the Es playable.
 assert.equal(replay(finale, [['2-1', '3-4']]), undefined)
@@ -144,8 +144,31 @@ for (const y of ['6-2', '6-5']) {
 for (const s of homecoming) {
   assert(shape(s, s.groups.flat()), s.title)
   assert.equal(replay(s, [['0-0', '0-0']]), undefined)
+  const deal = replay(s, s.start)!
+  assert(choices(s, deal).length, 'Every deal offers an immediate join')
+  if (s.start.length) assert(!guide(s, deal), 'The turned deals require at least one turn')
+  // Every initial orientation can be recovered with at most two turn hints.
+  for (let mask = 0; mask < 1 << s.groups.length; mask++) {
+    let state: State = []
+    for (const i of s.groups.keys()) if (mask & (1 << i)) state = turned(state, i)
+    let groups = replay(s, state)!
+    for (let n = 0; n < 2 && !guide(s, groups); n++) {
+      const index = turnHint(s, groups)
+      assert(index !== undefined, s.title)
+      state = turned(state, index)
+      groups = replay(s, state)!
+    }
+    assert(guide(s, groups), s.title)
+  }
   const explore = (state: State): boolean => {
     const parts = replay(s, state)!
+    if (parts.length > 1) {
+      for (const index of parts.keys()) {
+        const rotated = replay(s, turned(state, index))!
+        assert.deepEqual(rotated, turnGroup(s, parts, index))
+        assert.deepEqual(turnGroup(s, rotated, index), parts)
+      }
+    }
     assert.equal(parts.length, s.groups.length - state.length)
     assert.equal(parts.flatMap(g => g.words).length, s.words.length)
     if (parts.length === 1) {

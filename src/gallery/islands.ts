@@ -5,7 +5,13 @@ import type { Placement } from '../game/types.ts'
 // each starting island survive the deal. Other crossword layouts can win.
 type Run = [string, number, number, 'down'?]
 type Island = { i: number; at: Placement }[]
-function chapter(title: string, line: string, lesson: string, pieces: Run[][], ring = false) {
+function chapter(
+  title: string,
+  line: string,
+  lesson: string,
+  pieces: Run[][],
+  { start = [], ring = false }: { start?: State; ring?: boolean } = {},
+) {
   const words = pieces.flat().map(([word]) => word)
   let i = 0
   const groups = pieces.map(piece => piece.map(([, x, y, dir]) => ({ i: i++, at: { x, y, vertical: !!dir } })))
@@ -13,14 +19,16 @@ function chapter(title: string, line: string, lesson: string, pieces: Run[][], r
   const width = 1 + Math.max(...paths.flat().map(p => p.x))
   const height = 1 + Math.max(...paths.flat().map(p => p.y))
   const slots = paths.map(path => ({ path: path.map(({ x, y }) => y * width + x) }))
-  return { title, line, lesson, words, groups, width, height, slots, ring }
+  // Deal turns as the initial page. Saved games still replay from their
+  // own orientations, and the new deal costs no moves in Undo.
+  return { title, line, lesson, words, groups, width, height, slots, ring, start }
 }
 
 export const homecoming = [
   chapter(
     'The old address',
     'Near your feet, one word in the sand. Home.',
-    'Drag SAND onto HAND where their letters match. Or tap a pair.',
+    'Tap a group to turn it. Drag matching letters together.',
     [
       [
         ['SAND', 0, 2],
@@ -35,7 +43,7 @@ export const homecoming = [
   chapter(
     'A rising tide',
     'I pushed the little boat into the rising tide.',
-    'Bring the two little crosswords together with one loose word.',
+    'Tap to turn a group. You can join two groups first.',
     [
       [
         ['BOAT', 0, 0],
@@ -47,11 +55,12 @@ export const homecoming = [
         ['HULL', 0, 3, 'down'],
       ],
     ],
+    { start: [[0]] },
   ),
   chapter(
     'In red ink',
     'Grinning, you drew a second boat on the map.',
-    'Find a letter where two words can cross. Then move the larger group.',
+    'Tap any group to turn it. Joined words turn together.',
     [
       [
         ['RED', 4, 0, 'down'],
@@ -89,6 +98,7 @@ export const homecoming = [
         ['SUN', 3, 3],
       ],
     ],
+    { start: [[1], [3]] },
   ),
   chapter(
     'All the way home',
@@ -116,7 +126,7 @@ export const homecoming = [
         ['AIR', 5, 2],
       ],
     ],
-    true,
+    { ring: true },
   ),
 ]
 export type Gathering = (typeof homecoming)[number]
@@ -204,14 +214,16 @@ function* matches(s: Gathering, chunks: Chunk[]): Generator<Match> {
     }
 }
 export function replay(s: Gathering, moves: State) {
-  // At most 4 + 3 + 2 turns and three joins in the finale.
-  if (!Array.isArray(moves) || moves.length > (s.ring ? 12 : s.groups.length - 1)) return
+  // At most one turn per group between joins, then one fewer group.
+  const count = s.groups.length
+  const maxTurns = (count * (count + 1)) / 2 - 1
+  if (!Array.isArray(moves) || moves.length > maxTurns + count - 1) return
   let chunks = opening(s)
   for (const step of moves) {
     if (!Array.isArray(step) || chunks.length < 2) return
     if (step.length === 1) {
       const [i] = step
-      if (!s.ring || !Number.isInteger(i) || !chunks[i]) return
+      if (!Number.isInteger(i) || !chunks[i]) return
       chunks = turnGroup(s, chunks, i)
       continue
     }
@@ -243,7 +255,7 @@ export function guide(s: Gathering, chunks: Chunk[]) {
 // Turning every group just transposes the entire solution. With at most
 // four groups, a solution can therefore always be reached in 0–2 turns.
 export function turnHint(s: Gathering, groups: Chunk[]) {
-  if (!s.ring || groups.length < 2) return
+  if (groups.length < 2) return
   const once = groups.map((_, i) => turnGroup(s, groups, i))
   for (const [i, next] of once.entries()) if (guide(s, next)) return i
   if (groups.length === 4) for (let j = 1; j < groups.length; j++) if (guide(s, turnGroup(s, once[0], j))) return 0
