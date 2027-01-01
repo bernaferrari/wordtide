@@ -169,6 +169,8 @@ try {
   await button('LEVA').tap()
   await button('VELA').waitFor()
   const tile = (id: string) => '[data-tile="' + id + '"]'
+  const overlaps = page.locator('.gather-group [data-overlap]')
+  const rims = page.locator('[data-overlap="held"]')
   await open('shores')
   await page.locator('.sh-book').tap()
   await button('More stories').tap()
@@ -191,7 +193,30 @@ try {
       if (i === 1) {
         await page.locator(tile(u.id)).tap()
         await page.locator(tile(v.id)).tap()
-      } else await drag(tile(v.id), tile(u.id))
+      } else {
+        const from = await center(page.locator(tile(v.id)))
+        const to = await center(page.locator(tile(u.id)))
+        await touch('touchStart', from)
+        await touch('touchMove', to)
+        await rims.first().waitFor()
+        assert.equal(await rims.count(), s.ring && chunks.length === 2 ? 2 : 1)
+        assert.equal(await overlaps.count(), (await rims.count()) * 2)
+        assert.equal(await page.locator('.gather-group .mark').count(), 0)
+        if (i === 2 && n === 0) {
+          // The same glass tint must survive the drop, in either direction.
+          const tint = (id: string) => page.locator(tile(id) + ' span').getAttribute('style')
+          const colors = await tint(u.id)
+          assert(colors?.includes('--first') && colors.includes('--last'))
+          assert.equal(await tint(v.id), colors)
+          await touch('touchMove', from)
+          await overlaps.first().waitFor({ state: 'detached' })
+          await touch('touchMove', to)
+          await rims.first().waitFor()
+          await touch('touchEnd')
+          assert.equal(await tint(u.id), colors)
+        } else await touch('touchEnd')
+        assert.equal(await overlaps.count(), 0)
+      }
       assert.equal(await page.locator('.gather-group').count(), next.length, s.title)
       if (n === 0 && s.ring) {
         await page.reload()
@@ -225,9 +250,9 @@ try {
     const box = (await page.locator('[data-bar="word' + word + '"]').boundingBox())!
     return box.height > box.width
   }
-  // Turning LOW makes its W playable with other groups. Only Hint may
-  // reveal a match, including when a valid pair is already snapped.
+  // Turning LOW makes its W playable. A tap alone must not reveal a match.
   await page.locator(tile('1-2')).tap()
+  assert.equal(await overlaps.count(), 0)
   assert.equal(await page.locator('.gather-group .mark').count(), 0)
   assert.doesNotMatch(await page.locator('.cg-gather p').innerText(), /glow/i)
   await button('Hint').tap()
@@ -251,7 +276,8 @@ try {
   await touch('touchStart', { x: fromY.x - offset, y: fromY.y })
   await touch('touchMove', { x: toY.x + offset, y: toY.y })
   await page.locator('.gather-group.held').waitFor()
-  assert.equal(await page.locator('.gather-group .mark').count(), 0, 'Snapping should stay quiet')
+  assert.equal(await page.locator('.gather-group .mark').count(), 0, 'A snap is not a hint')
+  assert.deepEqual(await rims.allTextContents(), ['Y'])
   await touch('touchEnd')
   assert.match((await mayday.getAttribute('aria-label'))!, /MAYDAY and YES and STARRY/)
   await button('Undo').tap()
@@ -277,6 +303,7 @@ try {
   await touch('touchMove', await center(sun))
   await page.locator('.gather-group.held').waitFor()
   assert.equal(await page.locator('.gather-group .mark').count(), 0, 'Colliding groups must not light the Ns')
+  assert.equal(await overlaps.count(), 0)
   await touch('touchEnd')
   assert.match(await page.locator('.cg-gather p').innerText(), /turn it, then match the Ns/)
   assert(await button('Undo').isDisabled())

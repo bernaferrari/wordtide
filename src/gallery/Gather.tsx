@@ -69,6 +69,15 @@ type Grip = {
 }
 type Motion = { group: number; dx: number; dy: number; snap?: Match; blocked?: string }
 
+// Keep the two tints in the same order as the joined words, whichever
+// group is on top. A third word can arrive at an existing crossing.
+function glass(tile: Tile, preview?: Match) {
+  if (!preview && tile.writers.length === 1) return
+  const first = (preview?.u ?? tile).writers[0]
+  const last = (preview?.v ?? tile).writers.at(-1)!
+  return { '--first': lights[first % lights.length], '--last': lights[last % lights.length] } as CSSProperties
+}
+
 // Capture the visible axis, including a turn interrupted by another tap.
 function pose(el: HTMLElement) {
   const box = el.getBoundingClientRect()
@@ -129,15 +138,17 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const grip = useRef<Grip | null>(null)
   const suggestion = useMemo(() => guide(s, groups), [s, groups])
   const nextTurn = useMemo(() => (suggestion ? undefined : turnHint(s, groups)), [s, groups, suggestion])
-  // Snapping gives physical feedback. Only an explicit hint reveals letters.
+  // Hints reveal pairs. During a drag, preview only the crossings that
+  // would be made by releasing here, including a simultaneous second join.
   const assist = hint ? suggestion : undefined
-  const crossings = assist
+  const alignment = drag?.snap ?? assist
+  const crossings = alignment
     ? options.filter(
         ({ i, j, u, v }) =>
-          i === assist.i &&
-          j === assist.j &&
-          u.x - v.x === assist.u.x - assist.v.x &&
-          u.y - v.y === assist.u.y - assist.v.y,
+          i === alignment.i &&
+          j === alignment.j &&
+          u.x - v.x === alignment.u.x - alignment.v.x &&
+          u.y - v.y === alignment.u.y - alignment.v.y,
       )
     : []
   const point = (i: number, t: Tile) => ({ x: places[i].x + size * t.x, y: places[i].y + size * t.y })
@@ -383,12 +394,14 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                   />
                 ))}
                 {g.tiles.map(t => {
-                  const marked = crossings.some(({ u, v }) => t.id === u.id || t.id === v.id)
+                  const crossing = crossings.find(({ u, v }) => t === u || t === v)
+                  const preview = drag?.snap && crossing
                   return (
                     <button
                       key={t.id}
                       data-tile={t.id}
-                      className={(t.writers.length > 1 ? 'cross ' : '') + (marked ? 'mark' : '')}
+                      data-overlap={preview && (held ? 'held' : 'target')}
+                      className={(t.writers.length > 1 ? 'cross ' : '') + (hint && crossing ? 'mark' : '')}
                       aria-label={
                         t.letter +
                         ' in ' +
@@ -422,7 +435,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         // Native keyboard and assistive activation have no pointer.
                         if (!e.detail && !('pointerType' in e.nativeEvent && e.nativeEvent.pointerType)) tap(t, j)
                       }}>
-                      <span>{t.letter}</span>
+                      <span style={glass(t, preview)}>{t.letter}</span>
                     </button>
                   )
                 })}
