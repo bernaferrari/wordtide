@@ -125,17 +125,19 @@ try {
   await page.goto(root + '?curiosities=9')
   await page.locator('[data-strip="0"]').waitFor()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
-  for (const i of [0, 1]) {
-    const strip = page.locator('[data-strip="' + i + '"]')
-    await strip.focus()
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
-    await page.evaluate(() =>
+  const finishDrawer = () =>
+    page.evaluate(() =>
       document
         .getAnimations()
         .filter(a => a.id === 'drawer')
         .forEach(a => a.finish()),
     )
+  for (const i of [0, 1]) {
+    const strip = page.locator('[data-strip="' + i + '"]')
+    await strip.focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await finishDrawer()
   }
   const order = await page.locator('.cg-strip button').allTextContents()
   assert.deepEqual(order, ['ROPE', 'SAIL', 'EVIL', 'TOP'])
@@ -197,6 +199,7 @@ try {
   assert.equal(await glyph.evaluate(el => getComputedStyle(el).fontWeight), weight)
   assert(Math.abs((await band.boundingBox())!.width - dockBox.width) < 1)
   assert((await center(band)).y < down.y - 5)
+  const dockLift = down.y - (await center(band)).y
   await page.clock.runFor(48)
   assert((await band.boundingBox())!.width > dockBox.width * 0.9, 'Lift before narrowing')
   assert((await center(band)).y < down.y - 9)
@@ -233,16 +236,104 @@ try {
     }
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // Sample the very next frame during a continuous slide, including
+  // reversals at the seam. Waiting for the springs to settle hides lag.
+  const card = page.locator('[data-strip="0"]')
+  const reflection = page.locator('.cg-reflection')
+  const a = await center(cell(5))
+  const spacing = (await center(cell(10))).y - a.y
+  const slideCard = (t: number, start = a) => dragTouch({ x: start.x + spacing, y: start.y + t * spacing })
+  await touch('touchStart', await center(card))
+  await slideCard(0)
+  await page.clock.runFor(400)
+  const crossing = ribbon.locator('span[data-crossing]')
+  for (const t of [0.05, 0.15, 0.25, 0.35, 0.45, 0.49, 0.52, 0.48, 0.56, 0.75, 1, 0.8, 0.51, 0.48, 0.45, 0.2, 0]) {
+    await slideCard(t)
+    await page.clock.runFor(16)
+    const y = (await center(band)).y - a.y
+    const x = (await center(reflection)).x - a.x
+    assert(Math.abs(y - x) < 1, `CARD split at ${t}: row ${y}, column ${x}`)
+    assert(Math.abs(y - spacing * t) < 1, `CARD followed ${spacing * t}px of travel with ${y}px`)
+  }
+  await slideCard(1)
+  assert.equal(await crossing.textContent(), 'A', 'Keep A highlighted until the row actually moves')
+  await page.clock.runFor(320)
+  assert.equal(await crossing.textContent(), 'R')
+  await slideCard(0)
+  assert.equal(await crossing.textContent(), 'R', 'Reversing must not flash the destination crossing')
+  await page.clock.runFor(320)
+  assert.equal(await crossing.textContent(), 'A')
+  // Once caught, neither arm may hold CARD past the edge of the grid.
+  // Leave by a few pixels, then come back in with the same finger.
+  const gridBox = (await page.locator('.cg-matrix').boundingBox())!
+  for (const point of [
+    { x: gridBox.x - 3, y: a.y },
+    { x: gridBox.x + gridBox.width + 3, y: a.y },
+    { x: a.x, y: gridBox.y - 3 },
+    { x: a.x, y: gridBox.y + gridBox.height + 3 },
+  ]) {
+    await dragTouch(point)
+    await page.clock.runFor(320)
+    assert((await band.boundingBox())!.width < spacing * 2, 'Fold CARD immediately outside the square')
+    assert(await reflection.evaluate(el => Number(el.style.opacity) < 0.01))
+    const held = await center(band)
+    assert(Math.hypot(held.x - point.x, held.y - point.y) < 1, 'Keep following the finger in the narrow side gutters')
+    await slideCard(0)
+    await page.clock.runFor(320)
+    assert(Math.abs((await center(band)).y - a.y) < 1)
+    assert(await reflection.evaluate(el => Number(el.style.opacity) > 0.99))
+  }
+  // A release just across the seam should choose the nearer row,
+  // including when the return trip starts with CARD already on the grid.
+  await slideCard(0.52)
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  assert.equal(await cell(8).textContent(), 'C')
+  // The dock has one fewer row now. Finish its layout animation before
+  // measuring the new board position under the paused clock.
+  await finishDrawer()
+  const placedA = await center(cell(5))
+  await touch('touchStart', await center(cell(10)))
+  await slideCard(0.85, placedA)
+  await page.clock.runFor(200)
+  assert(Math.abs((await center(band)).y - placedA.y - ((await center(reflection)).x - placedA.x)) < 1)
+  await slideCard(0.48, placedA)
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  assert.equal(await cell(4).textContent(), 'C')
+  // Take the C at the top of the reflected column. Even off centre,
+  // crossing the seam should line up both arms with the touched column.
+  const topC = await center(cell(1))
+  for (const offset of [0, 0.32]) {
+    const gripX = topC.x + spacing * offset
+    await touch('touchStart', { x: gripX, y: topC.y })
+    for (const t of [0.2, 0.3, 0.42, 0.56, 0.65, 0.45]) {
+      const x = gripX + spacing * t
+      await dragTouch({ x, y: topC.y + t * 9 })
+      await page.clock.runFor(t === 0.2 ? 208 : 16)
+      assert(Math.abs((await center(reflection)).x - x) < 1, 'Follow the grabbed column')
+      assert(Math.abs((await center(band)).y - placedA.y - (x - topC.x)) < 1, 'Move the matching row with it')
+    }
+    await touch('touchCancel')
+    await page.clock.runFor(500)
+  }
+  const left = await center(cell(4))
+  await touch('touchStart', left)
+  await dragTouch({ x: left.x - spacing / 2 - 3, y: left.y })
+  assert(await page.locator('.cg-rack[data-return]').count(), 'Offer a return at the side edge')
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  await finishDrawer()
+  assert(await card.isVisible(), 'Dropping outside the grid should put the placed word back in the dock')
   await touch('touchStart', await center(area))
   const lowerRow = await center(cell(13)),
     secondRow = await center(cell(5))
   await touch('touchMove', lowerRow)
   await page.clock.runFor(300)
-  const reflection = page.locator('.cg-reflection')
   const column = await reflection.elementHandle()
   let lastY = (await center(glyph)).y
   for (let n = 1; n <= 16; n++) {
-    await touch('touchMove', { x: secondRow.x, y: lowerRow.y + ((secondRow.y - lowerRow.y) * n) / 16 })
+    await dragTouch({ x: secondRow.x, y: lowerRow.y + ((secondRow.y - lowerRow.y) * n) / 16 })
     await page.clock.runFor(32)
     assert.equal(await ribbon.evaluate(el => el.style.opacity), '1')
     assert(await reflection.evaluate((el, original) => el === original && Number(el.style.opacity) > 0.95, column))
@@ -349,6 +440,39 @@ try {
   await touch('touchEnd')
   await page.clock.runFor(500)
   assert.equal(await rear.count(), 1)
+  // Carry REAR by its E to the same point below the grid, then cross
+  // DART, settle over REAR and pull away again. Replay after placing it.
+  const placed = await center(cell(9))
+  const pull = (rows: number) => dragTouch({ x: placed.x, y: placed.y + rows * pitch })
+  async function roundTrip(from: { x: number; y: number }) {
+    // Start each sample at the same point in the browser's frame cycle.
+    await page.clock.runFor(16 - ((await page.evaluate(() => performance.now())) % 16))
+    await touch('touchStart', from)
+    await pull(2.1)
+    await page.clock.runFor(480)
+    const samples = []
+    for (const rows of [0.94, 0, 0.65, 2.1, 0.94]) {
+      await pull(rows)
+      for (const ms of [32, 64, 192]) {
+        await page.clock.runFor(ms)
+        const box = (await band.boundingBox())!
+        samples.push({
+          x: box.x,
+          y: box.y,
+          width: box.width,
+          height: box.height,
+          radius: (await corners()).top,
+          reflection: await reflection.evaluate(el => Number(el.style.opacity) * 100),
+          weight: await glyph.evaluate(el => Number(getComputedStyle(el).fontWeight)),
+        })
+      }
+    }
+    await touch('touchCancel')
+    await page.clock.runFor(500)
+    return samples
+  }
+  const rearBox = (await rear.boundingBox())!
+  const fromDock = await roundTrip({ x: rearBox.x + rearBox.width * 0.375, y: rearDock.y })
   await touch('touchStart', await center(rear))
   await dragTouch(shared)
   await touch('touchEnd')
@@ -356,9 +480,30 @@ try {
   const row = async (n: number) => (await Promise.all([0, 1, 2, 3].map(k => cell(n * 4 + k).textContent()))).join('')
   assert.equal(await row(2), 'REAR')
   assert.equal(await row(3), 'DART')
+  const fromGrid = await roundTrip(placed)
+  for (const [i, frame] of fromGrid.entries()) {
+    for (const key of Object.keys(frame) as (keyof typeof frame)[]) {
+      assert(
+        Math.abs(frame[key] - fromDock[i][key]) < 1.5,
+        `REAR frame ${i} ${key} differed by origin: ${frame[key]} vs ${fromDock[i][key]}`,
+      )
+    }
+  }
   // Pick up the placed REAR. Its crossings should survive the very first
   // frame and the corners should ease back out from their flush position.
   const startRear = await center(cell(8))
+  const r = cell(8).locator('.cg-letter')
+  await touch('touchStart', startRear)
+  await dragTouch({ x: startRear.x, y: startRear.y - 6 })
+  const nudged = await center(r)
+  assert(Math.abs(nudged.y - startRear.y + 4.5) < 0.5, 'The grid should follow the same small nudge as the dock')
+  assert.equal(await ribbon.count(), 0)
+  await dragTouch({ x: startRear.x, y: startRear.y - 13 })
+  const gridLift = startRear.y - (await center(ribbon.locator('span').first())).y
+  assert(Math.abs(gridLift - dockLift) < 0.5, 'Keep the same pickup displacement as the dock')
+  await touch('touchCancel')
+  await page.clock.runFor(500)
+  assert(Math.abs((await center(r)).y - startRear.y) < 0.5)
   await touch('touchStart', startRear)
   await dragTouch({ x: startRear.x + 15, y: startRear.y })
   await page.clock.runFor(16)
@@ -390,8 +535,6 @@ try {
   await page.clock.runFor(500)
   // Pull the E of an already placed REAR down through DART, brush the
   // drawer, and release back over DART before the row has opened again.
-  const placed = await center(cell(9))
-  const pull = (rows: number) => dragTouch({ x: placed.x, y: placed.y + rows * pitch })
   await touch('touchStart', placed)
   await pull(0.65)
   await page.clock.runFor(240)
@@ -434,6 +577,99 @@ try {
   assert.equal(await ribbon.count(), 0)
   assert.equal(await gold.count(), 1)
   assert.equal(await row(0), 'CARD')
+  // The first grab must work on an untouched drawer and on a restored
+  // board, including the visible strip between adjacent letters.
+  await page.goto(root + '?curiosities=18')
+  const gridStrip = page.getByRole('button', { name: 'GRID', exact: true })
+  await gridStrip.waitFor()
+  await touch('touchStart', await center(gridStrip))
+  await dragTouch(await center(cell(13)))
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  assert.equal(await row(3), 'GRID')
+  await finishDrawer()
+  for (const [word, advice] of [
+    ['RISE', 'Move GRID to make room for RISE.'],
+    ['REED', 'Tap REED to make DEER.'],
+  ]) {
+    await touch('touchStart', await center(page.getByRole('button', { name: word, exact: true })))
+    await dragTouch(await center(cell(5)))
+    await touch('touchEnd')
+    await page.clock.runFor(500)
+    assert.equal(await page.locator('[role=status] span[aria-hidden=false]').textContent(), advice)
+  }
+  await page.reload()
+  await cell(13).waitFor()
+  const seam = (await cell(13).boundingBox())!
+  await touch('touchStart', { x: seam.x + 4, y: seam.y + 4 })
+  await dragTouch({ x: seam.x + 4, y: seam.y + 4 - 3 * seam.height })
+  await touch('touchEnd')
+  await page.clock.runFor(500)
+  assert.equal(await row(0), 'GRID', 'The first grab near a letter corner should move the whole word')
+  // A different touch height at the destination must not send GRID
+  // to the second row or detach it while still over the first.
+  for (const [from, start, end, column] of [
+    [12, 0.12, 0.78, 0],
+    [12, 0.1, 0.92, 2],
+    [12, 0.95, 0.05, 0],
+    [11, 0.5, 0.5, 3],
+    [7, 0.5, 0.5, 2],
+  ]) {
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await page.clock.runFor(500)
+    assert.equal(await row(3), 'GRID')
+    const src = (await cell(from).boundingBox())!
+    const dst = (await cell(column).boundingBox())!
+    const first = { x: src.x + src.width / 2, y: src.y + start * src.height }
+    const last = { x: dst.x + dst.width / 2, y: dst.y + end * dst.height }
+    await touch('touchStart', first)
+    // A slow pass through the row centre used to start folding the
+    // strip as the finger approached the edge from inside.
+    const steps = end < 0.5 ? 42 : 7
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps
+      await dragTouch({ x: first.x + (last.x - first.x) * t, y: first.y + (last.y - first.y) * t })
+      await page.clock.runFor(32)
+    }
+    await page.clock.runFor(240)
+    assert((await center(band)).y < dst.y + dst.height, 'GRID should preview in the top row')
+    assert((await band.boundingBox())!.width > dst.width * 3.9, 'Stay attached inside the top edge')
+    await touch('touchEnd')
+    await page.clock.runFor(500)
+    assert.equal(await row(0), 'GRID', 'Keep the previewed row after release')
+  }
+  // Drag the reflected I out of the square, then back along the same
+  // horizontal line. The original grip must survive the round trip.
+  const gate = (await page.locator('.cg-matrix').boundingBox())!
+  const at = (x: number, y: number) => ({ x: gate.x + (x * gate.width) / 4, y: gate.y + (y * gate.height) / 4 })
+  async function slide(...points: { x: number; y: number }[]) {
+    await touch('touchStart', points[0])
+    for (const point of points.slice(1)) {
+      await dragTouch(point)
+      await page.clock.runFor(160)
+    }
+    await touch('touchEnd')
+    await page.clock.runFor(500)
+  }
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await slide(at(0.5, 2.5), at(-0.15, 2.5), at(0.5, 2.5))
+    assert.equal(await row(0), 'GRID', 'Restore the grabbed column after re-entry')
+    await slide(at(0.5, 0.5), at(1.5, 0.5))
+    assert.equal(await row(1), 'GRID', 'The diagonal crossing can slide sideways')
+    await slide(at(0.5, 1.85), at(0.5, 1.16))
+    assert.equal(await row(1), 'GRID', 'A drag within one row should stay there')
+    await slide(at(0.5, 1.92), at(0.5, 2.34))
+    assert.equal(await row(2), 'GRID', 'A short downward drag across a seam should move one row')
+    await slide(at(0.5, 2.08), at(0.5, 1.66))
+    assert.equal(await row(1), 'GRID', 'A short upward drag across a seam should move one row')
+    await page.getByRole('button', { name: 'Hint', exact: true }).click()
+    await slide(at(0.5, 1.5), at(0.5, 2.5))
+    assert.equal(await row(2), 'GRID', 'A drag with a hint open should follow the hand')
+    await slide(at(0.5, 2.5), at(0.5, 0.5))
+    assert.equal(await row(0), 'GRID')
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   // Moving back to the drawer is not a new board target. Keep the L
   // visible on every frame, including the instant of release.
   await page.goto(root + '?curiosities=31')
@@ -464,7 +700,7 @@ try {
   assert.equal(await page.locator('.printed').count(), 0)
   assert.deepEqual(errors, [])
   console.log(
-    'Verified lift, elastic reversal, drop and mid-return catch on Two crossings, touch alignment, AREA reflection, REAR crossing DART and dismissing CLOUD.',
+    'Verified lift, reversal, drop and mid-return catch, CARD between rows and outside the grid, reflected grabs, first pickups on The gate, blocked moves and dismissing CLOUD.',
   )
 } finally {
   await browser.close()

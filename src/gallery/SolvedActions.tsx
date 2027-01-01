@@ -14,7 +14,7 @@ export function SolvedActions({ next, last, pt, onRestart, onPoster }: Props) {
   return (
     <footer className="cg-solved-actions">
       <a className="cg-main" data-finish={last || undefined} href={next}>
-        {pt ? 'Avançar' : last ? 'Finish' : 'Continue'}
+        {last ? (pt ? 'Concluir' : 'Finish') : pt ? 'Avançar' : 'Continue'}
         {!last && <ArrowRight />}
       </a>
       <div>

@@ -220,9 +220,18 @@
   letter-spacing: -0.026em;
   text-shadow: 0 3px 19px #16063994;
 }
-.cg-play > header,
-.cg-rack {
+.cg-play > header {
   animation: cg-rise 0.35s var(--ease);
+}
+/* A first grab can start before the entrance animation finishes. Keep
+   the dock and its hit targets in their final positions from frame one. */
+.cg-rack {
+  animation: cg-dock-in 0.25s var(--ease);
+}
+@keyframes cg-dock-in {
+  from {
+    opacity: 0;
+  }
 }
 .cg-play footer :is(button, a):not(.cg-main) {
   background: #eaf2ff0c;
@@ -363,6 +372,11 @@
   touch-action: none;
   font: 470 calc(var(--size) * 0.48)/1 var(--display);
   color: #d6deff99;
+}
+/* The artwork rounds the outside of the square. A rounded hit area on
+   each cell would leave dead spots between letters on the same strip. */
+.cg-square .cg-matrix button {
+  border-radius: 0;
 }
 .cg-letter {
   width: 80%;
@@ -585,8 +599,8 @@
   background: linear-gradient(var(--paint), color-mix(in srgb, var(--paint), #301584 22%));
   opacity: var(--flat, 0);
 }
-.cg-square .cg-ribbon[data-from-drawer] > span {
-  font-weight: 570;
+.cg-square .cg-ribbon > span {
+  font-weight: calc(570 - 60 * var(--match, 0));
 }
 .cg-reflection {
   position: absolute;
@@ -644,7 +658,7 @@
   inset: 13%;
 }
 .cg-square .cg-ribbon [data-crossing] {
-  font-weight: calc(510 + 50 * var(--match, 0));
+  font-weight: calc(570 - 10 * var(--match, 0));
   color: color-mix(in srgb, #271b3c clamp(0%, calc(var(--match, 0) * 500% - 80%), 100%), white);
   text-shadow: none;
 }
@@ -943,7 +957,7 @@
     font-size: 58px;
   }
 }
-.cg-index a.cg-night-link {
+.cg-index a:is(.cg-night-link, .cg-bonus-link) {
   display: inline-flex;
   flex-direction: row;
   font-size: 14px;
@@ -955,7 +969,12 @@
   margin-top: 10px;
   border-radius: 20px;
 }
-.cg-index a.cg-night-link > svg {
+.cg-index a.cg-bonus-link {
+  margin-right: 8px;
+  color: var(--gem);
+  background: color-mix(in srgb, var(--gem) 12%, transparent);
+}
+.cg-index a:is(.cg-night-link, .cg-bonus-link) > svg {
   width: 16px;
 }
 .cg-night .cg-matrix button:not(.printed, .cg-fit, .cg-ghost, .cg-pin) {

@@ -139,6 +139,21 @@ function tablet(
   return sketch('square', title, line, lesson, lines, options)
 }
 
+// The Sator square can begin with either SATOR or ROTAS. Both readings
+// fall out of the ordinary crossing rules, with TENET on both axes.
+export const tenet = tablet(
+  'The Sator square',
+  'I read the last letter first. The whole square read the same.',
+  'Each word fills a row and a column. Find the word that reads both ways.',
+  'SATOR AREPO TENET OPERA ROTAS',
+)
+export const tenetPt: Study = {
+  ...tenet,
+  title: 'O quadrado de Sator',
+  line: 'Comecei pela última letra. Li o mesmo texto de trás para a frente.',
+  lesson: 'Cada palavra ocupa uma linha e uma coluna. Qual delas se lê nos dois sentidos?',
+}
+
 export const studies: Study[] = [
   sketch(
     'nest',

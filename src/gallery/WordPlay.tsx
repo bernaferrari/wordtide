@@ -2,7 +2,16 @@ import { SolvedActions } from './SolvedActions'
 import { Emblem } from './Emblem'
 import { chapters } from './journey'
 import { poster } from './poster'
-import { useRef, useState, useCallback, useLayoutEffect, useEffect, type CSSProperties, type PointerEvent } from 'react'
+import {
+  useRef,
+  useState,
+  useMemo,
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react'
 import { Check, Lightbulb, RotateCcw, Undo2 } from 'lucide-react'
 import {
   bendIndex,
@@ -41,24 +50,47 @@ type Grab = {
   moved: boolean
   held: boolean
   flight?: Flight
-  strip?: HTMLElement
+  surfaces?: HTMLElement[]
+  squareGrip?: { x: number; y: number; reflected: boolean; crossing: boolean; useColumn?: boolean }
   legal?: number[]
   cell?: number
   timer?: number
 }
 
+// Work in row coordinates, including for night prints where the board is transposed.
+function squarePointer(grip: Grab['squareGrip'], x: number, y: number) {
+  if (!grip) return { row: y, column: x }
+  const dx = Math.abs(x - grip.x)
+  const dy = Math.abs(y - grip.y)
+  const sameX = Math.round(x) === Math.round(grip.x)
+  const sameY = Math.round(y) === Math.round(grip.y)
+  // Returning to the picked-up letter restores its original arm, even
+  // after leaving the board. At the diagonal either arm can be pulled.
+  if (sameX && sameY) grip.useColumn = undefined
+  else if (grip.crossing) grip.useColumn ??= dx > dy
+  else if (grip.reflected && !sameY && dy >= dx) grip.useColumn = false
+  const useColumn = grip.useColumn ?? (grip.crossing ? dx > dy : grip.reflected)
+  const row = useColumn ? x : y
+  const start = useColumn ? grip.x : grip.y
+  const delta = row - start
+  const origin = Math.round(start)
+  // Map the initial contact to the centre and the cell edges to themselves.
+  // Once across a seam the preview and drop follow the pointer exactly.
+  const distance = 0.5 - Math.sign(delta) * (start - origin)
+  const position = Math.abs(delta) < distance ? origin + (0.5 * delta) / distance : row
+  return { row: position, column: useColumn ? y : x }
+}
+
 // A square is two continuous strips. Measure the distance to each strip,
 // so the gaps between letter centres never make a held word fold up.
-function squareAim(s: Study, legal: number[], x: number, y: number, previous?: number) {
+function squareAim(s: Study, grab: Grab, x: number, y: number, previous?: number) {
+  const legal = grab.legal!
   const vertical = s.slots[0].path[1] === s.width
-  const row = vertical ? x : y
-  const column = vertical ? y : x
+  const { row, column } = vertical ? squarePointer(grab.squareGrip, y, x) : squarePointer(grab.squareGrip, x, y)
   const line = (j: number) => (vertical ? s.slots[j].path[0] % s.width : Math.floor(s.slots[j].path[0] / s.width))
-  const inside = row >= -0.5 && column >= -0.5 && row <= s.width - 0.5 && column <= s.width - 0.5
-  if (!inside && previous === undefined) return { slot: undefined, slide: 0 }
   let slot: number | undefined
   let best = Infinity
-  let slide = 0
+  let onStrip = false
   for (const j of legal) {
     const path = s.slots[j].path
     const start = vertical ? Math.floor(path[0] / s.width) : path[0] % s.width
@@ -66,26 +98,28 @@ function squareAim(s: Study, legal: number[], x: number, y: number, previous?: n
     const axis = line(j)
     // Once the only possible crossing catches, keep it through a small
     // overshoot onto its neighbour. Leaving the square still releases it.
-    const range = j !== previous ? 0.66 : inside && legal.length === 1 ? 1.12 : 0.85
+    const range = j !== previous ? 0.66 : legal.length === 1 ? 1.12 : 0.85
     const distance = (along: number, across: number) =>
-      Math.hypot(Math.max(start - along, 0, along - end), across - axis)
+      Math.hypot(Math.max(start - 0.5 - along, 0, along - end - 0.5), across - axis)
     const primary = distance(column, row)
     const reflected = distance(row, column)
     if (Math.min(primary, reflected) > range) continue
     const onRow = primary <= range
-    const score = (onRow ? primary : 1 + reflected) - (j === previous ? 0.06 : 0)
-    if (score >= best) continue
+    // Between playable rows the visible strip follows the finger. Drop
+    // on the nearer row and keep the last one only at an exact tie.
+    const score = onRow ? primary : 1 + reflected - (j === previous ? 0.06 : 0)
+    if (score > best || (score === best && j !== previous)) continue
     best = score
     slot = j
-    slide = onRow ? row - axis : 0
+    onStrip = onRow
   }
   // Glide only across a shared edge between two playable rows. A blocked
   // neighbour or a hit on the reflection should hold the exact crossing.
-  if (slot !== undefined && slide) {
-    const neighbour = line(slot) + Math.sign(slide)
-    if (!legal.some(j => line(j) === neighbour)) slide = 0
-  }
-  return { slot, slide }
+  if (slot === undefined) return { slot, position: undefined }
+  const axis = line(slot)
+  const neighbour = axis + Math.sign(row - axis)
+  const glide = onStrip && legal.some(j => line(j) === neighbour)
+  return { slot, position: glide ? row : axis }
 }
 
 // Keep each row together when a strip leaves. If three words are above
@@ -228,7 +262,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const bends = s.kind === 'bend' && !night
   const proposal = hint && !won ? suggest(s, page) : undefined
   const active = proposal?.i ?? chosen
-  const ink = impressions(s, page)!
+  const ink = useMemo(() => impressions(s, page)!, [s, page])
   const visible = new Set(s.slots.flatMap(slot => slot.path.concat(slot.echo ?? [])))
   function legalSlots(i: number) {
     return s.slots.flatMap((_, j) => (impressions(s, put(page, i, j)) ? [j] : []))
@@ -291,10 +325,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const shown = previewPage === page ? ink : impressions(s, previewPage)!
   function release() {
     window.clearTimeout(grip.current?.timer)
-    const strip = grip.current?.strip
-    if (strip?.style.transform) {
-      // Below the drag threshold the real button is still moving. Let it
-      // settle alongside the selection highlight instead of jumping back.
+    for (const strip of grip.current?.surfaces ?? []) {
+      if (!strip.style.transform) continue
+      // Let a small nudge settle back even if it never became a drag.
       const transform = strip.style.transform
       strip.style.removeProperty('transform')
       strip.animate([{ transform }, { transform: 'none' }], {
@@ -408,8 +441,31 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       moved: false,
       held: false,
     }
-    if (s.kind === 'square' && cell === undefined && canAnimatePickup(grid.current!)) {
-      g.strip = e.currentTarget.closest<HTMLElement>('.cg-strip') ?? undefined
+    if (s.kind === 'square') {
+      const strip = e.currentTarget.closest<HTMLElement>('.cg-strip')
+      const animate = canAnimatePickup(grid.current!)
+      if (strip && animate) g.surfaces = [strip]
+      else if (cell !== undefined) {
+        const { path, echo } = s.slots[page[i].slot]
+        const run = path.includes(cell) ? path : echo!
+        const rect = e.currentTarget.getBoundingClientRect()
+        const horizontal = run[1] - run[0] === 1
+        const x = (e.clientX - rect.left) / rect.width
+        const y = (e.clientY - rect.top) / rect.height
+        const along = horizontal ? x : y
+        const col = (cell % width) + x - 0.5
+        const row = Math.floor(cell / width) + y - 0.5
+        const vertical = path[1] - path[0] === width
+        g.squareGrip = {
+          x: vertical ? row : col,
+          y: vertical ? col : row,
+          reflected: run !== path,
+          crossing: run === path && !!echo?.includes(cell),
+        }
+        g.anchor = Math.max(-0.46, Math.min(0.46, (offset + along) / run.length - 0.5))
+        if (animate)
+          g.surfaces = run.map(n => grid.current!.querySelector<HTMLElement>(`[data-cell-id="${n}"] .cg-letter`)!)
+      }
     }
     grip.current = g
     if (cell === undefined && s.words[i].length > 1) {
@@ -429,16 +485,15 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   function aim(e: PointerEvent) {
     const grab = grip.current
     if (!grab || grab.id !== e.pointerId) return
+    const dx = e.clientX - grab.x
+    const dy = e.clientY - grab.y
     if (!grab.moved) {
-      const dx = e.clientX - grab.x
-      const dy = e.clientY - grab.y
       const distance = Math.hypot(dx, dy)
-      // Keep taps forgiving, but let the actual drawer strip move from the
-      // first pixel. Pickup measures that shifted strip before it is hidden.
-      if (grab.strip) {
-        const pull = (0.75 * grab.threshold) / Math.max(grab.threshold, distance)
-        grab.strip.style.transform = `translate(${dx * pull}px,${dy * pull}px)`
-      }
+      // Preserve taps, but let the letters follow the first few pixels
+      // on the strip that was actually pressed.
+      const pull = grab.surfaces ? (0.75 * grab.threshold) / Math.max(grab.threshold, distance) : 0
+      for (const el of grab.surfaces ?? [])
+        el.style.setProperty('transform', `translate(${dx * pull}px,${dy * pull}px)`)
       if (distance < grab.threshold) return
       const { slot, face } = page[grab.i]
       grab.legal = legalSlots(grab.i)
@@ -453,7 +508,14 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         grab.anchor,
         bridges.length > 1 ? bridges : undefined,
       )
-      grab.strip?.style.removeProperty('transform')
+      // Dock measurements already include the nudge. Grid poses come
+      // from the cell coordinates, so carry the visible offset across.
+      if (grab.flight && slot >= 0 && pull) {
+        const pose = grab.flight.origin
+        const [x, y] = grab.squareGrip?.reflected ? [dy, dx] : [dx, dy]
+        pose.points = pose.points.map(p => ({ x: p.x + x * pull, y: p.y + y * pull }))
+      }
+      grab.surfaces?.forEach(el => el.style.removeProperty('transform'))
       fly(grab.flight)
       grab.moved = true
     }
@@ -463,14 +525,20 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     const x = (e.clientX - rect.left) / unit - 0.5,
       y = (e.clientY - rect.top) / unit - 0.5
     let target: number | undefined
-    let slide = 0
+    let position: number | undefined
+    let returning = false
     if (s.kind === 'square') {
-      // On the way back through a blocked row, pick up the same gradual
-      // pull as on the way out, even after the pointer left the board.
-      const original = grab.cell !== undefined && grab.legal!.length === 1 ? page[grab.i].slot : undefined
-      const aim = squareAim(s, grab.legal!, x, y, drag?.slot ?? original)
-      target = aim.slot
-      slide = aim.slide
+      const origin = page[grab.i].slot
+      // The pointer crossing any edge releases both arms. Snap tolerance
+      // applies only inside, even if a letter still overlaps the board.
+      if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) {
+        returning = origin >= 0
+      } else {
+        const previous = drag || origin < 0 ? drag?.slot : origin
+        const aim = squareAim(s, grab, x, y, previous)
+        target = aim.slot
+        position = aim.position
+      }
     } else {
       let best = Infinity
       for (const j of grab.legal!) {
@@ -486,13 +554,12 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             }
           })
       }
+      if (page[grab.i].slot >= 0 && target === undefined) {
+        const tray = drawer.current!.getBoundingClientRect()
+        returning = tray.left >= rect.right ? e.clientX >= tray.left - 10 : e.clientY > rect.bottom + 8
+      }
     }
-    grab.flight?.follow({ x: e.clientX, y: e.clientY, slide })
-    const tray = drawer.current!.getBoundingClientRect()
-    const returning =
-      page[grab.i].slot >= 0 &&
-      target === undefined &&
-      (tray.left >= rect.right ? e.clientX >= tray.left - 10 : e.clientY > rect.bottom + 8)
+    grab.flight?.follow({ x: e.clientX, y: e.clientY, position, lastSlot: target ?? grab.flight.pointer.lastSlot })
     const col = Math.round(x),
       row = Math.round(y)
     const bend = target === undefined && col >= 0 && col < width ? bendAt(row * width + col) : undefined
@@ -513,6 +580,23 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   const hintOnly = !night && s.lesson === null
   const { order, shortTop } = drawerOrder(s, page)
   const returnLabel = pt ? 'Solte para devolver a palavra.' : 'Release to return the word.'
+  function blockedAdvice(i: number) {
+    const word = s.words[i][page[i].face]
+    const flip = 1 - page[i].face
+    const other = s.words[i][flip]
+    if (other && s.slots.some((_, j) => impressions(s, put(page, i, j, flip))))
+      return pt ? `Toque em ${word} para formar ${other}.` : `Tap ${word} to make ${other}.`
+    if (s.kind === 'square') {
+      const blocker = page.findIndex(
+        (p, k) => p.slot >= 0 && k !== i && s.slots.some((_, j) => impressions(s, put(put(page, k, -1), i, j))),
+      )
+      if (blocker >= 0) {
+        const placed = s.words[blocker][page[blocker].face]
+        return pt ? `Mova ${placed} para encaixar ${word}.` : `Move ${placed} to make room for ${word}.`
+      }
+    }
+    return pt ? 'Retire uma palavra do tabuleiro.' : 'Lift a word to make room.'
+  }
   function advice() {
     if (drag?.returning && s.kind !== 'square') return returnLabel
     if (proposal) {
@@ -533,16 +617,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     }
     if (inspected !== undefined && chosen !== undefined) return bendAdvice(inspected, chosen)
     if (note) return note
-    if (chosen !== undefined && !fits.length) {
-      if (!pt) {
-        const other = s.words[chosen][1 - page[chosen].face]
-        if (other && s.slots.some((_, j) => impressions(s, put(page, chosen, j, 1 - page[chosen].face))))
-          return `Tap ${s.words[chosen][page[chosen].face]} to make ${other}.`
-        return 'Lift a word to make room.'
-      }
-      if (s.words[chosen].length > 1) return 'Toque na palavra para mudá-la ou retire outra.'
-      return 'Retire uma palavra do tabuleiro.'
-    }
+    if (chosen !== undefined && !fits.length) return blockedAdvice(chosen)
     if (cursor !== undefined)
       return pt ? 'Use as setas para escolher e Enter para encaixar.' : 'Arrows to choose. Enter to place.'
     if (hintOnly) return ''
@@ -558,7 +633,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       return pt ? 'Arraste ' + word + ' ou toque em um caminho iluminado.' : 'Drag ' + word + ' or tap a lit path.'
     }
     if (night) return 'Pick up a word to light its paths.'
-    return pt ? lessons[s.kind] : (s.coach?.(page) ?? s.lesson ?? lesson)
+    return pt ? (s.lesson ?? lessons[s.kind]) : (s.coach?.(page) ?? s.lesson ?? lesson)
   }
   return (
     <section
@@ -605,7 +680,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           clear()
           if (page[g.i].slot < 0) choose(g.i)
           say(bendAdvice(to.bend, g.i))
-        } else clear()
+        } else {
+          clear()
+          if (s.kind === 'square' && !g.legal?.length) say(blockedAdvice(g.i))
+        }
       }}>
       <header>
         <small>
@@ -693,7 +771,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                 }}
                 onPointerDown={e => {
                   handled.current = false
-                  if (top !== undefined && !hint) {
+                  if (top !== undefined) {
                     const { path, echo } = s.slots[page[top].slot]
                     begin(e, top, path.includes(n) ? path.indexOf(n) : (echo?.indexOf(n) ?? 0), n)
                   }
@@ -762,7 +840,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
           data-short-top={shortTop || undefined}
           data-count={order.length}>
           {order.map(i => {
-            const away = flight?.i === i && (!!drag || (s.kind === 'square' && flight.originSlot < 0))
+            const away = flight?.i === i && (!!drag || s.kind === 'square')
             const p = page[i],
               word = s.words[i][p.face],
               twin = s.words[i][1 - p.face],
@@ -831,7 +909,13 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
         </p>
       )}
       {won ? (
-        <SolvedActions next={next} pt={pt} onPoster={() => poster(s, ink)} onRestart={restart} />
+        <SolvedActions
+          next={next}
+          last={id.startsWith('bonus.')}
+          pt={pt}
+          onPoster={() => poster(s, ink)}
+          onRestart={restart}
+        />
       ) : (
         <footer>
           <Rewind

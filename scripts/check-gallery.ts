@@ -16,6 +16,7 @@ import { message, journey, resume } from '../src/gallery/journey.ts'
 import {
   brasil,
   studies,
+  tenet,
   changeKind,
   solutions,
   transpose,
@@ -33,7 +34,14 @@ assert.equal(journey.length, 40)
 assert.equal(new Set(journey.map(p => p.title)).size, 40)
 assert.equal(resume(new Set(['words.0']), 0), 1)
 assert.equal(resume(new Set(), 13), 13)
-for (const study of [...studies, ...brasil]) {
+assert.deepEqual(
+  solutions(tenet).map(p => p.map(w => w.slot)),
+  [
+    [0, 1, 2, 3, 4],
+    [4, 3, 2, 1, 0],
+  ],
+)
+for (const study of [...studies, ...brasil, tenet]) {
   const { kind, words, slots, title } = study
   const solved = words.map((_, slot) => ({ slot, face: 0 }))
   const printed = impressions(study, solved)

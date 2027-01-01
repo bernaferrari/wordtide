@@ -29,10 +29,21 @@ try {
   }
   await p.goto(root)
   await p.locator('.cg-library').waitFor()
-  assert.equal(await p.locator('.cg-index a').count(), 40)
+  assert.equal(await p.locator('.cg-index section > div a').count(), 40)
   // Start out of order. Opening the letter should preserve the active puzzle.
   await p.locator('.cg-index a').nth(9).tap()
   await p.getByRole('link', { name: 'Journey' }).tap()
+  // The bonus is independent of both the chapter bookmark and the letter.
+  const bonus = p.getByRole('link', { name: /TENET/ })
+  await bonus.tap()
+  await p.getByRole('heading', { name: 'The Sator square' }).waitFor()
+  for (const i of [2, 4, 3, 1, 0]) {
+    await drag('[data-strip="' + i + '"]', '[data-cell-id="' + (4 - i) * 6 + '"]')
+  }
+  assert.equal((await p.locator('.cg-matrix button').allTextContents()).join(''), 'ROTASOPERATENETAREPOSATOR')
+  await p.reload()
+  await p.getByRole('link', { name: 'Finish' }).tap()
+  assert.equal(await p.locator('.cg-cover .cg-main').getAttribute('href'), '?curiosities=10')
   await p.getByRole('link', { name: 'Letter', exact: true }).tap()
   const previews = p.locator('.cg-passage a > svg:first-child')
   assert.equal(await previews.count(), 40)

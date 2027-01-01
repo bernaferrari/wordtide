@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { initAudio, setAudio } from '../audio'
 import { preferences, remember } from '../shores/save'
-import { brasil, descriptions, studies, transpose } from './words'
+import { brasil, descriptions, studies, tenet, tenetPt, transpose } from './words'
 import { homecoming } from './islands'
 import { Mini } from './Art'
 import { album, unlocked, useAlbum, read } from './session'
@@ -33,6 +33,7 @@ import './journey.css'
 const query = new URLSearchParams(location.search)
 const pt = query.has('curiosities') && query.get('lang') === 'pt' && query.get('curiosities') !== 'day'
 const collection = pt ? brasil : journey
+const squareChapter = stages.findIndex(({ pages: [first] }) => 'kind' in first && first.kind === 'square')
 const calendar = query.has('garden')
 const section = 'curiosities'
 const lang = pt ? '&lang=pt' : ''
@@ -195,6 +196,12 @@ function Library({ first }: { first: number }) {
                   )
                 })}
               </div>
+              {(pt || group === squareChapter) && (
+                <a className="cg-bonus-link" href={'?curiosities=tenet' + lang}>
+                  {pt ? 'Bônus' : 'Bonus'} · TENET
+                  {done.has('bonus.tenet') ? <Check /> : <ArrowRight />}
+                </a>
+              )}
               {bonus && (
                 <a className="cg-night-link" href={route(offset) + '&night'}>
                   <span className="sr-only">From {group ? chapters[group - 1] : 'Two Shores'}</span>Night prints ·{' '}
@@ -236,39 +243,41 @@ export function Gallery() {
     : resume(done, read<number>(bookmark, -1))
   const letter = !pt && !calendar && raw === 'letter'
   const n = raw === 'day' && dated ? deal(date) : index
-  const page = !calendar && Number.isInteger(n) ? collection[n] : undefined
+  const bonus = !calendar && raw === 'tenet'
+  const page = bonus ? (pt ? tenetPt : tenet) : !calendar && Number.isInteger(n) ? collection[n] : undefined
   const day = !!page && raw === 'day' && dated
-  const night = !!page && !pt && !day && query.has('night') && unlocked()[Math.floor(n / 5)]
+  const night = !!page && !bonus && !pt && !day && query.has('night') && unlocked()[Math.floor(n / 5)]
   const library = '?' + section + lang
   const back = day ? '?garden&date=' + date : library
-  const next = day
-    ? back
-    : night
-      ? n % 5 < 4
-        ? route(n + 1) + '&night'
-        : library
-      : n + 1 < collection.length
-        ? route(n + 1)
-        : pt
-          ? library
-          : '?curiosities=letter'
+  const next =
+    day || bonus
+      ? back
+      : night
+        ? n % 5 < 4
+          ? route(n + 1) + '&night'
+          : library
+        : n + 1 < collection.length
+          ? route(n + 1)
+          : pt
+            ? library
+            : '?curiosities=letter'
   const inGame = !!page
-  const chapter = page ? Math.floor(n / 5) : Math.floor(first / 5)
+  const chapter = bonus ? squareChapter : Math.floor((page ? n : first) / 5)
   useEffect(() => {
     const pop = () => setRoute(readRoute())
     addEventListener('popstate', pop)
     return () => removeEventListener('popstate', pop)
   }, [])
   useEffect(() => {
-    if (page && !pt && !night && !day) remember(bookmark, n)
-  }, [page, n, night, day])
+    if (page && !pt && !night && !day && !bonus) remember(bookmark, n)
+  }, [page, n, night, day, bonus])
   // Keep the light and the audio context alive between consecutive pages.
   // Local file URLs support fragment navigation even without a web server.
   function follow(e: MouseEvent) {
     if (pt || calendar || day || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     const link = (e.target as Element).closest('a')
     const url = link?.getAttribute('href')
-    if (!url || !/^\?curiosities(=(letter|\d+))?$/.test(url) || night) return
+    if (!url || !/^\?curiosities(=(letter|tenet|\d+))?$/.test(url) || night) return
     e.preventDefault()
     const value = new URLSearchParams(url).get(section) ?? ''
     const dest = location.protocol === 'file:' ? '#journey/' + value : url
@@ -285,7 +294,7 @@ export function Gallery() {
         }
       })
   }
-  const id = (night ? 'night.' : pt ? 'pt.' : 'words.') + (day ? date : n)
+  const id = bonus ? 'bonus.tenet' : (night ? 'night.' : pt ? 'pt.' : 'words.') + (day ? date : n)
   useEffect(() => {
     document.documentElement.lang = pt ? 'pt-BR' : 'en'
     document.title = (calendar ? 'Daily garden' : letter ? 'The letter' : (page?.title ?? 'Journey')) + ' · Wordtide'
@@ -324,13 +333,17 @@ export function Gallery() {
               {day ? 'Garden' : pt ? 'Jogos' : 'Journey'}
             </a>
             <div className="cg-progress">
-              {day
-                ? 'Daily puzzle'
-                : pt
-                  ? 'Jogo ' + (n + 1) + ' de 5'
-                  : night
-                    ? 'Puzzle ' + ((n % 5) + 1) + ' of 5'
-                    : 'Puzzle ' + (n + 1) + ' of ' + collection.length}
+              {bonus
+                ? pt
+                  ? 'Desafio bônus'
+                  : 'Bonus puzzle'
+                : day
+                  ? 'Daily puzzle'
+                  : pt
+                    ? 'Jogo ' + (n + 1) + ' de 5'
+                    : night
+                      ? 'Puzzle ' + ((n % 5) + 1) + ' of 5'
+                      : 'Puzzle ' + (n + 1) + ' of ' + collection.length}
             </div>
           </>
         ) : (
@@ -355,7 +368,7 @@ export function Gallery() {
         </button>
       </nav>
       {inGame ? (
-        <Light stage={n} theme={night ? 'stars' : stages[chapter].theme} still={prefs.still}>
+        <Light stage={bonus ? journey.length : n} theme={night ? 'stars' : stages[chapter].theme} still={prefs.still}>
           {!night && <ChapterArt chapter={stages[chapter].sky} backdrop />}
           {content}
         </Light>

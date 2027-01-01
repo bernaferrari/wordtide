@@ -6,7 +6,7 @@ import { turnMarker, wordStroke } from './stroke'
 // Each end cap and each upright letter has a centre in viewport coordinates.
 // Curved words follow a stroke. Straight square rows can also change their corners.
 type Point = { x: number; y: number }
-type DragPoint = Point & { slide?: number }
+type DragPoint = Point & { position?: number; lastSlot?: number }
 type Pose = { points: Point[]; thickness: number; font: number }
 export type Flight = {
   i: number
@@ -88,13 +88,16 @@ export function pickup(
   }
 }
 
-function carried(f: Flight, lift: number): Pose {
+function carried(f: Flight, lift: number, square: boolean): Pose {
   const count = f.word.length
   const spacing = Math.min(22, (innerWidth - 52) / count)
   const thickness = 46
   const length = (count - 1) * spacing
   const half = (length + thickness) / 2
-  const center = Math.max(half, Math.min(innerWidth - half, f.pointer.x - f.anchor * half * 2))
+  // A phone's side gutters can be narrower than half a word. Keep the
+  // grip under the finger even when the far end goes off screen.
+  const grip = f.pointer.x - f.anchor * half * 2
+  const center = square ? grip : Math.max(half, Math.min(innerWidth - half, grip))
   // Follow the pointer immediately. Ease the spacing and end caps
   // independently so a wide drawer strip doesn't shrink in place.
   const source = f.origin.points
@@ -121,16 +124,20 @@ function smooth(t: number) {
 
 // A placed row can peel away across a blocked neighbour before the
 // finger reaches the edge. Keep the legal drop area independent of the pull.
-function peel(f: Flight, row: Pose, vertical: boolean) {
+function peel(f: Flight, row: Pose, vertical: boolean, contact: Point, size: number, index: number) {
   const axis = vertical ? 'x' : 'y'
   const across = vertical ? 'y' : 'x'
-  const line = f.origin.points[0][axis]
-  const reflected = Math.abs(f.down[axis] - line) > row.thickness / 2
+  const line = row.points[0][axis]
+  const reflected = Math.abs(contact[axis] - line) > row.thickness / 2
   const direction = reflected ? across : axis
-  const distance = Math.abs(f.pointer[direction] - f.down[direction]) / row.thickness
+  // At an outside edge there is no blocked neighbour. Keep the full
+  // strip open until the pointer actually leaves the board.
+  const next = index + Math.sign(f.pointer[direction] - line)
+  if (next < 0 || next >= size) return 0
+  const distance = Math.abs(f.pointer[direction] - contact[direction]) / row.thickness
   const pull = smooth((distance - 0.14) / 0.98)
   if (pull) {
-    const hand = carried(f, 1)
+    const hand = carried(f, 1, true)
     const mix = (a: number, b: number) => a + (b - a) * pull
     row.points = row.points.map((p, k) => ({ x: mix(p.x, hand.points[k].x), y: mix(p.y, hand.points[k].y) }))
     row.thickness = mix(row.thickness, hand.thickness)
@@ -216,7 +223,8 @@ function roundBox(box: HTMLElement, radii: number[], aspect: number) {
   box.style.borderRadius = percent(Math.max(1, aspect)) + ' / ' + percent(Math.max(1, 1 / aspect))
 }
 
-function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
+function start(flight: Flight, mirror?: ReturnType<typeof reflection>) {
+  const pose = flight.origin
   return {
     points: pose.points.map(p => ({ ...p, vx: 0, vy: 0 })),
     thickness: pose.thickness,
@@ -230,7 +238,10 @@ function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
     vf: 0,
     time: 0,
     blend: 0,
-    slot: -1,
+    slot: flight.originSlot,
+    markedSlot: flight.originSlot,
+    heldLine: undefined as number | undefined,
+    contact: mirror ? flight.down : undefined,
     turn: -1,
     mirror,
   }
@@ -257,8 +268,7 @@ export function Ribbon({
   const echo = useRef<HTMLDivElement>(null)
   const square = study.kind === 'square'
   const vertical = square && study.slots[0].path[1] === study.width
-  const target = square ? study.slots[slot >= 0 ? slot : flight.originSlot] : undefined
-  const shared = (n?: number) => n !== undefined && ink.get(n)?.writers.some(i => i !== flight.i)
+  const lastSlot = flight.pointer.lastSlot ?? flight.originSlot
   const motion = useRef<ReturnType<typeof start> | null>(null)
   useLayoutEffect(() => {
     const el = root.current!
@@ -277,9 +287,19 @@ export function Ribbon({
       el.style.setProperty('--match', '1')
     }
     const state = (motion.current ??= start(
-      flight.origin,
+      flight,
       square && flight.originSlot >= 0 ? reflection(study, flight.originSlot, vertical) : undefined,
     ))
+    function mark(j: number) {
+      state.markedSlot = j
+      const row = study.slots[j]
+      const shared = (n?: number) => n !== undefined && ink.get(n)?.writers.some(i => i !== flight.i)
+      glyphs.forEach((el, k) =>
+        el.toggleAttribute('data-crossing', !!row && (shared(row.path[k]) || row.path[k] === row.echo?.[k])),
+      )
+      reflected.forEach((el, k) => el.toggleAttribute('data-crossing', !!shared(row?.echo?.[k])))
+    }
+    if (square) mark(state.markedSlot)
     // The strip can still be bent while travelling away from its slot.
     // The extra end cap before the first glyph shifts the turn by one.
     if (study.kind === 'bend') {
@@ -289,11 +309,12 @@ export function Ribbon({
     }
     const destination = square && slot >= 0 ? reflection(study, slot, vertical) : undefined
     const free = held && slot < 0
-    const returningHome = square && !held && slot < 0 && flight.originSlot < 0
-    // Opening from the drawer covers much more distance than sliding
-    // between neighbouring rows. Ease into the faster tracking speed.
-    const opening = square && held && slot >= 0 && state.slot < 0 && flight.originSlot < 0
+    const returningHome = square && !held && slot < 0
+    // A free strip opens the same way every time it enters the grid.
+    // A new row gets its own grip, independent of where the drag began.
+    const opening = square && held && slot >= 0 && state.slot < 0
     const leaving = square && free && state.slot >= 0
+    if (slot !== state.slot) state.contact = undefined
     const button = field.querySelector<HTMLElement>('[data-strip="' + flight.i + '"]')
     let frame = 0
     function paint(blend: number, rect?: DOMRect) {
@@ -353,7 +374,7 @@ export function Ribbon({
         reflected.forEach((letter, k) => {
           const distance = Math.abs(crossing - (mirror.start + k))
           const visible = letter.hasAttribute('data-crossing') ? 1 : reveal
-          letter.style.opacity = String(Math.min(visible, Math.max(0, (distance - 0.52) / 0.3)))
+          letter.style.opacity = String(Math.min(visible, smooth((distance - 0.64) / 0.22)))
         })
       }
       state.blend = blend
@@ -378,7 +399,7 @@ export function Ribbon({
       const elapsed = Math.max(0, now - changed)
       let error = 0
       let lift = 1
-      if (square && free && flight.originSlot < 0) {
+      if (square && free && !state.mirror) {
         // A small nudge should keep its drawer proportions, even if held.
         // Let the shape follow travel more softly than the pointer.
         const travel = Math.hypot(flight.pointer.x - flight.down.x, flight.pointer.y - flight.down.y)
@@ -388,7 +409,8 @@ export function Ribbon({
         lift = Math.max(0, Math.min(1, state.compact))
         error = Math.max(Math.abs(compact - state.compact) * 100, Math.abs(state.vCompact))
       }
-      const goal = sliding ?? (free ? carried(flight, lift) : slot >= 0 ? board(study, slot, rect) : dock(button!))
+      const goal =
+        sliding ?? (free ? carried(flight, lift, square) : slot >= 0 ? board(study, slot, rect) : dock(button!))
       const alignment = destination ? goal.points : undefined
       let pull = 0
       let speed = returningHome ? 29 : 36
@@ -397,26 +419,38 @@ export function Ribbon({
       else if (sliding) speed = 50
       else if (free) speed = Math.min(114, 48 + elapsed * 0.8)
       else if (square && held) speed = 62
-      if (square && flight.originSlot >= 0 && held) speed = Math.min(speed, 54)
       if (destination) {
         const axis = vertical ? 'x' : 'y'
-        const t = held ? Math.max(-0.5, Math.min(0.5, flight.pointer.slide ?? 0)) : 0
-        const shift = t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)
+        // Pointer samples can arrive before React commits the new drop
+        // slot. Keep an absolute grid position across that boundary.
+        const line = held ? (flight.pointer.position ?? destination.line) : destination.line
+        const shift = line - destination.line
         if (shift) goal.points = goal.points.map(p => ({ ...p, [axis]: p[axis] + shift * goal.thickness }))
-        // A placed word gives a little under the finger before it leaves
-        // its slot. Let go and the spring returns it to exact alignment.
-        if (held && flight.originSlot === slot) {
-          const dx = flight.pointer.x - flight.down.x
-          const dy = flight.pointer.y - flight.down.y
-          const give = (0.4 / (1 + Math.hypot(dx, dy) / 18)) * (1 - Math.abs(shift) * 2)
+        // Catching the reflection opens the word, but only pulling away
+        // after touching the row should start folding it back up.
+        if (held && !shift && Math.abs(flight.pointer[axis] - goal.points[0][axis]) < goal.thickness * 0.14)
+          state.contact ??= flight.pointer
+        if (held && state.contact && !shift) {
+          const dx = flight.pointer.x - state.contact.x
+          const dy = flight.pointer.y - state.contact.y
+          const give = 0.75 / Math.max(1, Math.hypot(dx, dy) / 12)
           goal.points = goal.points.map(p => ({ x: p.x + dx * give, y: p.y + dy * give }))
-          if (!shift) pull = peel(flight, goal, vertical)
+          pull = peel(flight, goal, vertical, state.contact, study.width, destination.line)
         }
-        const line = destination.line + shift
         const m = (state.mirror ??= { ...destination, line, opacity: 0 })
+        // Translate both springs with the hand. They only need to ease
+        // the remaining pickup offset, never chase a moving finger.
+        if (held && state.heldLine !== undefined) {
+          const delta = Math.max(-0.5, Math.min(0.5, line - state.heldLine))
+          if (delta) {
+            for (const p of state.points) p[axis] += delta * goal.thickness
+            m.line += delta
+          }
+        }
+        state.heldLine = held && !pull ? line : undefined
         ;[m.line, m.velocity] = spring(m.line, m.velocity, line, speed, dt)
         error = Math.max(error, Math.abs(m.line - line) * goal.thickness)
-      }
+      } else state.heldLine = undefined
       if (state.mirror) {
         // A held strip floats just above the board. Close the remaining
         // radius on release, preserving velocity if the player re-grabs it.
@@ -448,11 +482,18 @@ export function Ribbon({
       // Move the crossing discs and their ink together. A CSS transition
       // triggered by the pointer would trail behind a fast reversal.
       if (square) {
-        const target = alignment ?? (flight.originSlot >= 0 ? flight.origin.points : undefined)
-        const distance = target
-          ? Math.max(...state.points.map((p, k) => Math.hypot(p.x - target[k].x, p.y - target[k].y)))
-          : Infinity
-        const match = smooth((0.52 - distance / (rect.width / study.width)) / 0.43)
+        const next = destination ? slot : lastSlot
+        const distanceTo = (points: Point[]) =>
+          Math.max(...state.points.map((p, k) => Math.hypot(p.x - points[k].x, p.y - points[k].y)))
+        let distance = next < 0 ? Infinity : distanceTo(alignment ?? board(study, next, rect).points)
+        // The pointer can change rows a frame before the strip moves.
+        // Keep the departing crossing until the new row is closer.
+        if (next !== state.markedSlot) {
+          const previous = state.markedSlot < 0 ? Infinity : distanceTo(board(study, state.markedSlot, rect).points)
+          if (distance < previous) mark(next)
+          else distance = previous
+        }
+        const match = smooth((0.44 - distance / (rect.width / study.width)) / 0.33)
         el.style.setProperty('--match', String(match))
         el.toggleAttribute('data-aligned', match > 0.9)
       }
@@ -478,7 +519,7 @@ export function Ribbon({
       flight.listen()
       field.style.removeProperty('--arrival')
     }
-  }, [flight, study, slot, held, finish, square, vertical])
+  }, [flight, study, slot, held, finish, square, vertical, lastSlot, ink])
   function catchWord(e: PointerEvent) {
     // Re-grab the visible strip in mid-flight, even before it reaches the drawer.
     const points = motion.current!.points.slice(1, -1)
@@ -488,12 +529,7 @@ export function Ribbon({
   }
   const color = lights[flight.i % lights.length]
   return (
-    <div
-      className="cg-ribbon"
-      ref={root}
-      aria-hidden="true"
-      style={{ '--paint': color } as CSSProperties}
-      data-from-drawer={flight.originSlot < 0 || undefined}>
+    <div className="cg-ribbon" ref={root} aria-hidden="true" style={{ '--paint': color } as CSSProperties}>
       {square && (
         <div
           ref={echo}
@@ -503,9 +539,7 @@ export function Ribbon({
             flexDirection: vertical ? 'row' : 'column',
           }}>
           {[...flight.word].map((letter, k) => (
-            <i key={k} data-crossing={shared(target?.echo?.[k]) || undefined}>
-              {letter}
-            </i>
+            <i key={k}>{letter}</i>
           ))}
         </div>
       )}
@@ -527,11 +561,7 @@ export function Ribbon({
         </svg>
       )}
       {[...flight.word].map((letter, k) => (
-        <span
-          key={k}
-          data-crossing={shared(target?.path[k]) || (target && target.path[k] === target.echo?.[k]) || undefined}>
-          {letter}
-        </span>
+        <span key={k}>{letter}</span>
       ))}
     </div>
   )
