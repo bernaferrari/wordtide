@@ -114,6 +114,31 @@ function carried(f: Flight, lift: number): Pose {
   }
 }
 
+function smooth(t: number) {
+  const x = Math.max(0, Math.min(1, t))
+  return x * x * (3 - 2 * x)
+}
+
+// A placed row can peel away across a blocked neighbour before the
+// finger reaches the edge. Keep the legal drop area independent of the pull.
+function peel(f: Flight, row: Pose, vertical: boolean) {
+  const axis = vertical ? 'x' : 'y'
+  const across = vertical ? 'y' : 'x'
+  const line = f.origin.points[0][axis]
+  const reflected = Math.abs(f.down[axis] - line) > row.thickness / 2
+  const direction = reflected ? across : axis
+  const distance = Math.abs(f.pointer[direction] - f.down[direction]) / row.thickness
+  const pull = smooth((distance - 0.14) / 0.98)
+  if (pull) {
+    const hand = carried(f, 1)
+    const mix = (a: number, b: number) => a + (b - a) * pull
+    row.points = row.points.map((p, k) => ({ x: mix(p.x, hand.points[k].x), y: mix(p.y, hand.points[k].y) }))
+    row.thickness = mix(row.thickness, hand.thickness)
+    row.font = mix(row.font, hand.font)
+  }
+  return pull
+}
+
 // Between two legal spans, keep the word open. Pull gently toward a
 // bridge near its centre. Release still uses the exact same hit test.
 function glide(s: Study, f: Flight, rect: DOMRect, slot: number) {
@@ -247,7 +272,10 @@ export function Ribbon({
     const reflected = el.querySelectorAll<HTMLElement>('.cg-reflection i')
     // Pick up the ink exactly as it looked on the board, even on a tap
     // straight back to the drawer. The first spring step can then peel it away.
-    if (!motion.current && square && flight.originSlot >= 0) el.toggleAttribute('data-aligned', true)
+    if (!motion.current && square && flight.originSlot >= 0) {
+      el.toggleAttribute('data-aligned', true)
+      el.style.setProperty('--match', '1')
+    }
     const state = (motion.current ??= start(
       flight.origin,
       square && flight.originSlot >= 0 ? reflection(study, flight.originSlot, vertical) : undefined,
@@ -284,15 +312,11 @@ export function Ribbon({
         band.style.setProperty('--flat', String(Math.min(1, flat / 0.64)))
         // At a crossing the resting colour may belong to the other word.
         // Reveal the top surface as the corners lift, keeping glyphs opaque.
-        // A short pull released over the original slot reverses the
-        // reveal from its current opacity, even on the first frame.
+        // On release hold the current coverage until the surfaces align.
         if (slot < 0 || flight.originSlot !== slot) state.lifted = 1
-        else {
-          const amount = Math.min(1, (1 - flat) / 0.25)
-          state.lifted = held ? Math.max(state.lifted, amount) : Math.min(state.lifted, amount)
-        }
+        else if (held) state.lifted = Math.max(state.lifted, Math.min(1, (1 - flat) / 0.25))
         // Overlap the two surfaces so the dark grid never shows between them.
-        const coverage = String(Math.min(1, 1.6 * state.lifted))
+        const coverage = String(Math.min(1, 1.6 * state.lifted) * (destination ? 1 - blend : 1))
         band.style.opacity = coverage
         echo.current.style.setProperty('--lifted', coverage)
         const length = flight.word.length
@@ -328,12 +352,14 @@ export function Ribbon({
         const reveal = Math.min(1, Math.max(0, (mirror.opacity - 0.55) / 0.4))
         reflected.forEach((letter, k) => {
           const distance = Math.abs(crossing - (mirror.start + k))
-          letter.style.opacity = String(Math.min(reveal, Math.max(0, (distance - 0.52) / 0.3)))
+          const visible = letter.hasAttribute('data-crossing') ? 1 : reveal
+          letter.style.opacity = String(Math.min(visible, Math.max(0, (distance - 0.52) / 0.3)))
         })
       }
       state.blend = blend
-      // Let the resting ink come through before fading the moving letters.
-      el.style.opacity = String(Math.min(1, (1 - blend) * 1.45))
+      // On a square, only the coloured surfaces crossfade. The moving
+      // letters stay sharp until the grid takes over at the identical pose.
+      el.style.opacity = destination ? '1' : String(Math.min(1, (1 - blend) * 1.45))
       const ink = Math.max(blend, 1 - state.lifted)
       field.style.setProperty('--arrival', String(Math.min(1, ink * 1.45)))
     }
@@ -363,12 +389,15 @@ export function Ribbon({
         error = Math.max(Math.abs(compact - state.compact) * 100, Math.abs(state.vCompact))
       }
       const goal = sliding ?? (free ? carried(flight, lift) : slot >= 0 ? board(study, slot, rect) : dock(button!))
+      const alignment = destination ? goal.points : undefined
+      let pull = 0
       let speed = returningHome ? 29 : 36
       if (opening) speed = Math.min(62, 24 + elapsed * 0.2)
       else if (leaving) speed = Math.min(114, 27 + elapsed * 0.42)
       else if (sliding) speed = 50
       else if (free) speed = Math.min(114, 48 + elapsed * 0.8)
       else if (square && held) speed = 62
+      if (square && flight.originSlot >= 0 && held) speed = Math.min(speed, 54)
       if (destination) {
         const axis = vertical ? 'x' : 'y'
         const t = held ? Math.max(-0.5, Math.min(0.5, flight.pointer.slide ?? 0)) : 0
@@ -379,8 +408,9 @@ export function Ribbon({
         if (held && flight.originSlot === slot) {
           const dx = flight.pointer.x - flight.down.x
           const dy = flight.pointer.y - flight.down.y
-          const pull = (0.4 / (1 + Math.hypot(dx, dy) / 18)) * (1 - Math.abs(shift) * 2)
-          goal.points = goal.points.map(p => ({ x: p.x + dx * pull, y: p.y + dy * pull }))
+          const give = (0.4 / (1 + Math.hypot(dx, dy) / 18)) * (1 - Math.abs(shift) * 2)
+          goal.points = goal.points.map(p => ({ x: p.x + dx * give, y: p.y + dy * give }))
+          if (!shift) pull = peel(flight, goal, vertical)
         }
         const line = destination.line + shift
         const m = (state.mirror ??= { ...destination, line, opacity: 0 })
@@ -390,11 +420,11 @@ export function Ribbon({
       if (state.mirror) {
         // A held strip floats just above the board. Close the remaining
         // radius on release, preserving velocity if the player re-grabs it.
-        const flat = destination ? (held ? 0.64 : 1) : 0
+        const flat = destination ? (held ? 0.64 * (1 - pull) : 1) : 0
         ;[state.flat, state.vFlat] = spring(state.flat, state.vFlat, flat, 28, dt)
         error = Math.max(error, Math.abs(flat - state.flat) * goal.thickness * 0.5)
         const m = state.mirror
-        const opacity = destination ? 1 : 0
+        const opacity = destination ? 1 - pull : 0
         ;[m.opacity, m.fade] = spring(m.opacity, m.fade, opacity, 36, dt)
         error = Math.max(error, Math.abs(opacity - m.opacity) * 40, Math.abs(m.fade))
       }
@@ -415,13 +445,16 @@ export function Ribbon({
       ;[state.thickness, state.vt] = spring(state.thickness, state.vt, goal.thickness, 36, dt)
       ;[state.font, state.vf] = spring(state.font, state.vf, goal.font, 36, dt)
       error = Math.max(error, Math.abs(goal.font - state.font), Math.abs(goal.thickness - state.thickness))
-      // Only reveal actual matches when the strip has reached its row.
-      // Fast passes through a row should not light up every crossing.
+      // Move the crossing discs and their ink together. A CSS transition
+      // triggered by the pointer would trail behind a fast reversal.
       if (square) {
-        const lit = el.hasAttribute('data-aligned')
-        const slide = held ? Math.abs(flight.pointer.slide ?? 0) : 0
-        const near = slide < (lit ? 0.4 : 0.26) && error < goal.thickness * (lit ? 0.25 : 0.14)
-        el.toggleAttribute('data-aligned', !!destination && near)
+        const target = alignment ?? (flight.originSlot >= 0 ? flight.origin.points : undefined)
+        const distance = target
+          ? Math.max(...state.points.map((p, k) => Math.hypot(p.x - target[k].x, p.y - target[k].y)))
+          : Infinity
+        const match = smooth((0.52 - distance / (rect.width / study.width)) / 0.43)
+        el.style.setProperty('--match', String(match))
+        el.toggleAttribute('data-aligned', match > 0.9)
       }
       const landing = destination ? (held ? 0 : Math.min(1, Math.max(0, (elapsed - 55) / 100))) : 1
       const done = error < 0.35 && (held || landing === 1)

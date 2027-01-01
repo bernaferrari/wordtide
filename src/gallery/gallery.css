@@ -626,36 +626,39 @@
 .cg-square .cg-ribbon > span,
 .cg-square .cg-reflection i {
   isolation: isolate;
-  transition: color 85ms ease-in-out;
 }
 .cg-square .cg-reflection i {
   position: relative;
 }
-.cg-square .cg-ribbon > span::before,
-.cg-square .cg-reflection i::before {
+.cg-square .cg-ribbon [data-crossing]::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: -27%;
   background: #fff3ce;
   border-radius: 50%;
-  opacity: 0;
-  scale: 0.68;
-  transition:
-    scale 175ms var(--ease),
-    opacity 110ms ease-out;
+  opacity: var(--match, 0);
+  scale: calc(0.68 + 0.32 * var(--match, 0));
 }
-.cg-square .cg-reflection i::before {
+.cg-square .cg-reflection i[data-crossing]::before {
   inset: 13%;
 }
-.cg-square .cg-ribbon[data-aligned] [data-crossing] {
-  font-weight: 560;
-  color: #271b3c;
+.cg-square .cg-ribbon [data-crossing] {
+  font-weight: calc(510 + 50 * var(--match, 0));
+  color: color-mix(in srgb, #271b3c clamp(0%, calc(var(--match, 0) * 500% - 80%), 100%), white);
   text-shadow: none;
 }
-.cg-square .cg-ribbon[data-aligned] [data-crossing]::before {
-  scale: 1;
-  opacity: 1;
+.cg-square .cg-letter[data-arrival] {
+  visibility: hidden;
+}
+.cg-square .cg-matrix [data-beneath]::after {
+  content: attr(data-beneath);
+  position: absolute;
+  color: white;
+  opacity: calc(1 - var(--arrival, 0));
+}
+.cg-square .cg-matrix [data-beneath='·']::after {
+  color: #d6deff99;
 }
 .cg-square .cg-matrix .cg-join .cg-letter {
   width: 74%;

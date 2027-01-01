@@ -388,6 +388,38 @@ try {
   await page.clock.runFor(64)
   assert((await corners()).top < lifted, 'Settle back into the grid on release')
   await page.clock.runFor(500)
+  // Pull the E of an already placed REAR down through DART, brush the
+  // drawer, and release back over DART before the row has opened again.
+  const placed = await center(cell(9))
+  const pull = (rows: number) => dragTouch({ x: placed.x, y: placed.y + rows * pitch })
+  await touch('touchStart', placed)
+  await pull(0.65)
+  await page.clock.runFor(240)
+  const partial = (await band.boundingBox())!
+  assert(partial.width > pitch * 2 && partial.width < pitch * 3.5, 'Peel away before leaving the board')
+  assert((await center(band)).y > placed.y + 0.25 * pitch)
+  await pull(2.1)
+  await page.clock.runFor(240)
+  assert(await page.locator('.cg-rack[data-return]').count())
+  await pull(0.94)
+  await page.clock.runFor(32)
+  await touch('touchEnd')
+  const printed = cell(11).locator('.cg-letter')
+  let strength = 0
+  for (let n = 0; n < 24; n++) {
+    const match = await ribbon.evaluateAll(els =>
+      els.length ? Number((els[0] as HTMLElement).style.getPropertyValue('--match')) : 1,
+    )
+    assert(match >= strength, 'A returning crossing should brighten only once')
+    if (n === 0) assert.equal(match, 0, 'No circles on the free strip')
+    if (match < 1) assert(await printed.isHidden(), 'The board must not light the crossing ahead of the strip')
+    strength = match
+    await page.clock.runFor(16)
+  }
+  assert.equal(strength, 1)
+  assert(await printed.isVisible())
+  assert.equal(await row(2), 'REAR')
+  assert.equal(await row(3), 'DART')
   const gold = page.locator('.cg-gild')
   await touch('touchStart', await center(page.locator('[data-strip="0"]')))
   await touch('touchMove', await center(cell(1)))

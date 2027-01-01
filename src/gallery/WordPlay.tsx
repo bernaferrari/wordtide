@@ -465,7 +465,10 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
     let target: number | undefined
     let slide = 0
     if (s.kind === 'square') {
-      const aim = squareAim(s, grab.legal!, x, y, drag?.slot)
+      // On the way back through a blocked row, pick up the same gradual
+      // pull as on the way out, even after the pointer left the board.
+      const original = grab.cell !== undefined && grab.legal!.length === 1 ? page[grab.i].slot : undefined
+      const aim = squareAim(s, grab.legal!, x, y, drag?.slot ?? original)
       target = aim.slot
       slide = aim.slide
     } else {
@@ -509,8 +512,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
   }
   const hintOnly = !night && s.lesson === null
   const { order, shortTop } = drawerOrder(s, page)
+  const returnLabel = pt ? 'Solte para devolver a palavra.' : 'Release to return the word.'
   function advice() {
-    if (drag?.returning) return pt ? 'Solte para devolver a palavra.' : 'Release to return the word.'
+    if (drag?.returning && s.kind !== 'square') return returnLabel
     if (proposal) {
       const word = s.words[proposal.i][proposal.next[proposal.i].face]
       if (proposal.slot < 0) return (pt ? 'Retire ' : 'Lift ') + word
@@ -631,6 +635,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
             const preview = active !== undefined && slot !== undefined && slot >= 0 && layers.includes(active)
             const letter = mark?.letter ?? s.pins[n]
             const top = ink.get(n)?.writers.at(-1)
+            // Keep the uncovered letter visible behind a returning square
+            // until the moving strip hands its crossings back to the grid.
+            const landing = s.kind === 'square' && flight && !drag && layers.includes(flight.i)
             const canPlace = chosen !== undefined && !!hit(n)
             const bright =
               canPlace && !(s.kind === 'square' && drag) && !preview && (slot === undefined || river || bends || !!drag)
@@ -638,6 +645,7 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
               <button
                 key={n}
                 data-cell-id={n}
+                data-beneath={landing ? (layers.some(i => i !== flight.i) ? letter : (s.pins[n] ?? '·')) : undefined}
                 disabled={won}
                 aria-label={[
                   (pt ? 'Linha ' : 'Row ') + (Math.floor(n / width) + 1),
@@ -697,7 +705,9 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
                   className="cg-letter"
                   style={mark && turns.has(n) ? { translate: turns.get(n) } : undefined}
                   data-uncover={(carryingSquare && ink.get(n)?.writers.includes(flight.i)) || undefined}
-                  data-arrival={(flight && !s.pins[n] && layers.length === 1 && layers[0] === flight.i) || undefined}>
+                  data-arrival={
+                    landing || (flight && !s.pins[n] && layers.length === 1 && layers[0] === flight.i) || undefined
+                  }>
                   {letter || (bends && turns.has(n) ? null : '·')}
                 </span>
                 {layers.length > 1 && s.kind === 'nest' && <i />}
@@ -808,7 +818,18 @@ export function WordPlay({ s, id, next, pt }: { s: Study; id: string; next: stri
       ) : (
         <blockquote className={regular ? 'cg-reward' : ''}>{s.line}</blockquote>
       )}
-      {!won && <p role="status">{advice()}</p>}
+      {!won && (
+        <p role="status">
+          {s.kind === 'square' ? (
+            <>
+              <span aria-hidden={!!drag?.returning}>{advice()}</span>
+              <span aria-hidden={!drag?.returning}>{returnLabel}</span>
+            </>
+          ) : (
+            advice()
+          )}
+        </p>
+      )}
       {won ? (
         <SolvedActions next={next} pt={pt} onPoster={() => poster(s, ink)} onRestart={restart} />
       ) : (
