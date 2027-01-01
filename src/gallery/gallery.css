@@ -551,6 +551,15 @@
   pointer-events: none;
   color: white;
 }
+.cg-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  touch-action: none;
+  cursor: grab;
+  box-shadow: 0 6px 10px #10102c38;
+}
 .cg-reflection {
   position: absolute;
   display: flex;
@@ -589,7 +598,7 @@
 .cg-square .cg-ribbon > span,
 .cg-square .cg-reflection i {
   isolation: isolate;
-  transition: color 110ms ease-out;
+  transition: color 85ms ease-in-out;
 }
 .cg-square .cg-reflection i {
   position: relative;
@@ -603,15 +612,16 @@
   background: #fff3ce;
   border-radius: 50%;
   opacity: 0;
-  scale: 0.8;
+  scale: 0.68;
   transition:
-    scale 150ms var(--ease),
+    scale 175ms var(--ease),
     opacity 110ms ease-out;
 }
 .cg-square .cg-reflection i::before {
   inset: 13%;
 }
 .cg-square .cg-ribbon[data-aligned] [data-crossing] {
+  font-weight: 560;
   color: #271b3c;
   text-shadow: none;
 }

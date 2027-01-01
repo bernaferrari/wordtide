@@ -161,7 +161,7 @@ try {
       await touch('touchStart', from)
       await touch('touchMove', finger)
       await page.clock.runFor(300)
-      const carried = page.locator(reducedMotion === 'reduce' ? '.cg-floating' : '.cg-ribbon polyline')
+      const carried = page.locator(reducedMotion === 'reduce' ? '.cg-floating' : '.cg-ribbon .cg-band')
       const bounds = (await carried.boundingBox())!
       const width = bounds.width
       const point = await center(carried)
@@ -236,14 +236,33 @@ try {
     await page.locator('html[data-moved]').waitFor({ state: 'attached' })
   }
   await touch('touchStart', rearDock)
+  // Compare both surfaces in units of their short side. A free strip
+  // has a semicircle at each end. Only outside board corners keep it.
+  const corners = () =>
+    ribbon.evaluate(el => {
+      const band = getComputedStyle(el.querySelector('.cg-band')!)
+      const echo = getComputedStyle(el.querySelector('.cg-reflection')!)
+      const height = (r: string) => parseFloat(r.split(' ').at(-1)!)
+      return {
+        top: height(band.borderTopLeftRadius),
+        bottom: height(band.borderBottomLeftRadius),
+        reflected: parseFloat(echo.borderTopLeftRadius),
+      }
+    })
   const edge = { x: shared.x, y: shared.y + pitch * 0.55 }
   await dragRear(edge)
   await page.clock.runFor(240)
   let rearY = (await center(glyph)).y
   assert(Math.abs(rearY - edge.y) < 1, 'Keep REAR under the finger until it enters the board')
+  let radius = (await corners()).top
+  assert(radius > 49)
   await dragRear(shared)
   for (let i = 0; i < 16; i++) {
     await page.clock.runFor(16)
+    const { top, reflected } = await corners()
+    assert(Math.abs(top - radius) < 10, 'The caps should flatten progressively')
+    assert(Math.abs(top - reflected) < 0.1, 'The row and column should change shape together')
+    radius = top
     const y = (await center(glyph)).y
     assert(Math.abs(y - rearY) < 0.42 * pitch, 'Ease into the crossing without jumping a row')
     rearY = y
@@ -251,8 +270,9 @@ try {
     assert(Math.abs(pos.x - shared.x) < 1, 'The reflection should enter on the matching R')
     assert(Math.abs(pos.y - (correct.y - pitch / 2)) < 1, 'Keep the column inside the board')
   }
+  assert(radius > 10 && radius < 25, 'Keep a soft corner while hovering')
   assert(await ribbon.evaluate(el => el.hasAttribute('data-aligned')))
-  assert.deepEqual(await ribbon.locator('span[data-crossing]').allTextContents(), ['E', 'R'])
+  assert.deepEqual(await ribbon.locator('span[data-crossing]').allTextContents(), ['E', 'A', 'R'])
   assert.deepEqual(await reflection.locator('i[data-crossing]').allTextContents(), ['E', 'R'])
   for (const [dx, dy] of [
     [0, 0.9],
@@ -272,6 +292,13 @@ try {
     assert(await reflection.evaluate(el => Number(el.style.opacity) > 0.95))
   }
   await dragRear(rearDock)
+  await page.clock.runFor(48)
+  const rounding = (await corners()).top
+  assert(rounding > radius && rounding < 49, 'Round the caps gradually on the way out')
+  await dragRear(shared)
+  assert(Math.abs((await corners()).top - rounding) < 0.1, 'A reversal keeps the current shape')
+  await page.clock.runFor(300)
+  await dragRear(rearDock)
   await page.clock.runFor(360)
   assert(await reflection.evaluate(el => Number(el.style.opacity) < 0.01), 'Pull away to release the snap')
   await touch('touchEnd')
@@ -284,10 +311,28 @@ try {
   const row = async (n: number) => (await Promise.all([0, 1, 2, 3].map(k => cell(n * 4 + k).textContent()))).join('')
   assert.equal(await row(2), 'REAR')
   assert.equal(await row(3), 'DART')
+  // Pick up the placed REAR. Its crossings should survive the very first
+  // frame and the corners should ease back out from their flush position.
+  const startRear = await center(cell(8))
+  await touch('touchStart', startRear)
+  await dragRear({ x: startRear.x + 15, y: startRear.y })
+  assert((await corners()).top < 1)
+  for (let n = 0; n < 5; n++) {
+    assert(await ribbon.evaluate(el => el.hasAttribute('data-aligned')))
+    await page.clock.runFor(16)
+  }
+  const lifted = (await corners()).top
+  assert(lifted > 0 && lifted < 20)
+  await touch('touchEnd')
+  await page.clock.runFor(64)
+  assert((await corners()).top < lifted, 'Settle back into the grid on release')
+  await page.clock.runFor(500)
   const gold = page.locator('.cg-gild')
   await touch('touchStart', await center(page.locator('[data-strip="0"]')))
   await touch('touchMove', await center(cell(1)))
   await page.clock.runFor(300)
+  const outer = await corners()
+  assert(outer.top > 49 && outer.bottom < 25, 'Follow the tablet rim on the outer row')
   await touch('touchEnd')
   await page.clock.runFor(48)
   assert.equal(await ribbon.count(), 1)

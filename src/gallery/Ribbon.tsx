@@ -3,7 +3,7 @@ import { lights } from './Strips'
 import type { Study } from './words'
 
 // Each end cap and each upright letter has a centre in viewport coordinates.
-// One round stroke connects them, even as a word turns a corner.
+// Curved words follow a stroke. Straight square rows can also change their corners.
 type Point = { x: number; y: number }
 type DragPoint = Point & { slide?: number }
 type Pose = { points: Point[]; thickness: number; font: number }
@@ -147,11 +147,35 @@ function reflection(s: Study, slot: number, vertical: boolean) {
   return { line: vertical ? x : y, start: vertical ? y : x, velocity: 0, opacity: 1, fade: 0 }
 }
 
+// Use the same four radii for the strip and its transpose. Only a corner
+// touching the outside of the tablet stays fully round as the strip settles.
+function corners(line: number, start: number, length: number, size: number, flat: number) {
+  const radius = (x: number, y: number) => {
+    const t = Math.min(1, Math.hypot(x, y))
+    return 50 * (1 - flat * t * t * (3 - 2 * t))
+  }
+  const right = size - start - length
+  const bottom = size - 1 - line
+  return [radius(start, line), radius(right, line), radius(right, bottom), radius(start, bottom)]
+}
+
+// Scale a fixed surface to avoid laying out the ribbon on each pointer move.
+const bandSize = { width: 400, height: 100 }
+
+// The moving surface scales in two axes. Compensate for the aspect ratio
+// so a round end stays a semicircle as the word stretches.
+function roundBox(box: HTMLElement, radii: number[], aspect: number) {
+  const percent = (axis: number) => radii.map(r => r / axis + '%').join(' ')
+  box.style.borderRadius = percent(Math.max(1, aspect)) + ' / ' + percent(Math.max(1, 1 / aspect))
+}
+
 function start(pose: Pose, mirror?: ReturnType<typeof reflection>) {
   return {
     points: pose.points.map(p => ({ ...p, vx: 0, vy: 0 })),
     thickness: pose.thickness,
     font: pose.font,
+    flat: mirror ? 1 : 0,
+    vFlat: 0,
     vt: 0,
     vf: 0,
     time: 0,
@@ -182,17 +206,21 @@ export function Ribbon({
   const echo = useRef<HTMLDivElement>(null)
   const square = study.kind === 'square'
   const vertical = square && study.slots[0].path[1] === study.width
-  const path = square && slot >= 0 ? study.slots[slot] : undefined
+  const target = square ? study.slots[slot >= 0 ? slot : flight.originSlot] : undefined
   const shared = (n?: number) => n !== undefined && ink.get(n)?.writers.some(i => i !== flight.i)
   const motion = useRef<ReturnType<typeof start> | null>(null)
   useLayoutEffect(() => {
     const el = root.current!
     const field = el.closest<HTMLElement>('.cg-play')!
     const grid = field.querySelector<HTMLElement>('.cg-matrix')!
-    const line = el.querySelector('polyline')!
-    const gradient = el.querySelector('linearGradient')!
+    const band = el.querySelector<HTMLElement>('.cg-band')
+    const line = el.querySelector('polyline')
+    const gradient = el.querySelector('linearGradient')
     const glyphs = el.querySelectorAll<HTMLSpanElement>(':scope > span')
     const reflected = el.querySelectorAll<HTMLElement>('.cg-reflection i')
+    // Pick up the ink exactly as it looked on the board, even on a tap
+    // straight back to the drawer. The first spring step can then peel it away.
+    if (!motion.current && square && flight.originSlot >= 0) el.toggleAttribute('data-aligned', true)
     const state = (motion.current ??= start(
       flight.origin,
       square && flight.originSlot >= 0 ? reflection(study, flight.originSlot, vertical) : undefined,
@@ -206,17 +234,38 @@ export function Ribbon({
     const button = field.querySelector<HTMLElement>('[data-strip="' + flight.i + '"]')
     let frame = 0
     function paint(blend: number, rect?: DOMRect) {
-      line.setAttribute('points', state.points.map(p => p.x + ',' + p.y).join(' '))
-      line.setAttribute('stroke-width', String(state.thickness))
-      const top = Math.min(...state.points.map(p => p.y)) - state.thickness / 2
-      const bottom = Math.max(...state.points.map(p => p.y)) + state.thickness / 2
-      gradient.setAttribute('y1', String(top))
-      gradient.setAttribute('y2', String(bottom))
+      const mirror = state.mirror
+      if (band && echo.current) {
+        const first = state.points[0]
+        const last = state.points.at(-1)!
+        const dx = last.x - first.x
+        const dy = last.y - first.y
+        const height = state.thickness
+        const width = Math.hypot(dx, dy) + height
+        band.style.transform =
+          `translate3d(${first.x}px,${first.y}px,0) rotate(${Math.atan2(dy, dx)}rad) ` +
+          `translate(${-height / 2}px,${-height / 2}px) scale(${width / bandSize.width},${height / bandSize.height})`
+        const flat = Math.max(0, Math.min(1, state.flat))
+        const length = flight.word.length
+        const radii = corners(mirror?.line ?? 0, mirror?.start ?? 0, length, study.width, flat)
+        const [tl, tr, br, bl] = radii
+        // In night prints the main strip rotates clockwise into a column.
+        roundBox(band, vertical ? [bl, br, tr, tl] : radii, width / height)
+        roundBox(echo.current, vertical ? radii : [tl, bl, br, tr], vertical ? length : 1 / length)
+        band.style.pointerEvents = !held && blend < 0.5 ? 'auto' : 'none'
+      } else if (line && gradient) {
+        line.setAttribute('points', state.points.map(p => p.x + ',' + p.y).join(' '))
+        line.setAttribute('stroke-width', String(state.thickness))
+        const top = Math.min(...state.points.map(p => p.y)) - state.thickness / 2
+        const bottom = Math.max(...state.points.map(p => p.y)) + state.thickness / 2
+        gradient.setAttribute('y1', String(top))
+        gradient.setAttribute('y2', String(bottom))
+        line.style.pointerEvents = !held && blend < 0.5 ? 'stroke' : 'none'
+      }
       glyphs.forEach((glyph, k) => {
         const p = state.points[k + 1]
         glyph.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) scale(' + state.font / 40 + ')'
       })
-      const mirror = state.mirror
       if (echo.current && mirror) {
         const box = rect ?? grid.getBoundingClientRect()
         const unit = box.width / study.width
@@ -233,7 +282,6 @@ export function Ribbon({
           letter.style.opacity = String(Math.min(reveal, Math.max(0, (distance - 0.52) / 0.3)))
         })
       }
-      line.style.pointerEvents = !held && blend < 0.5 ? 'stroke' : 'none'
       state.blend = blend
       // Let the resting ink come through before fading the moving letters.
       el.style.opacity = String(Math.min(1, (1 - blend) * 1.45))
@@ -271,6 +319,11 @@ export function Ribbon({
         error = Math.max(error, Math.abs(m.line - line) * goal.thickness)
       }
       if (state.mirror) {
+        // A held strip floats just above the board. Close the remaining
+        // radius on release, preserving velocity if the player re-grabs it.
+        const flat = destination ? (held ? 0.64 : 1) : 0
+        ;[state.flat, state.vFlat] = spring(state.flat, state.vFlat, flat, 28, dt)
+        error = Math.max(error, Math.abs(flat - state.flat) * goal.thickness * 0.5)
         const m = state.mirror
         const opacity = destination ? 1 : 0
         ;[m.opacity, m.fade] = spring(m.opacity, m.fade, opacity, 36, dt)
@@ -295,11 +348,13 @@ export function Ribbon({
       error = Math.max(error, Math.abs(goal.font - state.font), Math.abs(goal.thickness - state.thickness))
       // Only reveal actual matches when the strip has reached its row.
       // Fast passes through a row should not light up every crossing.
-      if (square && held) {
-        const near = !!destination && Math.abs(flight.pointer.slide ?? 0) < 0.3 && error < goal.thickness * 0.16
-        el.toggleAttribute('data-aligned', near)
+      if (square) {
+        const lit = el.hasAttribute('data-aligned')
+        const slide = held ? Math.abs(flight.pointer.slide ?? 0) : 0
+        const near = slide < (lit ? 0.4 : 0.26) && error < goal.thickness * (lit ? 0.25 : 0.14)
+        el.toggleAttribute('data-aligned', !!destination && near)
       }
-      const landing = square && slot >= 0 ? (held ? 0 : Math.min(1, elapsed / 120)) : 1
+      const landing = destination ? (held ? 0 : Math.min(1, Math.max(0, (elapsed - 55) / 100))) : 1
       const done = error < 0.35 && (held || landing === 1)
       const settled = done ? 1 : Math.max(0, 1 - error / 6)
       const blend = free ? 0 : landing * settled * Math.max(0, 1 - (sliding?.pull ?? 0) * 6)
@@ -320,6 +375,14 @@ export function Ribbon({
       field.style.removeProperty('--arrival')
     }
   }, [flight, study, slot, held, finish, square, vertical])
+  function catchWord(e: PointerEvent) {
+    // Re-grab the visible strip in mid-flight, even before it reaches the drawer.
+    const points = motion.current!.points.slice(1, -1)
+    const distance = (p: Point) => Math.hypot(e.clientX - p.x, e.clientY - p.y)
+    const offset = points.reduce((best, p, k) => (distance(p) < distance(points[best]) ? k : best), 0)
+    onCatch?.(e, offset)
+  }
+  const color = lights[flight.i % lights.length]
   return (
     <div className="cg-ribbon" ref={root} aria-hidden="true">
       {square && (
@@ -328,37 +391,41 @@ export function Ribbon({
           className="cg-reflection"
           style={{
             opacity: 0,
-            background: `color-mix(in srgb, ${lights[flight.i % lights.length]}, #301584 15%)`,
+            background: `color-mix(in srgb, ${color}, #301584 15%)`,
             flexDirection: vertical ? 'row' : 'column',
           }}>
           {[...flight.word].map((letter, k) => (
-            <i key={k} data-crossing={shared(path?.echo?.[k]) || undefined}>
+            <i key={k} data-crossing={shared(target?.echo?.[k]) || undefined}>
               {letter}
             </i>
           ))}
         </div>
       )}
-      <svg width="100%" height="100%">
-        <linearGradient id="cg-carried" gradientUnits="userSpaceOnUse" x2="0">
-          <stop stopColor={lights[flight.i % lights.length]} />
-          <stop offset="1" stopColor={`color-mix(in srgb, ${lights[flight.i % lights.length]}, #301584 22%)`} />
-        </linearGradient>
-        <polyline
-          fill="none"
-          stroke="url(#cg-carried)"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          onPointerDown={e => {
-            // Re-grab the visible strip in mid-flight, even before it reaches the drawer.
-            const points = motion.current!.points.slice(1, -1)
-            const distance = (p: Point) => Math.hypot(e.clientX - p.x, e.clientY - p.y)
-            const offset = points.reduce((best, p, k) => (distance(p) < distance(points[best]) ? k : best), 0)
-            onCatch?.(e, offset)
-          }}
+      {square ? (
+        <div
+          className="cg-band"
+          onPointerDown={catchWord}
+          style={{ ...bandSize, background: `linear-gradient(${color}, color-mix(in srgb, ${color}, #301584 22%))` }}
         />
-      </svg>
+      ) : (
+        <svg width="100%" height="100%">
+          <linearGradient id="cg-carried" gradientUnits="userSpaceOnUse" x2="0">
+            <stop stopColor={color} />
+            <stop offset="1" stopColor={`color-mix(in srgb, ${color}, #301584 22%)`} />
+          </linearGradient>
+          <polyline
+            fill="none"
+            stroke="url(#cg-carried)"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            onPointerDown={catchWord}
+          />
+        </svg>
+      )}
       {[...flight.word].map((letter, k) => (
-        <span key={k} data-crossing={shared(path?.path[k]) || undefined}>
+        <span
+          key={k}
+          data-crossing={shared(target?.path[k]) || (target && target.path[k] === target.echo?.[k]) || undefined}>
           {letter}
         </span>
       ))}
