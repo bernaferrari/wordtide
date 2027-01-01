@@ -55,7 +55,6 @@ function arrange(groups: Chunk[], width: number, height: number) {
   }
   return best
 }
-type Pair = Match & { turn?: number }
 type Grip = {
   pointer: number
   group: number
@@ -64,9 +63,11 @@ type Grip = {
   y: number
   offsetX: number
   offsetY: number
-  targets: Pair[]
+  started: number
+  dragging: boolean
+  element: HTMLElement
 }
-type Motion = { group: number; dx: number; dy: number; snap?: Pair }
+type Motion = { group: number; dx: number; dy: number; snap?: Match; blocked?: string }
 
 // Capture the visible axis, including a turn interrupted by another tap.
 function pose(el: HTMLElement) {
@@ -125,46 +126,30 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   const [selected, choose] = useState<Tile>()
   const [drag, slide] = useState<Motion>()
   const [note, say] = useState('')
-  const moved = useRef(false)
   const grip = useRef<Grip | null>(null)
   const suggestion = useMemo(() => guide(s, groups), [s, groups])
   const nextTurn = useMemo(() => (suggestion ? undefined : turnHint(s, groups)), [s, groups, suggestion])
-  // A glowing partner can turn to meet the selected letter. Retain its
-  // current coordinates so dragging the highlighted pair works too.
+  // Every bright letter represents a move in the current orientation.
+  // A tap on a partner and a drop over it commit the same match.
   const partners = useMemo(() => {
-    const targets = new Map<string, Pair>()
-    if (!selected) return targets
-    const include = (m: Match, turn?: number) => {
-      const other = m.u.id === selected.id ? m.v : m.v.id === selected.id ? m.u : undefined
-      if (!other || targets.has(other.id)) return
-      if (turn === undefined) targets.set(other.id, m)
-      else {
-        const tile = groups[turn].tiles.find(t => t.id === other.id)!
-        targets.set(other.id, { ...m, turn, [turn === m.i ? 'u' : 'v']: tile })
+    const targets = new Map<string, Match>()
+    if (selected)
+      for (const m of options) {
+        if (m.u.id === selected.id) targets.set(m.v.id, m)
+        if (m.v.id === selected.id) targets.set(m.u.id, m)
       }
-    }
-    for (const m of options) include(m)
-    if (s.ring)
-      groups.forEach((g, j) => {
-        if (g.tiles.some(t => t.id === selected.id)) return
-        for (const m of choices(s, turnGroup(s, groups, j))) if (m.i === j || m.j === j) include(m, j)
-      })
     return targets
-  }, [selected, s, groups, options])
-  const assist: Pair | undefined = hint ? suggestion : drag?.snap
-  // A single translation may line up two different pairs of letters.
-  const crossings =
-    assist?.turn !== undefined
-      ? [assist]
-      : assist
-        ? options.filter(
-            ({ i, j, u, v }) =>
-              i === assist.i &&
-              j === assist.j &&
-              u.x - v.x === assist.u.x - assist.v.x &&
-              u.y - v.y === assist.u.y - assist.v.y,
-          )
-        : []
+  }, [selected, options])
+  const assist = hint ? suggestion : drag?.snap
+  const crossings = assist
+    ? options.filter(
+        ({ i, j, u, v }) =>
+          i === assist.i &&
+          j === assist.j &&
+          u.x - v.x === assist.u.x - assist.v.x &&
+          u.y - v.y === assist.u.y - assist.v.y,
+      )
+    : []
   const point = (i: number, t: Tile) => ({ x: places[i].x + size * t.x, y: places[i].y + size * t.y })
   function clear() {
     choose(undefined)
@@ -191,24 +176,24 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
       const from = before.current.get(el.dataset.bar ?? el.dataset.tile!)
       const to = destinations[i]
       if (!from || !to.thickness) return
-      el.animate(frames(from, to), { duration: 270, easing: 'cubic-bezier(.22,.85,.27,1.04)' })
+      el.animate(frames(from, to), { id: 'gather', duration: 270, easing: 'cubic-bezier(.22,.85,.27,1.04)' })
     })
     before.current.clear()
-  }, [current])
+  })
   function restart() {
     clear()
     reset()
   }
-  function join(m: Pair) {
+  function join(m: Match) {
     snapshot()
     clear()
-    move([...(m.turn === undefined ? current : turned(current, m.turn)), [m.u.id, m.v.id]])
+    move([...current, [m.u.id, m.v.id]])
   }
   function rotate(j: number, tile?: Tile) {
     snapshot()
     clear()
     move(turned(current, j), 'rotate')
-    if (tile && tile.id !== selected?.id) choose(tile)
+    if (tile) choose(tile)
   }
   function tap(t: Tile, j: number) {
     const pair = partners.get(t.id)
@@ -228,54 +213,73 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
   function motion(e: PointerEvent) {
     const g = grip.current
     if (!g || g.pointer !== e.pointerId) return
-    const dx = e.clientX - g.x,
-      dy = e.clientY - g.y
-    if (Math.hypot(dx, dy) < 5 && !drag) return
-    let closest = size * 0.71
+    // Latch the gesture on the pointer itself. Returning to the pickup
+    // point, even before React paints the first move, is still a drag.
+    if (!g.dragging) {
+      const travelled = (p: { clientX: number; clientY: number }) => Math.hypot(p.clientX - g.x, p.clientY - g.y) >= 4
+      if (!travelled(e) && !e.nativeEvent.getCoalescedEvents?.().some(travelled)) return
+      g.dragging = true
+      for (const a of g.element.getAnimations({ subtree: true })) if (a.id === 'gather') a.cancel()
+    }
+    // Anchor to the letter actually grabbed, even during a turn or reflow.
+    const field = stage.current!.getBoundingClientRect()
+    const origin = point(g.group, g.tile)
+    const dx = e.clientX - g.offsetX - field.left - origin.x - size / 2
+    const dy = e.clientY - g.offsetY - field.top - origin.y - size / 2
     const result: Motion = { group: g.group, dx, dy }
-    for (const m of g.targets) {
+    // Honour a deliberate letter-to-letter drop, including at the edge of
+    // a tile. An invalid pair must not light up an unrelated nearby join.
+    const under = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find(el => el.hasAttribute('data-tile') && !g.element.contains(el) && stage.current!.contains(el))
+    const direct = under?.textContent === g.tile.letter ? under.getAttribute('data-tile') : null
+    let closest = size * 0.71
+    for (const m of options) {
       if (m.i !== g.group && m.j !== g.group) continue
-      const a = point(m.i, m.u),
-        b = point(m.j, m.v)
-      const sign = m.i === g.group ? 1 : -1
-      const x = (b.x - a.x) * sign,
-        y = (b.y - a.y) * sign
-      // A direct drop counts even if the finger starts and ends at
-      // opposite edges of the two tiles. Other letters still snap by proximity.
-      if (
-        (g.tile === m.u || g.tile === m.v) &&
-        Math.abs(dx - x + g.offsetX) <= size / 2 &&
-        Math.abs(dy - y + g.offsetY) <= size / 2
-      )
-        return { group: g.group, dx: x, dy: y, snap: m }
-      if (m.turn !== undefined) continue
+      const forward = m.i === g.group
+      const source = forward ? m.u : m.v
+      const target = forward ? m.v : m.u
+      if (direct && (g.tile !== source || target.id !== direct)) continue
+      const a = point(g.group, source)
+      const b = point(forward ? m.j : m.i, target)
+      const x = b.x - a.x,
+        y = b.y - a.y
       const d = Math.hypot(dx - x, dy - y)
-      if (d < closest) {
+      if (direct || d < closest) {
         closest = d
         result.snap = m
         result.dx = x
         result.dy = y
       }
     }
+    if (direct && !result.snap) result.blocked = direct
     return result
   }
-  const advice =
-    nextTurn !== undefined
-      ? hint
-        ? 'Tap the glowing group to turn it.'
-        : 'Try turning a group to line up the letters.'
-      : !suggestion
-        ? 'This join blocks another group. Tap Undo to try a different crossing.'
-        : hint && assist
-          ? crossings.length > 1
-            ? 'Line up both glowing pairs in one move.'
-            : 'Join the two glowing ' + assist.u.letter + 's.'
-          : partners.size
-            ? 'Tap a glowing ' + selected?.letter + ' in another group to join.'
-            : note ||
-              (groups.length === 2 && current.length && !s.ring
-                ? 'One last join. Drag either group by any letter.'
-                : s.lesson)
+  function explainDrop(g: Grip, blocked: string) {
+    // A possible turn is advice only. Never mutate or light a group on a miss.
+    if (
+      s.ring &&
+      choices(s, turnGroup(s, groups, g.group)).some(
+        ({ u, v }) => (u.id === g.tile.id && v.id === blocked) || (v.id === g.tile.id && u.id === blocked),
+      )
+    )
+      return 'Tap either group to turn it, then match the ' + g.tile.letter + 's.'
+    return 'Those letters match, but other words overlap.'
+  }
+  function advice() {
+    if (hint && nextTurn !== undefined) return 'Tap the glowing group to turn it.'
+    if (hint && assist)
+      return crossings.length > 1
+        ? 'Line up both glowing pairs in one move.'
+        : 'Join the two glowing ' + assist.u.letter + 's.'
+    if (!suggestion && nextTurn === undefined)
+      return 'This join blocks another group. Tap Undo to try a different crossing.'
+    if (selected && partners.size) return 'Tap a glowing ' + selected.letter + ' in another group to join.'
+    if (note) return note
+    if (nextTurn !== undefined) return 'Try turning a group to line up the letters.'
+    if (groups.length === 2 && current.length && !s.ring) return 'One last join. Drag either group by any letter.'
+    return s.lesson
+  }
   return (
     <section className={'cg-play cg-gather' + (won ? ' cg-won' : '')}>
       <header>
@@ -298,15 +302,19 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
             slide(step)
           }}
           onPointerUp={e => {
-            if (grip.current?.pointer !== e.pointerId) return
+            const g = grip.current
+            if (!g || g.pointer !== e.pointerId) return
             const step = motion(e)
             grip.current = null
-            if (!step) return
-            moved.current = true
+            if (!step) {
+              if (!s.ring || e.timeStamp - g.started < 320) tap(g.tile, g.group)
+              return
+            }
             if (step.snap) join(step.snap)
             else {
-              slide(undefined)
-              say('Overlap the same letter in a row and a column.')
+              snapshot()
+              clear()
+              if (step.blocked) say(explainDrop(g, step.blocked))
             }
           }}
           onPointerCancel={clear}
@@ -319,13 +327,12 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
           {groups.map((g, j) => {
             const { x, y } = places[j]
             const held = drag?.group === j
-            const focus = g.tiles.some(t => t.id === selected?.id)
-            const target = (hint && nextTurn === j) || (assist && (assist.i === j || assist.j === j))
+            const target = hint && nextTurn === j
             const name = g.words.map(w => s.words[w.i]).join(', ')
             return (
               <div
                 key={g.words[0].i}
-                className={'gather-group' + (held ? ' held' : '') + (focus || target ? ' lit' : '')}
+                className={'gather-group' + (held ? ' held' : '') + (target ? ' lit' : '')}
                 data-words={g.words.length}
                 role="group"
                 aria-label={name}
@@ -402,19 +409,20 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         ', column ' +
                         (t.x + 1)
                       }
-                      aria-pressed={selected?.id === t.id}
+                      aria-pressed={partners.size > 0 && selected?.id === t.id}
                       disabled={won}
                       style={{ left: t.x * size, top: t.y * size }}
                       onPointerDown={e => {
-                        if (!e.isPrimary || e.button !== 0) return
-                        moved.current = false
+                        if (!e.isPrimary || e.button !== 0 || grip.current) return
                         e.currentTarget.setPointerCapture(e.pointerId)
                         const rect = e.currentTarget.getBoundingClientRect()
                         grip.current = {
                           pointer: e.pointerId,
                           group: j,
                           tile: t,
-                          targets: [...options, ...[...partners.values()].filter(m => m.turn !== undefined)],
+                          started: e.timeStamp,
+                          dragging: false,
+                          element: e.currentTarget.parentElement!,
                           x: e.clientX,
                           y: e.clientY,
                           offsetX: e.clientX - rect.left - rect.width / 2,
@@ -422,7 +430,8 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
                         }
                       }}
                       onClick={e => {
-                        if (!e.detail || !moved.current) tap(t, j)
+                        // Native keyboard and assistive activation have no pointer.
+                        if (!e.detail && !('pointerType' in e.nativeEvent && e.nativeEvent.pointerType)) tap(t, j)
                       }}>
                       <span>{t.letter}</span>
                     </button>
@@ -433,7 +442,7 @@ export function Gather({ s, id, next, last }: { s: Gathering; id: string; next: 
           })}
         </div>
       </div>
-      {won ? <blockquote className="cg-reward">{s.line}</blockquote> : <p role="status">{advice}</p>}
+      {won ? <blockquote className="cg-reward">{s.line}</blockquote> : <p role="status">{advice()}</p>}
       {won ? (
         <SolvedActions
           next={next}

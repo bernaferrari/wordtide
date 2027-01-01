@@ -103,9 +103,12 @@ assert.equal(replay(finale, [['2-1', '3-4']]), undefined)
 const across: State = [[0], ['2-1', '3-4']]
 const six = replay(finale, across)!
 assert.equal(six[0].words.length, 6)
-assert.equal(guide(finale, six), undefined)
-const rotate = turnHint(finale, six)
+assert(guide(finale, six))
+const needsTurn = replay(finale, [[3], ['4-1', '8-1']])!
+assert.equal(guide(finale, needsTurn), undefined)
+const rotate = turnHint(finale, needsTurn)
 assert.equal(rotate, 0)
+assert(guide(finale, turnGroup(finale, needsTurn, rotate)))
 const rotated = replay(finale, turned(across, rotate))!
 assert(guide(finale, rotated))
 assert.deepEqual(turnGroup(finale, rotated, rotate), six)
@@ -113,6 +116,17 @@ assert.deepEqual(
   rotated[0].tiles.map(t => [t.id, t.y, t.x]),
   six[0].tiles.map(t => [t.id, t.x, t.y]),
 )
+// SUN ends where NET starts. Turning either group opens the same N.
+// Without a turn the other words collide, and cannot be offered as a match.
+assert.equal(replay(finale, [['2-0', '10-2']]), undefined)
+for (const group of [0, 3]) {
+  const joined = replay(finale, [[group], ['2-0', '10-2']])!
+  assert(guide(finale, joined))
+  const n = joined[0].tiles.find(t => t.id === '2-0')!
+  assert.deepEqual(n.writers, [2, 10])
+  for (const i of [2, 10]) assert.equal(joined[0].words.find(w => w.i === i)!.at.vertical, group === 3)
+}
+assert.equal(replay(finale, [[3], ['6-5', '9-5']]), undefined, 'Parallel Ys overlap on the left')
 for (const y of ['6-2', '6-5']) {
   const joined = replay(finale, [[y, '9-5']])
   assert(joined && guide(finale, joined), 'Finishable after crossing STARRY at ' + y)

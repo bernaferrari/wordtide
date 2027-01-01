@@ -160,8 +160,9 @@ export function shape(s: Gathering, group: Island) {
     }
   }
   const tiles = [...ink.values()]
-  // Check after all words are in place so the order of a three-way join doesn't matter.
-  if (tiles.some(t => t.writers.length > 1 && !crosses(t.sides))) return
+  // In the finale two ends may share a letter in a straight line (SUN + NET).
+  // Reusing a side is still blocked above, even if the next letter agrees.
+  if (!s.ring && tiles.some(t => t.writers.length > 1 && !crosses(t.sides))) return
   return { words, width, height, tiles }
 }
 export type Chunk = NonNullable<ReturnType<typeof shape>>
@@ -191,7 +192,7 @@ function* matches(s: Gathering, chunks: Chunk[]): Generator<Match> {
       const b = chunks[j]
       for (const u of a.tiles)
         for (const v of b.tiles) {
-          if (u.letter !== v.letter || u.sides & v.sides || !crosses(u.sides | v.sides)) continue
+          if (u.letter !== v.letter || u.sides & v.sides) continue
           const merged = shape(s, [
             ...a.words,
             ...b.words.map(({ i, at }) => ({ i, at: { ...at, x: at.x + u.x - v.x, y: at.y + u.y - v.y } })),

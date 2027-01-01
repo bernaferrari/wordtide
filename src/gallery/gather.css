@@ -65,15 +65,14 @@
     box-shadow 230ms ease-out,
     text-shadow 170ms ease-out;
 }
-.gather-group .cross span,
-.gather-group .mark span {
-  color: #201642;
-  background: #fff4cc;
-  text-shadow: none;
-  box-shadow: 0 0 12px #ffecaf8c;
+.gather-group .cross span {
+  background: #19143c52;
+  box-shadow: inset 0 0 0 1px #ffffff38;
 }
 .gather-group .mark span {
+  color: #201642;
   background: #fff;
+  text-shadow: none;
   box-shadow:
     0 0 0 2px #30204a66,
     0 0 0 3px #fff,
@@ -91,6 +90,7 @@
 }
 .cg-won .gather-group .cross span {
   background: #fff9e1;
+  box-shadow: none;
 }
 .cg-won .gather-field {
   animation: cg-breathe 0.78s var(--ease);
